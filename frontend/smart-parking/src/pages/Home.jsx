@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { Link } from "react-router-dom";
 import AnchorLink from "../components/AnchorLink.jsx";
+import useScrollReveal from "../components/useScrollReveal.js";
 import { apiRequest } from "../services/api.js";
 import {
   getAuthSession,
   subscribeAuthSession,
 } from "../services/authSession.js";
-import useScrollReveal from "../components/useScrollReveal.js";
-import "../home.css";
 
 const highlights = [
   "Xem bãi, tầng và trạng thái ô đỗ",
@@ -111,12 +110,12 @@ function SectionHead({ tag, title, text }) {
 function ParkingIllustration() {
   const cols = [30, 130, 230, 330, 430];
   const cars = [
-    { x: 42, y: 40, fill: "#1B5FD6", glass: "#0F3E96" },
-    { x: 242, y: 40, fill: "#C2410C", glass: "#7C2A07" },
-    { x: 342, y: 40, fill: "#0E1A2B", glass: "#33445C" },
-    { x: 442, y: 40, fill: "#F5B700", glass: "#9A7200" },
-    { x: 142, y: 280, fill: "#5B6B80", glass: "#2F3C4D" },
-    { x: 342, y: 280, fill: "#C2410C", glass: "#7C2A07" },
+    { x: 42, y: 40, fill: "#27272A", glass: "#52525B" },
+    { x: 242, y: 40, fill: "#E11D48", glass: "#881337" },
+    { x: 342, y: 40, fill: "#52525B", glass: "#27272A" },
+    { x: 442, y: 40, fill: "#D97706", glass: "#78350F" },
+    { x: 142, y: 280, fill: "#A1A1AA", glass: "#52525B" },
+    { x: 342, y: 280, fill: "#3F3F46", glass: "#18181B" },
   ];
   const free = [
     { x: 130, y: 24 },
@@ -131,8 +130,8 @@ function ParkingIllustration() {
       aria-label="Minh họa bãi đỗ xe nhìn từ trên xuống, hai hàng chỗ đậu, một số chỗ đã có xe và bốn chỗ còn trống"
       className="lot"
     >
-      <rect width="560" height="420" fill="#DDE5EF" />
-      <rect y="172" width="560" height="76" fill="#B8C4D4" />
+      <rect width="560" height="420" fill="#F4F4F5" />
+      <rect y="172" width="560" height="76" fill="#D4D4D8" />
       <line
         x1="20"
         y1="210"
@@ -179,7 +178,7 @@ function ParkingIllustration() {
             rx="4"
             fill="#fff"
             fillOpacity="0.55"
-            stroke="#1B5FD6"
+            stroke="#059669"
             strokeWidth="3"
             strokeDasharray="8 6"
           />
@@ -189,14 +188,59 @@ function ParkingIllustration() {
             textAnchor="middle"
             fontFamily="Be Vietnam Pro, sans-serif"
             fontSize="44"
-            fontWeight="800"
-            fill="#1B5FD6"
+            fontWeight="600"
+            fill="#047857"
           >
             P
           </text>
         </g>
       ))}
     </svg>
+  );
+}
+
+function ControlRoomPreview({ status, online }) {
+  const slots = [
+    ["A-01", "Trống"],
+    ["A-02", "Có xe"],
+    ["A-03", "Đã giữ"],
+    ["A-04", "Trống"],
+    ["A-05", "Có xe"],
+    ["A-06", "Trống"],
+  ];
+  return (
+    <div className="control-room" role="img" aria-label="Giao diện điều hành bãi đỗ với trạng thái ô, lượt xe và kết nối hệ thống">
+      <div className="control-room__bar">
+        <div className="control-room__brand"><span>P</span><strong>Trung tâm điều hành</strong></div>
+        <div className={`control-room__live ${online ? "is-online" : ""}`}><i />{online ? "Kết nối trực tuyến" : status}</div>
+      </div>
+      <div className="control-room__body">
+        <aside className="control-room__rail" aria-hidden="true">
+          <span className="is-active" /><span /><span /><span />
+        </aside>
+        <div className="control-room__content">
+          <div className="control-room__heading">
+            <div><small>Bãi Trung Tâm</small><strong>Sơ đồ tầng B1</strong></div>
+            <button type="button" tabIndex={-1}>Chế độ 3D</button>
+          </div>
+          <div className="control-room__grid">
+            <div className="control-room__lot">
+              {slots.map(([code, state]) => (
+                <div key={code} className={`control-room__slot is-${state === "Trống" ? "free" : state === "Có xe" ? "busy" : "held"}`}>
+                  <span>{code}</span><small>{state}</small>
+                </div>
+              ))}
+            </div>
+            <div className="control-room__feed">
+              <small>Luồng vận hành</small>
+              <div><i className="is-green" /><span><strong>Xe vào</strong><small>Đối chiếu biển số</small></span></div>
+              <div><i className="is-amber" /><span><strong>Đặt chỗ</strong><small>Chờ xác nhận tại cổng</small></span></div>
+              <div><i /><span><strong>Xe ra</strong><small>Kiểm tra phiên gửi xe</small></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -258,27 +302,20 @@ export default function Home() {
   return (
     <div className="home" ref={revealRef}>
 {/* ---------- Giới thiệu ---------- */}
-      <section id="gioi-thieu" className="container hero">
-        <div className="hero__text" data-scroll-reveal>
-          <span className="tag">Giới thiệu</span>
-          <h1>Smart-Parking là gì?</h1>
+      <section id="gioi-thieu" className="container hero" data-enter>
+        <div className="hero__text">
+          <span className="tag"><i aria-hidden="true" /> Một hệ thống cho 4 vai trò</span>
+          <h1>Trung tâm vận hành bãi đỗ xe</h1>
           <p className="lead">
-            Smart-Parking hỗ trợ quản lý một bãi đỗ thông minh: tiếp nhận
-            xe, đối chiếu biển số, xác minh ô đỗ và theo dõi phiên gửi xe. Trải
-            nghiệm các vai trò trên cùng một hệ thống, từ khách hàng đến nhân
-            viên vận hành.
+            Theo dõi chỗ đỗ, tiếp nhận xe, đối chiếu biển số và xử lý đặt chỗ
+            trong cùng một luồng dữ liệu cho khách hàng và đội vận hành.
           </p>
-          <ul className="bullets">
-            {highlights.map((h) => (
-              <li key={h}>{h}</li>
-            ))}
-          </ul>
           <div className="hero__cta">
             <AnchorLink
               id="cach-hoat-dong"
               className="btn btn--primary btn--lg"
             >
-              Xem cách thức hoạt động
+              Xem quy trình
             </AnchorLink>
             {session?.userProfile.role === "USER" ? (
               <Link to="/customer" className="btn btn--dark-outline btn--lg">
@@ -292,20 +329,21 @@ export default function Home() {
           </div>
         </div>
         <div className="hero__art" data-scroll-reveal>
-          <ParkingIllustration />
-          <p className="home-illustration-caption">
-            Minh họa 2D · Không phải dữ liệu camera trực tiếp
-          </p>
+          <ControlRoomPreview status={apiStatusLabel} online={apiOnline} />
         </div>
       </section>
 
       {/* ---------- Cách thức hoạt động ---------- */}
-      <section id="cach-hoat-dong" className="band band--white">
-        <div className="container section" data-scroll-reveal>
+      <section
+        id="cach-hoat-dong"
+        className="band band--white"
+        data-scroll-reveal
+      >
+        <div className="container section">
           <SectionHead
             tag="Cách thức hoạt động"
-            title="Một quy trình, nhiều vai trò"
-            text="Khám phá hai góc nhìn trong hệ thống: người vận hành tại bãi và khách hàng trên website."
+            title="Hai luồng, một hệ thống"
+            text="Đội vận hành xử lý xe tại bãi. Khách hàng tự xem chỗ, đặt xe và theo dõi phiên của mình."
           />
           <div className="grid-2">
             {methods.map((m) => (
@@ -337,8 +375,12 @@ export default function Home() {
       </section>
 
       {/* ---------- Hệ thống ---------- */}
-      <section id="he-thong" className="container section" data-scroll-reveal>
-        <SectionHead tag="Hệ thống" title="Các thành phần của Smart-Parking" />
+      <section
+        id="he-thong"
+        className="container section"
+        data-scroll-reveal
+      >
+        <SectionHead tag="Hệ thống" title="Dữ liệu đủ để ra quyết định" />
         <div className="grid-2">
           <article className="card card--dark home-interactive-card">
             <span className="icon-box icon-box--yellow">
@@ -437,10 +479,10 @@ export default function Home() {
       </section>
 
       {!session && (
-        <section className="container cta-wrap" data-scroll-reveal>
+        <section className="container cta-wrap">
           <div className="cta">
             <div>
-              <h2>Cùng khám phá cách hệ thống vận hành</h2>
+              <h2>Bắt đầu sử dụng Smart-Parking</h2>
               <p>
                 Đăng ký hoặc đăng nhập để xem phương tiện và theo dõi phiên gửi xe của bạn.
               </p>
