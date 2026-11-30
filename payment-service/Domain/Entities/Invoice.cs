@@ -6,10 +6,10 @@ namespace Domain.Entities
     public class Invoice
     {
         public Guid Id { get; set; }
-        public Guid? SessionId { get; set; } // ID của ParkingSessionBilling; null for booking deposit
+        public Guid? SessionId { get; set; } // Local billing session ID; null for Core sessions and booking deposits
         public ParkingSessionBilling? Session { get; set; }
         public long? BookingId { get; set; } // Core booking id; cross-database reference, no FK
-        public long? CoreSessionId { get; set; } // Core parking session id for counter collections
+        public long? CoreSessionId { get; set; } // Core parking session id for checkout payments
         public string Purpose { get; set; } = "PARKING_SESSION";
 
         public decimal TotalAmount { get; set; }

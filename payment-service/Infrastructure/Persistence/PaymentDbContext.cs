@@ -32,9 +32,13 @@ namespace Infrastructure.Persistence
             modelBuilder.Entity<Invoice>().HasIndex(i => i.BookingId);
             modelBuilder.Entity<Invoice>().HasIndex(i => i.CoreSessionId)
                 .IsUnique().HasFilter("\"Purpose\" = 'COUNTER_CHECKOUT' AND \"CoreSessionId\" IS NOT NULL");
+            modelBuilder.Entity<Invoice>().HasIndex(i => i.CoreSessionId, "IX_Invoices_CoreSessionId_CoreCheckout")
+                .IsUnique().HasFilter("\"Purpose\" = 'CORE_SESSION_CHECKOUT' AND \"CoreSessionId\" IS NOT NULL");
                 
             modelBuilder.Entity<PaymentTransaction>()
                 .Property(pt => pt.Amount).HasColumnType("numeric(18,2)");
+            modelBuilder.Entity<PaymentTransaction>()
+                .HasIndex(pt => new { pt.InvoiceId, pt.TransactionNo }).IsUnique();
         }
     }
 }

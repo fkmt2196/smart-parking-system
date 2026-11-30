@@ -11,6 +11,7 @@ using Infrastructure.Persistence;
 using API.Security;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
+using System.Net.Http.Json;
 
 namespace API.Controllers
 {
@@ -24,15 +25,18 @@ namespace API.Controllers
         private readonly PaymentDbContext _context;
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly ILogger<BillingController> _logger;
+        private readonly Microsoft.Extensions.Configuration.IConfiguration _configuration;
 
         public BillingController(IBillingEngine billingEngine, IVnPayService vnPayService, PaymentDbContext context,
-            IHttpClientFactory httpClientFactory, ILogger<BillingController> logger)
+            IHttpClientFactory httpClientFactory, ILogger<BillingController> logger,
+            Microsoft.Extensions.Configuration.IConfiguration configuration)
         {
             _billingEngine = billingEngine;
             _vnPayService = vnPayService;
             _context = context;
             _httpClientFactory = httpClientFactory;
             _logger = logger;
+            _configuration = configuration;
         }
 
         [HttpPost("internal/booking-payment-url")]
@@ -180,30 +184,114 @@ namespace API.Controllers
         }
 
         [HttpPost("create-payment-url")]
-        public async Task<IActionResult> CreatePaymentUrl([FromQuery] Guid sessionId, [FromQuery] decimal amount)
+        public async Task<IActionResult> CreatePaymentUrl([FromQuery] long sessionId, CancellationToken ct)
         {
+            if (sessionId <= 0)
+                return BadRequest(new { message = "SessionId của Core phải là số nguyên dương." });
+
+            var secret = _configuration["PaymentService:SharedSecret"];
+            if (!PaymentRequestSignature.IsSecretUsable(secret))
+                return StatusCode(StatusCodes.Status503ServiceUnavailable,
+                    new { message = "Chưa cấu hình khóa Payment Service–Core." });
+
+            var coreBaseUrl = _configuration["Services:Core:BaseUrl"] ?? "http://localhost:5295/";
+            var contextPayload = JsonSerializer.Serialize(new { sessionId });
+            var contextTimestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            using var contextRequest = new HttpRequestMessage(HttpMethod.Post,
+                $"{coreBaseUrl.TrimEnd('/')}/api/internal/payment-billing-context")
+            {
+                Content = new StringContent(contextPayload, System.Text.Encoding.UTF8, "application/json")
+            };
+            contextRequest.Headers.Add("X-Payment-Timestamp",
+                contextTimestamp.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            contextRequest.Headers.Add("X-Payment-Signature",
+                PaymentRequestSignature.Compute(secret!, contextTimestamp, contextPayload));
+
+            using var contextResponse = await _httpClientFactory.CreateClient().SendAsync(contextRequest, ct);
+            if (!contextResponse.IsSuccessStatusCode)
+            {
+                _logger.LogWarning("Core billing context request failed for session {SessionId} with HTTP {StatusCode}.",
+                    sessionId, (int)contextResponse.StatusCode);
+                return StatusCode(StatusCodes.Status503ServiceUnavailable,
+                    new { message = "Không lấy được dữ liệu phiên gửi xe từ Core." });
+            }
+
+            var billingContext = await contextResponse.Content.ReadFromJsonAsync<PaymentBillingContext>(cancellationToken: ct);
+            if (billingContext == null || billingContext.SessionId != sessionId ||
+                string.IsNullOrWhiteSpace(billingContext.PlateNumber) || billingContext.EnteredAt >= DateTime.UtcNow ||
+                billingContext.PrepaidAmount < 0)
+                return StatusCode(StatusCodes.Status502BadGateway, new { message = "Core trả dữ liệu phiên gửi xe không hợp lệ." });
+
+            if (!string.Equals(billingContext.Status, "ACTIVE", StringComparison.OrdinalIgnoreCase))
+                return Conflict(new { message = "Chỉ phiên đang gửi xe mới có thể tạo link thanh toán." });
+            if (billingContext.Ticketed &&
+                !string.Equals(billingContext.VerificationStatus, "VERIFIED", StringComparison.OrdinalIgnoreCase))
+                return Conflict(new { message = "Phiên gửi xe chưa được nhân viên xác minh." });
+
+            var now = DateTime.UtcNow;
+            decimal totalFee;
             try
             {
-                var invoice = new Invoice
+                totalFee = CounterFeeCalculator.Calculate(_billingEngine,
+                    billingContext.PlateNumber.Trim().ToUpperInvariant(), billingContext.EnteredAt, now);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+
+            var amountDue = Math.Max(0m, totalFee - billingContext.PrepaidAmount);
+            if (amountDue <= 0)
+                return Conflict(new { message = "Phiên không còn khoản phí cần thanh toán qua VNPay." });
+
+            const string purpose = "CORE_SESSION_CHECKOUT";
+            var invoice = await _context.Invoices.Include(i => i.Transactions)
+                .FirstOrDefaultAsync(i => i.CoreSessionId == sessionId && i.Purpose == purpose, ct);
+            if (invoice?.Status == "Paid")
+                return Conflict(new { message = "Phiên gửi xe đã được thanh toán." });
+
+            if (invoice == null)
+            {
+                invoice = new Invoice
                 {
                     Id = Guid.NewGuid(),
-                    SessionId = sessionId,
-                    TotalAmount = amount,
-                    GrossAmount = amount,
+                    CoreSessionId = sessionId,
+                    Purpose = purpose,
+                    TotalAmount = amountDue,
+                    GrossAmount = totalFee,
                     Status = "Pending",
-                    CreatedAt = DateTime.UtcNow,
-                    Session = null!,
+                    CreatedAt = now,
+                    SessionId = null,
+                    Session = null,
                     Transactions = new List<PaymentTransaction>()
                 };
+                _context.Invoices.Add(invoice);
+            }
+            else
+            {
+                invoice.TotalAmount = amountDue;
+                invoice.GrossAmount = totalFee;
+                invoice.Status = "Pending";
+            }
 
-                var url = _vnPayService.CreatePaymentUrl(HttpContext, invoice.Id.ToString(), sessionId.ToString(), amount);
-                _context.Add(invoice);
-                await _context.SaveChangesAsync();
+            try
+            {
+                var url = _vnPayService.CreatePaymentUrl(HttpContext, invoice.Id.ToString(),
+                    sessionId.ToString(System.Globalization.CultureInfo.InvariantCulture), amountDue);
+                await _context.SaveChangesAsync(ct);
                 return Ok(new { paymentUrl = url, invoiceId = invoice.Id });
             }
-            catch (Exception ex)
+            catch (InvalidOperationException ex)
             {
-                return BadRequest(new { Error = ex.Message });
+                return StatusCode(StatusCodes.Status503ServiceUnavailable, new { message = ex.Message });
+            }
+            catch (ArgumentOutOfRangeException ex)
+            {
+                return BadRequest(new { message = ex.Message });
             }
         }
 
@@ -225,7 +313,8 @@ namespace API.Controllers
                 if (!Guid.TryParse(transactionReference, out var invoiceId))
                     return Ok(new { RspCode = "01", Message = "Order not found" });
 
-                var invoice = await _context.Invoices.FirstOrDefaultAsync(i => i.Id == invoiceId, ct);
+                var invoice = await _context.Invoices.Include(i => i.Transactions)
+                    .FirstOrDefaultAsync(i => i.Id == invoiceId, ct);
                 if (invoice == null)
                     return Ok(new { RspCode = "01", Message = "Order not found" });
 
@@ -246,7 +335,41 @@ namespace API.Controllers
                 }
 
                 var paidAt = DateTime.UtcNow;
-                if (invoice.BookingId.HasValue)
+                if (invoice.CoreSessionId.HasValue)
+                {
+                    var coreSecret = _configuration["PaymentService:SharedSecret"];
+                    if (!PaymentRequestSignature.IsSecretUsable(coreSecret) || !invoice.GrossAmount.HasValue)
+                        return Ok(new { RspCode = "99", Message = "Payment clearance integration is not configured" });
+
+                    var payload = JsonSerializer.Serialize(new
+                    {
+                        sessionId = invoice.CoreSessionId.Value,
+                        amount = invoice.TotalAmount,
+                        totalFee = invoice.GrossAmount.Value,
+                        transactionRef,
+                        paymentMethod = "VNPAY",
+                        paidAt
+                    });
+                    var coreBaseUrl = _configuration["Services:Core:BaseUrl"] ?? "http://localhost:5295/";
+                    var timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                    using var clearance = new HttpRequestMessage(HttpMethod.Post,
+                        $"{coreBaseUrl.TrimEnd('/')}/api/internal/payment-clearances")
+                    {
+                        Content = new StringContent(payload, System.Text.Encoding.UTF8, "application/json")
+                    };
+                    clearance.Headers.Add("X-Payment-Timestamp",
+                        timestamp.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                    clearance.Headers.Add("X-Payment-Signature",
+                        PaymentRequestSignature.Compute(coreSecret!, timestamp, payload));
+                    using var coreResponse = await _httpClientFactory.CreateClient().SendAsync(clearance, ct);
+                    if (!coreResponse.IsSuccessStatusCode)
+                    {
+                        _logger.LogWarning("Core did not confirm VNPay payment for session {SessionId}; VNPay may retry the IPN.",
+                            invoice.CoreSessionId.Value);
+                        return Ok(new { RspCode = "99", Message = "Core payment clearance failed; retry required" });
+                    }
+                }
+                else if (invoice.BookingId.HasValue)
                 {
                     var config = HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>();
                     var coreSecret = config["PaymentService:SharedSecret"];
@@ -300,8 +423,15 @@ namespace API.Controllers
         private async Task AddVnPayTransactionAsync(Invoice invoice, decimal amount, string transactionRef,
             string responseCode, string status, CancellationToken ct)
         {
-            if (await _context.PaymentTransactions.AnyAsync(t => t.TransactionNo == transactionRef, ct))
+            var existing = await _context.PaymentTransactions
+                .FirstOrDefaultAsync(t => t.InvoiceId == invoice.Id && t.TransactionNo == transactionRef, ct);
+            if (existing != null)
+            {
+                existing.Amount = amount;
+                existing.ResponseCode = responseCode;
+                existing.Status = status;
                 return;
+            }
             _context.PaymentTransactions.Add(new PaymentTransaction
             {
                 Id = Guid.NewGuid(), InvoiceId = invoice.Id, Invoice = invoice, Amount = amount,
@@ -324,6 +454,17 @@ namespace API.Controllers
             public long? BookingId { get; set; }
             public string PlateNumber { get; set; } = string.Empty;
             public DateTime CheckInTime { get; set; }
+            public decimal PrepaidAmount { get; set; }
+        }
+
+        private sealed class PaymentBillingContext
+        {
+            public long SessionId { get; set; }
+            public string PlateNumber { get; set; } = string.Empty;
+            public string Status { get; set; } = string.Empty;
+            public string VerificationStatus { get; set; } = string.Empty;
+            public bool Ticketed { get; set; }
+            public DateTime EnteredAt { get; set; }
             public decimal PrepaidAmount { get; set; }
         }
 

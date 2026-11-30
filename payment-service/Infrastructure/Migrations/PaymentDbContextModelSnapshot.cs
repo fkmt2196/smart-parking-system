@@ -67,6 +67,10 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("SessionId");
 
+                    b.HasIndex(new[] { "CoreSessionId" }, "IX_Invoices_CoreSessionId_CoreCheckout")
+                        .IsUnique()
+                        .HasFilter("\"Purpose\" = 'CORE_SESSION_CHECKOUT' AND \"CoreSessionId\" IS NOT NULL");
+
                     b.ToTable("Invoices");
                 });
 
@@ -135,7 +139,8 @@ namespace Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("InvoiceId");
+                    b.HasIndex("InvoiceId", "TransactionNo")
+                        .IsUnique();
 
                     b.ToTable("PaymentTransactions");
                 });

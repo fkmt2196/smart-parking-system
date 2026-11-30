@@ -1692,7 +1692,9 @@ public class ParkingSessionService : IParkingSessionService
         await _context.ParkingSessions.AsNoTracking()
             .Where(s => s.Id == sessionId)
             .Select(s => new PaymentBillingContextDto(
-                s.Id, s.LotId, s.ZoneId, s.PolicyId, s.BookingId, s.PlateNumber, s.Status, s.VerificationStatus,
+                s.Id, s.LotId, s.ZoneId, s.PolicyId, s.BookingId,
+                s.Booking != null && s.Booking.PaymentStatus == "PAID" ? s.Booking.PrepaidAmount ?? 0m : 0m,
+                s.PlateNumber, s.Status, s.VerificationStatus,
                 s.EntryEventId != null, s.CheckInTime, s.VerifiedAt, s.CheckOutTime, s.TotalFee, s.PaidAt, DateTime.UtcNow))
             .FirstOrDefaultAsync(ct);
 

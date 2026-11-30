@@ -186,6 +186,7 @@ public sealed record PaymentBillingContextDto(
     int? ZoneId,
     long? PolicyId,
     long? BookingId,
+    decimal PrepaidAmount,
     string PlateNumber,
     string Status,
     string VerificationStatus,
