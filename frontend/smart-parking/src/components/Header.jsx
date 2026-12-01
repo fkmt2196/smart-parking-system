@@ -99,7 +99,7 @@ export default function Header({ workspace = false }) {
   });
   const profileRef = useRef(null);
   const notificationRef = useRef(null);
-  const role = session?.userProfile.role;
+  const role = String(session?.userProfile?.role || "").trim().toUpperCase();
   const userId = session?.userProfile.id;
   const notificationReadStorageKey = `smart-parking.notification-read.${userId || "guest"}.${role || "none"}`;
   const canEditProfile = role === "ADMIN" || role === "MANAGER" || role === "USER";
