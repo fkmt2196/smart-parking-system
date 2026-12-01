@@ -33,9 +33,16 @@ export const roleNavigation = {
     ["/customer", "Bãi đỗ"],
     ["/customer/sessions", "Phiên gửi xe"],
     ["/customer/my-tickets", "Vé của tôi"],
+    ["/customer/monthly-pass", "Vé tháng"],
     ["/customer/profile", "Xe của tôi"],
   ],
 };
+
+export function navigationForRole(role) {
+  const normalizedRole = String(role || "").trim().toUpperCase();
+  return roleNavigation[normalizedRole] || [["/parking", "3D"]];
+}
+
 export function staffLocation(view, step) {
   const legacy = {
     verify: { view: "entry", step: "verify" },

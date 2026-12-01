@@ -246,7 +246,7 @@ function AdminDashboardContent() {
         </section>
       </div>
 
-      <RevenueReport title="Doanh thu toàn hệ thống" revision={lastUpdated?.getTime() || 0} />
+      <RevenueReport isAdmin title="Doanh thu toàn hệ thống" revision={lastUpdated?.getTime() || 0} />
 
       <section className="admin-dashboard__panel" id="active-sessions">
         <div className="admin-dashboard__panel-heading">

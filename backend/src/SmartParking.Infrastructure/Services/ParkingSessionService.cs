@@ -54,6 +54,8 @@ public class ParkingSessionService : IParkingSessionService
         if (!await _authService.CanOperateAreaAsync(actorId.Value, actorRole, session.LotId, StaffDuties.GateOut,
                 session.CurrentSlot?.FloorId, session.ZoneId ?? session.CurrentSlot?.ZoneId, ct))
             return (false, "Phiên xe nằm ngoài tầng hoặc khu vực được phân công.", null);
+        if (session.VerificationStatus == VerificationStatuses.MonthlyPass)
+            return (false, "Xe vé tháng không phát sinh phí; không thu tiền tại quầy.", null);
         if (session.Status == SessionStatuses.Paid)
             return (true, "Phiên xe đã thanh toán trước đó.", new CounterPaymentReceipt("", "", session.TotalFee, 0));
         if (session.Status != SessionStatuses.Active)
@@ -107,7 +109,28 @@ public class ParkingSessionService : IParkingSessionService
             .Where(s => (s.CheckInTime >= startUtc && s.CheckInTime < endUtc)
                      || (s.CheckOutTime != null && s.CheckOutTime >= startUtc && s.CheckOutTime < endUtc)
                      || (s.PaidAt != null && s.PaidAt >= startUtc && s.PaidAt < endUtc))
-            .Select(s => new { s.CheckInTime, s.CheckOutTime, s.PaidAt, s.TotalFee })
+            .Select(s => new
+            {
+                s.CheckInTime,
+                s.CheckOutTime,
+                s.PaidAt,
+                s.TotalFee,
+                PrepaidAmount = s.Booking != null && s.Booking.PaymentStatus == "PAID"
+                    ? s.Booking.PrepaidAmount ?? 0m
+                    : 0m
+            })
+            .ToListAsync(ct);
+
+        // Khoản cọc được ghi nhận lúc thanh toán booking, kể cả khi xe chưa tới bãi.
+        var prepaidPayments = _context.Bookings.AsNoTracking()
+            .Where(b => b.PaymentStatus == "PAID" && b.PaymentPaidAt != null
+                && b.PaymentPaidAt >= startUtc && b.PaymentPaidAt < endUtc);
+        if (lotId.HasValue)
+            prepaidPayments = prepaidPayments.Where(b => b.LotId == lotId.Value);
+        else if (allowedLotIds != null && allowedLotIds.Count > 0)
+            prepaidPayments = prepaidPayments.Where(b => allowedLotIds.Contains(b.LotId));
+        var prepaidRows = await prepaidPayments
+            .Select(b => new { b.PaymentPaidAt, Amount = b.PrepaidAmount ?? 0m })
             .ToListAsync(ct);
 
         var daysInMonth = DateTime.DaysInMonth(year, month);
@@ -128,7 +151,12 @@ public class ParkingSessionService : IParkingSessionService
             if (r.CheckOutTime is { } outTime && InMonth(outTime))
                 days[(outTime + offset).Day - 1].CheckOuts++;
             if (r.PaidAt is { } paid && InMonth(paid))
-                days[(paid + offset).Day - 1].Revenue += r.TotalFee;
+                days[(paid + offset).Day - 1].Revenue += Math.Max(0m, r.TotalFee - r.PrepaidAmount);
+        }
+        foreach (var payment in prepaidRows)
+        {
+            if (payment.PaymentPaidAt is { } paid && InMonth(paid))
+                days[(paid + offset).Day - 1].Revenue += payment.Amount;
         }
 
         // Lấy 50 giao dịch đã thanh toán gần nhất trong tháng
@@ -649,7 +677,9 @@ public class ParkingSessionService : IParkingSessionService
                 // P0: chỉ cho xe ra khi Payment Service đã xác nhận thanh toán (status PAID, đặt qua
                 // RecordPaymentClearanceAsync trusted flow). Kiểm tra lại dưới lock/transaction sau reload.
                 // AllowExitWithoutPayment từ client KHÔNG phải bypass; ngoại lệ phí 0 cần contract được duyệt.
-                if (session.Status != SessionStatuses.Paid && !(session.IsMonthlyPass && session.Status == SessionStatuses.Active))
+                // Vé tháng được xác định từ trạng thái xác minh đã ghi nhận khi xe vào.
+                var isPassSession = session.VerificationStatus == VerificationStatuses.MonthlyPass;
+                if (session.Status != SessionStatuses.Paid && !isPassSession)
                 {
                     await transaction.RollbackAsync(ct);
                     return (false, "Chưa có xác nhận thanh toán (payment clearance) từ Payment Service; không thể cho xe ra hoặc giải phóng ô đỗ.", null);
@@ -657,7 +687,7 @@ public class ParkingSessionService : IParkingSessionService
 
                 var oldStatus = session.Status;
                 // Ticketed admissions cannot exit before slot verification and a valid ticket check.
-                if (session.EntryEventId.HasValue)
+                if (session.EntryEventId.HasValue && !isPassSession)
                 {
                     if (session.VerificationStatus != "VERIFIED" || !PlateNumberHelper.IsMatch(request.ConfirmedPlateNumber, session.PlateNumber))
                         return (false, "Cần xác minh xe tại ô và đối chiếu biển số trước khi ra bãi.", null);
@@ -718,7 +748,8 @@ public class ParkingSessionService : IParkingSessionService
                         ReleasedSlotId = session.CurrentSlotId,
                         ActorRole = actorRole,
                         IpAddress = ipAddress,
-                        ConfirmationType = "MANUAL_STAFF_VERIFIED",
+                        ConfirmationType = isPassSession ? "MONTHLY_PASS" : "MANUAL_STAFF_VERIFIED",
+                        PassCovered = isPassSession,
                         AllowExitWithoutPayment = request.AllowExitWithoutPayment,
                         ExemptionReason = request.ExemptionReason
                     },
@@ -1842,6 +1873,8 @@ public class ParkingSessionService : IParkingSessionService
                     if (sameRef.Any(x => x.TargetId != session.Id.ToString()))
                         return (false, $"Mã giao dịch '{trimmedRef}' đã được sử dụng cho một phiên gửi xe khác.", null);
 
+                    if (session.VerificationStatus == VerificationStatuses.MonthlyPass)
+                        return (false, $"Phiên #{session.Id} là xe vé tháng, không phát sinh thanh toán.", null);
                     if (session.Status == SessionStatuses.Paid)
                     {
                         var replay = sameRef.FirstOrDefault();
