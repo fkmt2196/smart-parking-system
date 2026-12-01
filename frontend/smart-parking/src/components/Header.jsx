@@ -7,8 +7,8 @@ import { staffDutiesOf, staffNavigationFor } from "../services/staffDuty.js";
 import { loadNotifications } from "../services/notifications.js";
 import {
   dashboardPath,
+  navigationForRole,
   navIsActive,
-  roleNavigation,
 } from "../services/navigation.js";
 import {
   clearAuthSession,
@@ -276,8 +276,8 @@ export default function Header({ workspace = false }) {
     return () => controller.abort();
   }, [role, userId]);
   const navItems = role === "STAFF"
-    ? [["/parking", "3D"], ...(staffDuties === null ? [] : staffNavigationFor(staffDuties))]
-    : roleNavigation[role] || [];
+    ? [["/parking", "3D"], ...staffNavigationFor(staffDuties || [])]
+    : navigationForRole(role);
   const roleLabel = { ADMIN: "Quản trị viên", MANAGER: "Quản lý bãi", STAFF: "Nhân viên", USER: "Khách hàng" }[role] || "Khách tham quan";
   const assignedLotNames = [...new Set(accountAssignedLots.map((lot) => lot.lotName || lot.name).filter(Boolean))];
   const assignedLotLabel = accountLotsLoading

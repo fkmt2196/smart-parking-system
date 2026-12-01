@@ -37,6 +37,12 @@ export const roleNavigation = {
     ["/customer/profile", "Xe của tôi"],
   ],
 };
+
+export function navigationForRole(role) {
+  const normalizedRole = String(role || "").trim().toUpperCase();
+  return roleNavigation[normalizedRole] || [["/parking", "3D"]];
+}
+
 export function staffLocation(view, step) {
   const legacy = {
     verify: { view: "entry", step: "verify" },
