@@ -201,7 +201,12 @@ export function StaffExit({
               <h2>Thông tin lúc xe vào</h2>
             </div>
             <SessionInfo session={session} />
-            {session.status === "ACTIVE" && (
+            {session.isMonthlyPass && session.status === "ACTIVE" && (
+              <Notice kind="success">
+                Vé tháng đã được xác nhận khi xe vào. Checkout chỉ cần đối chiếu biển số; không thu tiền.
+              </Notice>
+            )}
+            {session.status === "ACTIVE" && !session.isMonthlyPass && (
               <Notice kind="warning">
                 {isTicketed && session.verificationStatus !== "VERIFIED" ? (
                   <>
@@ -239,7 +244,7 @@ export function StaffExit({
                 )}
               </Notice>
             )}
-            {session.status === "ACTIVE" &&
+            {session.status === "ACTIVE" && !session.isMonthlyPass &&
               (!isTicketed || session.verificationStatus === "VERIFIED") && (
                 <div style={{ marginTop: 12 }}>
                   <p>Khách thanh toán tiền mặt tại quầy trước khi checkout.</p>
@@ -301,7 +306,7 @@ export function StaffExit({
                     type="checkbox"
                     checked={checked}
                     onChange={(event) => setChecked(event.target.checked)}
-                    disabled={busy || session.status !== "PAID"}
+                    disabled={busy || (session.status !== "PAID" && !(session.isMonthlyPass && session.status === "ACTIVE"))}
                     required
                   />
                   <span>
@@ -311,7 +316,7 @@ export function StaffExit({
                 <button
                   type="submit"
                   className="staff-button staff-button--primary staff-submit"
-                  disabled={busy || session.status !== "PAID"}
+                  disabled={busy || (session.status !== "PAID" && !(session.isMonthlyPass && session.status === "ACTIVE"))}
                 >
                   <StaffIcon name="exit" />
                   {action.busy ? "Đang ghi nhận…" : "Xác nhận xe đã ra bãi"}

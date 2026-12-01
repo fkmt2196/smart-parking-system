@@ -98,6 +98,11 @@ public class ParkingSessionConfiguration : IEntityTypeConfiguration<ParkingSessi
             .HasDefaultValue("ACTIVE")
             .IsRequired();
 
+        builder.Property(s => s.IsMonthlyPass)
+            .HasColumnName("is_monthly_pass")
+            .HasDefaultValue(false)
+            .IsRequired();
+
         builder.HasIndex(s => new { s.LotId, s.Status })
             .HasDatabaseName("ix_parking_sessions_lot_status");
 

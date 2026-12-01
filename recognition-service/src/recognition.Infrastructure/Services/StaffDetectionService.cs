@@ -18,7 +18,7 @@ public sealed class StaffDetectionService(
     ICoreContextClient coreClient,
     IConfiguration configuration) : IStaffDetectionService
 {
-    private static readonly HashSet<string> SupportedTypes = ["image/jpeg", "image/png", "image/webp"];
+    private static readonly HashSet<string> SupportedContentTypes = ["image/jpeg", "image/png", "image/webp"];
     private readonly long _maxBytes = configuration.GetValue<long?>("AiService:MaxUploadSizeBytes") ?? 10 * 1024 * 1024;
     private static readonly JsonSerializerOptions JsonOpts = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
@@ -43,6 +43,9 @@ public sealed class StaffDetectionService(
             await image.CopyToAsync(buffer, cancellationToken);
             bytes = buffer.ToArray();
         }
+
+        if (!SupportedContentTypes.Contains(contentType))
+            throw new ImageValidationException($"Unsupported image type '{contentType}'. Accepted: jpeg, png, webp.");
 
         if (bytes.Length == 0 || bytes.Length > _maxBytes || !HasImageSignature(bytes, contentType))
             throw new ImageValidationException("Image content is invalid, empty, or exceeds the configured size limit.");
@@ -93,9 +96,7 @@ public sealed class StaffDetectionService(
             InferenceTimeMs = data?.InferenceTimeMs ?? 0
         };
 
-        db.RecognitionRecords.Add(record);
-        await db.SaveChangesAsync(cancellationToken);
-
+        // Auto-match EXIT session trước khi Insert để chỉ cần 1 lần SaveChanges
         if (normPurpose == RecognitionPurpose.Exit && recognized)
         {
             var sessions = await coreClient.GetOpenSessionsAsync(lotId, cancellationToken);
@@ -105,14 +106,15 @@ public sealed class StaffDetectionService(
                 record.MatchedParkingSessionId = matches[0].Id;
                 record.ConfirmedPlateNumber = matches[0].PlateNumber;
                 record.ConfirmationNote = "AI exit plate matched an open session; staff checkout confirmation is still required.";
-                await db.SaveChangesAsync(cancellationToken);
             }
             else if (matches.Count > 1)
             {
                 record.FailureReason = "AI plate matched more than one open session; manual review required.";
-                await db.SaveChangesAsync(cancellationToken);
             }
         }
+
+        db.RecognitionRecords.Add(record);
+        await db.SaveChangesAsync(cancellationToken);
 
         if (!recognized) return Map(record, RecognitionStatus.Unreadable);
         if (normPurpose == RecognitionPurpose.Entry) return Map(record, RecognitionStatus.PendingLink);
@@ -232,10 +234,17 @@ public sealed class StaffDetectionService(
 
     private static string ResolveStatus(AiRecognitionRecord r)
     {
-        if (r.MatchedParkingSessionId.HasValue && r.ConfirmedAt.HasValue) return RecognitionStatus.Linked;
+        // EXIT: đã confirm staff + có session được link → LINKED
+        if (r.Purpose == RecognitionPurpose.Exit && r.MatchedParkingSessionId.HasValue && r.ConfirmedAt.HasValue)
+            return RecognitionStatus.Linked;
+        // Đã staff confirm (ENTRY hoặc EXIT chưa qua LinkToSession) → CONFIRMED
         if (r.ConfirmedAt.HasValue) return RecognitionStatus.Confirmed;
+        // AI không đọc được biển → UNREADABLE
         if (string.IsNullOrWhiteSpace(r.PlateNumber)) return RecognitionStatus.Unreadable;
-        if (r.MatchedParkingSessionId.HasValue) return RecognitionStatus.PendingConfirmation;
+        // EXIT: AI đã auto-match một session → chờ staff xác nhận
+        if (r.Purpose == RecognitionPurpose.Exit && r.MatchedParkingSessionId.HasValue)
+            return RecognitionStatus.PendingConfirmation;
+        // ENTRY hoặc EXIT chưa match → chờ link session
         return RecognitionStatus.PendingLink;
     }
 
@@ -244,6 +253,8 @@ public sealed class StaffDetectionService(
         IReadOnlyList<int>? vBox = !string.IsNullOrEmpty(r.VehicleBboxJson) ? JsonSerializer.Deserialize<List<int>>(r.VehicleBboxJson, JsonOpts) : null;
         IReadOnlyList<int>? pBox = !string.IsNullOrEmpty(r.PlateBboxJson) ? JsonSerializer.Deserialize<List<int>>(r.PlateBboxJson, JsonOpts) : null;
 
+        // SessionId = session đã link chính thức. Cả ENTRY lẫn EXIT đều dùng MatchedParkingSessionId
+        // làm nguồn duy nhất (set bởi LinkToSessionAsync cho ENTRY, ConfirmExitAsync cho EXIT).
         return new StaffDetectionDto(
             r.Id, r.StaffUserId, r.PlateNumber, r.RawPlateNumber, status, r.FailureReason,
             r.Confidence, r.IsLegit, r.VehicleConfidence, vBox, pBox, r.InferenceTimeMs,

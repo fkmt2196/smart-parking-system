@@ -300,9 +300,9 @@ export const staffApi = {
     const fresh = await staffApi.session(sessionId);
     if (!fresh || fresh.lotId !== Number(lotId))
       throw new Error("Phiên xe không thuộc bãi đang chọn.");
-    if (fresh.status !== "PAID")
+    if (fresh.status !== "PAID" && !(fresh.isMonthlyPass && fresh.status === "ACTIVE"))
       throw new Error(
-        "Phiên xe chưa được xác nhận thanh toán. Vui lòng hoàn tất thu phí trước khi cho xe ra.",
+        "Phiên xe chưa được xác nhận thanh toán hoặc không có vé tháng hợp lệ.",
       );
     const plate = validatePlate(plateNumber);
     if (!platesMatch(fresh.plateNumber, plate))

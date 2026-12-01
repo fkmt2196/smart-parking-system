@@ -196,9 +196,12 @@ export default function PlateCapture({
         </p>
       )}
       {value.recognition && (
-        <Notice kind={value.recognition.plateNumber ? "info" : "warning"}>
+        <Notice kind={value.recognition.monthlyPassAdmitted ? "success" : value.recognition.plateNumber ? "info" : "warning"}>
           {value.recognition.plateNumber ? (
             <>
+              {value.recognition.monthlyPassAdmitted ? (
+                <><strong>Vé tháng hợp lệ.</strong> Đã ghi nhận xe vào bãi; checkout không cần thanh toán. </>
+              ) : null}
               AI đọc được <strong>{value.recognition.plateNumber}</strong>
               {Number.isFinite(value.recognition.confidence) && (
                 <>

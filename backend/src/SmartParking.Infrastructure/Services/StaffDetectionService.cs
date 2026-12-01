@@ -195,7 +195,9 @@ public sealed class StaffDetectionService : IStaffDetectionService
             var existingWorkflow = await _parkingDb.StaffVehicleEntries.AnyAsync(x => x.RecognitionId == record.Id, cancellationToken);
             if (!existingWorkflow)
                 throw new ImageValidationException("Recognition was confirmed but its staff entry workflow was not created. Capture and confirm a new image.");
-            return Map(record, "CONFIRMED");
+            var alreadyAdmitted = await _parkingDb.StaffVehicleEntries.AnyAsync(
+                x => x.RecognitionId == record.Id && x.ParkingSessionId != null, cancellationToken);
+            return Map(record, "CONFIRMED", alreadyAdmitted);
         }
 
         if (string.IsNullOrWhiteSpace(record.PlateNumber))
@@ -224,19 +226,59 @@ public sealed class StaffDetectionService : IStaffDetectionService
         if (open)
             throw new ImageValidationException("This vehicle already has an open staff entry workflow at this lot.");
 
+        var now = DateTime.UtcNow;
+        var activePasses = await _parkingDb.ParkingPasses
+            .Include(x => x.Vehicle)
+            .Where(x => x.LotId == lotId && x.Status == "ACTIVE" && x.StartsAtUtc <= now && x.EndsAtUtc > now)
+            .ToListAsync(cancellationToken);
+        var matchingPasses = activePasses.Where(x => PlateNumberHelper.IsMatch(x.Vehicle.PlateNumber, plateNumber)).ToList();
+        if (matchingPasses.Count > 1)
+            throw new ImageValidationException("More than one active monthly pass matches this plate. Resolve the duplicate passes before admission.");
+        var pass = matchingPasses.SingleOrDefault();
+        long? admittedSessionId = null;
+        if (pass is not null)
+        {
+            var openSessions = await _parkingDb.ParkingSessions
+                .Where(x => x.Status == "ACTIVE" || x.Status == "PAID")
+                .Select(x => x.PlateNumber)
+                .ToListAsync(cancellationToken);
+            var hasOpenSession = openSessions.Any(x => PlateNumberHelper.IsMatch(x, pass.Vehicle.PlateNumber));
+            if (hasOpenSession)
+                throw new ImageValidationException("This monthly-pass vehicle already has an open parking session.");
+
+            var session = new ParkingSession
+            {
+                LotId = lotId,
+                VehicleId = pass.VehicleId,
+                PlateNumber = plateNumber,
+                CheckInTime = now,
+                Status = "ACTIVE",
+                IsMonthlyPass = true,
+                VerificationStatus = "VERIFIED",
+                RecognitionId = record.Id,
+                CreatedAt = now,
+                UpdatedAt = now
+            };
+            _parkingDb.ParkingSessions.Add(session);
+            await _parkingDb.SaveChangesAsync(cancellationToken);
+            admittedSessionId = session.Id;
+            record.MatchedParkingSessionId = session.Id;
+        }
+
         var entry = new StaffVehicleEntry
         {
             RecognitionId = record.Id,
             LotId = lotId,
             StaffUserId = staffUserId,
             PlateNumber = plateNumber,
-            Status = "SEARCHING_FOR_SLOT"
+            ParkingSessionId = admittedSessionId,
+            Status = pass is null ? "SEARCHING_FOR_SLOT" : "PARKED"
         };
         _parkingDb.StaffVehicleEntries.Add(entry);
         await _db.SaveChangesAsync(cancellationToken);
         await _parkingDb.SaveChangesAsync(cancellationToken);
 
-        return Map(record, "CONFIRMED");
+        return Map(record, "CONFIRMED", pass is not null);
     }
 
     public async Task<StaffDetectionDto?> ConfirmExitAsync(
@@ -297,14 +339,15 @@ public sealed class StaffDetectionService : IStaffDetectionService
         return Map(record, status);
     }
 
-    private static StaffDetectionDto Map(AiRecognitionRecord record, string status) =>
+    private static StaffDetectionDto Map(AiRecognitionRecord record, string status, bool monthlyPassAdmitted = false) =>
         new(record.Id, record.StaffUserId, record.PlateNumber, record.RawPlateNumber,
             status, record.FailureReason, record.Confidence, record.IsLegit, record.VehicleConfidence,
             Deserialize(record.VehicleBboxJson), Deserialize(record.PlateBboxJson), record.InferenceTimeMs,
             record.CreatedAt, record.ConfirmedPlateNumber, record.ConfirmedByStaffUserId,
             record.ConfirmedAt, record.ConfirmationNote, record.ParkingLotId, record.Purpose,
             record.MatchedParkingSessionId, record.CaptureId, record.ImageId, record.EventId, record.TicketId,
-            record.MatchedParkingSessionId, record.CorrelationId, record.IdempotencyKey, record.ModelVersion);
+            record.MatchedParkingSessionId, record.CorrelationId, record.IdempotencyKey, record.ModelVersion,
+            monthlyPassAdmitted);
 
     private static string? Serialize(IReadOnlyList<int>? value) =>
         value is null ? null : JsonSerializer.Serialize(value);

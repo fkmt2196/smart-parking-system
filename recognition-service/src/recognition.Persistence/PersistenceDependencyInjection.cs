@@ -11,6 +11,8 @@ public static class PersistenceDependencyInjection
     {
         var connectionString = configuration.GetConnectionString("AiRecognitionConnection");
         if (string.IsNullOrWhiteSpace(connectionString))
+            connectionString = configuration.GetConnectionString("DefaultConnection");
+        if (string.IsNullOrWhiteSpace(connectionString))
             throw new InvalidOperationException("ConnectionStrings:AiRecognitionConnection is missing for Recognition Persistence.");
 
         services.AddDbContext<AiRecognitionDbContext>(options =>
