@@ -107,7 +107,28 @@ public class ParkingSessionService : IParkingSessionService
             .Where(s => (s.CheckInTime >= startUtc && s.CheckInTime < endUtc)
                      || (s.CheckOutTime != null && s.CheckOutTime >= startUtc && s.CheckOutTime < endUtc)
                      || (s.PaidAt != null && s.PaidAt >= startUtc && s.PaidAt < endUtc))
-            .Select(s => new { s.CheckInTime, s.CheckOutTime, s.PaidAt, s.TotalFee })
+            .Select(s => new
+            {
+                s.CheckInTime,
+                s.CheckOutTime,
+                s.PaidAt,
+                s.TotalFee,
+                PrepaidAmount = s.Booking != null && s.Booking.PaymentStatus == "PAID"
+                    ? s.Booking.PrepaidAmount ?? 0m
+                    : 0m
+            })
+            .ToListAsync(ct);
+
+        // Khoản cọc được ghi nhận lúc thanh toán booking, kể cả khi xe chưa tới bãi.
+        var prepaidPayments = _context.Bookings.AsNoTracking()
+            .Where(b => b.PaymentStatus == "PAID" && b.PaymentPaidAt != null
+                && b.PaymentPaidAt >= startUtc && b.PaymentPaidAt < endUtc);
+        if (lotId.HasValue)
+            prepaidPayments = prepaidPayments.Where(b => b.LotId == lotId.Value);
+        else if (allowedLotIds != null && allowedLotIds.Count > 0)
+            prepaidPayments = prepaidPayments.Where(b => allowedLotIds.Contains(b.LotId));
+        var prepaidRows = await prepaidPayments
+            .Select(b => new { b.PaymentPaidAt, Amount = b.PrepaidAmount ?? 0m })
             .ToListAsync(ct);
 
         var daysInMonth = DateTime.DaysInMonth(year, month);
@@ -128,7 +149,12 @@ public class ParkingSessionService : IParkingSessionService
             if (r.CheckOutTime is { } outTime && InMonth(outTime))
                 days[(outTime + offset).Day - 1].CheckOuts++;
             if (r.PaidAt is { } paid && InMonth(paid))
-                days[(paid + offset).Day - 1].Revenue += r.TotalFee;
+                days[(paid + offset).Day - 1].Revenue += Math.Max(0m, r.TotalFee - r.PrepaidAmount);
+        }
+        foreach (var payment in prepaidRows)
+        {
+            if (payment.PaymentPaidAt is { } paid && InMonth(paid))
+                days[(paid + offset).Day - 1].Revenue += payment.Amount;
         }
 
         // Lấy 50 giao dịch đã thanh toán gần nhất trong tháng

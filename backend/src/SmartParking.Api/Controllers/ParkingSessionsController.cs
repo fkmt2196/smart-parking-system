@@ -331,12 +331,6 @@ public class ParkingSessionsController : ControllerBase
                 allowedLotIds = myLotIds;
             }
         }
-        else if (role == Roles.Admin && lotId.HasValue)
-        {
-            var lotExists = await _context.ParkingLots.AnyAsync(l => l.Id == lotId.Value, ct);
-            if (!lotExists) return NotFound(new { message = "Không tìm thấy bãi xe." });
-        }
-
         var data = await _sessionService.GetMonthlyTrafficStatsAsync(y, m, lotId, allowedLotIds, ct);
         return Ok(new
         {
