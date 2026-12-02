@@ -11,109 +11,402 @@ namespace ParkingOperations.Tests.Unit;
 
 public class ParkingShiftServiceTests
 {
-    private static OperationsDbContext CreateDbContext()
+    private const int LotId = 10;
+    private const string Token = "token";
+    // 10:00 giờ Việt Nam ngày 02/12/2026, đang trong ca sáng (05:00-13:00).
+    private static readonly DateTime Now = new(2026, 12, 2, 3, 0, 0, DateTimeKind.Utc);
+    private static readonly DateOnly Today = new(2026, 12, 2);
+
+    private sealed class FixedClock(DateTime utcNow) : TimeProvider
     {
-        var options = new DbContextOptionsBuilder<OperationsDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options;
-        return new OperationsDbContext(options);
+        public DateTime Current { get; set; } = utcNow;
+        public override DateTimeOffset GetUtcNow() => new(Current, TimeSpan.Zero);
     }
 
-    [Fact]
-    public async Task CreateAsync_StaffNotAssignedToLot_Returns403()
+    private sealed class Fixture : IDisposable
     {
-        using var db = CreateDbContext();
-        var coreAccessMock = new Mock<ICoreStaffAccessClient>();
-        coreAccessMock
-            .Setup(c => c.IsCallerAssignedToLotAsync("token", 10, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(false);
+        public OperationsDbContext Db { get; } = new(new DbContextOptionsBuilder<OperationsDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        public Mock<ICoreStaffAccessClient> Core { get; } = new();
+        public FixedClock Clock { get; } = new(Now);
+        public ParkingShiftService Service { get; }
 
-        var service = new ParkingShiftService(db, coreAccessMock.Object);
-        var req = new CreateShiftRequest
+        public Fixture(bool managerAssigned = true, bool staffActive = true)
         {
-            LotId = 10,
-            BusinessDate = DateOnly.FromDateTime(DateTime.UtcNow),
-            ShiftCode = ParkingShiftCodes.Morning
-        };
+            Core.Setup(c => c.IsCallerAssignedToLotAsync(Token, LotId, It.IsAny<CancellationToken>())).ReturnsAsync(managerAssigned);
+            Core.Setup(c => c.IsActiveStaffAtLotAsync(Token, LotId, It.IsAny<long>(), It.IsAny<CancellationToken>())).ReturnsAsync(staffActive);
+            Core.Setup(c => c.GetActiveStaffAtLotAsync(Token, LotId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new List<StaffOptionDto> { new(7, "Nguyễn Văn A"), new(8, "Trần Thị B") });
+            Service = new ParkingShiftService(Db, Core.Object, Clock);
+        }
 
-        var result = await service.CreateAsync(req, managerId: 1, "token", CancellationToken.None);
+        public async Task<ParkingShift> AddShiftAsync(DateOnly date, string code, string status = ParkingShiftStatuses.Planned, params long[] staffIds)
+        {
+            var (start, end) = code switch
+            {
+                ParkingShiftCodes.Morning => (Utc(date, 5), Utc(date, 13)),
+                ParkingShiftCodes.Afternoon => (Utc(date, 13), Utc(date, 21)),
+                _ => (Utc(date, 21), Utc(date.AddDays(1), 5)),
+            };
+            var shift = new ParkingShift
+            {
+                Id = Guid.NewGuid(), LotId = LotId, BusinessDate = date, Code = code, StartsAtUtc = start, EndsAtUtc = end,
+                Status = status, CreatedByManagerId = 1, CreatedAtUtc = Now, Version = 1,
+            };
+            foreach (var id in staffIds)
+                shift.Assignments.Add(new ShiftAssignment { Id = Guid.NewGuid(), ShiftId = shift.Id, StaffId = id, DutyCode = ParkingShiftDuties.Gate, AssignedByManagerId = 1, AssignedAtUtc = Now });
+            Db.ParkingShifts.Add(shift);
+            await Db.SaveChangesAsync();
+            return shift;
+        }
 
-        Assert.False(result.Success);
+        // Giờ Việt Nam (UTC+7) -> UTC.
+        private static DateTime Utc(DateOnly date, int vnHour) => DateTime.SpecifyKind(date.ToDateTime(new TimeOnly(vnHour, 0)).AddHours(-7), DateTimeKind.Utc);
+
+        public void Dispose() => Db.Dispose();
+    }
+
+    private static CreateShiftRequest Create(DateOnly date, string code) => new() { LotId = LotId, BusinessDate = date, ShiftCode = code };
+    private static AssignStaffToShiftRequest Assign(long staffId, string duty = ParkingShiftDuties.Gate) => new() { StaffId = staffId, DutyCode = duty };
+
+    // ---- Tạo ca ----
+
+    [Fact]
+    public async Task CreateAsync_ManagerNotAssignedToLot_Returns403()
+    {
+        using var f = new Fixture(managerAssigned: false);
+        var result = await f.Service.CreateAsync(Create(Today, ParkingShiftCodes.Afternoon), 1, Token, CancellationToken.None);
         Assert.Equal(403, result.StatusCode);
     }
 
     [Fact]
-    public async Task CreateAsync_ValidRequest_CreatesShiftSuccessfully()
+    public async Task CreateAsync_FutureShift_CreatesPlannedShift()
     {
-        using var db = CreateDbContext();
-        var coreAccessMock = new Mock<ICoreStaffAccessClient>();
-        coreAccessMock
-            .Setup(c => c.IsCallerAssignedToLotAsync("token", 10, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
-
-        var service = new ParkingShiftService(db, coreAccessMock.Object);
-        var req = new CreateShiftRequest
-        {
-            LotId = 10,
-            BusinessDate = DateOnly.FromDateTime(DateTime.UtcNow),
-            ShiftCode = ParkingShiftCodes.Morning
-        };
-
-        var result = await service.CreateAsync(req, managerId: 1, "token", CancellationToken.None);
+        using var f = new Fixture();
+        var result = await f.Service.CreateAsync(Create(Today, ParkingShiftCodes.Afternoon), 1, Token, CancellationToken.None);
 
         Assert.True(result.Success);
-        Assert.Equal(200, result.StatusCode);
-        Assert.NotNull(result.Data);
-        Assert.Equal(10, result.Data.LotId);
-        Assert.Equal(ParkingShiftCodes.Morning, result.Data.Code);
-
-        var inDb = await db.ParkingShifts.FirstOrDefaultAsync(s => s.LotId == 10);
-        Assert.NotNull(inDb);
-        Assert.Equal(ParkingShiftStatuses.Planned, inDb.Status);
+        Assert.Equal(ParkingShiftStatuses.Planned, result.Data!.Status);
+        Assert.Equal(ParkingShiftCodes.Afternoon, result.Data.Code);
+        Assert.Single(await f.Db.ParkingShifts.ToListAsync());
     }
+
+    [Fact]
+    public async Task CreateAsync_ShiftInProgressWindow_IsAllowed()
+    {
+        using var f = new Fixture();
+        // 10:00 đang nằm trong ca sáng, ca này chưa kết thúc nên vẫn được tạo.
+        var result = await f.Service.CreateAsync(Create(Today, ParkingShiftCodes.Morning), 1, Token, CancellationToken.None);
+        Assert.True(result.Success);
+    }
+
+    [Fact]
+    public async Task CreateAsync_PastShift_Returns409()
+    {
+        using var f = new Fixture();
+        var result = await f.Service.CreateAsync(Create(Today.AddDays(-1), ParkingShiftCodes.Afternoon), 1, Token, CancellationToken.None);
+        Assert.Equal(409, result.StatusCode);
+        Assert.Empty(await f.Db.ParkingShifts.ToListAsync());
+    }
+
+    [Fact]
+    public async Task CreateAsync_YesterdayNightShiftStillRunning_IsAllowed()
+    {
+        using var f = new Fixture();
+        f.Clock.Current = new DateTime(2026, 12, 1, 20, 0, 0, DateTimeKind.Utc); // 03:00 sáng 02/12 giờ VN, ca đêm 01/12 đang chạy
+        var result = await f.Service.CreateAsync(Create(Today.AddDays(-1), ParkingShiftCodes.Night), 1, Token, CancellationToken.None);
+        Assert.True(result.Success);
+    }
+
+    // ---- Phân công ----
+
+    [Fact]
+    public async Task AssignAsync_PastPlannedShift_Returns409()
+    {
+        using var f = new Fixture();
+        var shift = await f.AddShiftAsync(Today.AddDays(-1), ParkingShiftCodes.Afternoon);
+        var result = await f.Service.AssignAsync(shift.Id, Assign(7), 1, Token, CancellationToken.None);
+        Assert.Equal(409, result.StatusCode);
+        Assert.Empty((await f.Db.ParkingShifts.Include(x => x.Assignments).SingleAsync()).Assignments);
+    }
+
+    [Theory]
+    [InlineData(ParkingShiftStatuses.InProgress)]
+    [InlineData(ParkingShiftStatuses.Completed)]
+    public async Task AssignAsync_ShiftNotPlanned_Returns409(string status)
+    {
+        using var f = new Fixture();
+        var shift = await f.AddShiftAsync(Today, ParkingShiftCodes.Afternoon, status);
+        var result = await f.Service.AssignAsync(shift.Id, Assign(7), 1, Token, CancellationToken.None);
+        Assert.Equal(409, result.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(ParkingShiftDuties.Gate)]
+    [InlineData(ParkingShiftDuties.SlotVerifier)]
+    [InlineData(ParkingShiftDuties.Both)]
+    public async Task AssignAsync_AcceptsAllThreeDuties(string duty)
+    {
+        using var f = new Fixture();
+        var shift = await f.AddShiftAsync(Today, ParkingShiftCodes.Afternoon);
+        var result = await f.Service.AssignAsync(shift.Id, Assign(7, duty), 1, Token, CancellationToken.None);
+        Assert.True(result.Success);
+        Assert.Equal(duty, result.Data!.Assignments.Single().DutyCode);
+    }
+
+    [Fact]
+    public async Task AssignAsync_InvalidDuty_Returns400()
+    {
+        using var f = new Fixture();
+        var shift = await f.AddShiftAsync(Today, ParkingShiftCodes.Afternoon);
+        var result = await f.Service.AssignAsync(shift.Id, Assign(7, "CASHIER"), 1, Token, CancellationToken.None);
+        Assert.Equal(400, result.StatusCode);
+    }
+
+    [Fact]
+    public async Task AssignAsync_DuplicateStaff_Returns409()
+    {
+        using var f = new Fixture();
+        var shift = await f.AddShiftAsync(Today, ParkingShiftCodes.Afternoon, ParkingShiftStatuses.Planned, 7);
+        var result = await f.Service.AssignAsync(shift.Id, Assign(7), 1, Token, CancellationToken.None);
+        Assert.Equal(409, result.StatusCode);
+    }
+
+    [Fact]
+    public async Task AssignAsync_StaffNotActiveAtLot_Returns400()
+    {
+        using var f = new Fixture(staffActive: false);
+        var shift = await f.AddShiftAsync(Today, ParkingShiftCodes.Afternoon);
+        var result = await f.Service.AssignAsync(shift.Id, Assign(7), 1, Token, CancellationToken.None);
+        Assert.Equal(400, result.StatusCode);
+    }
+
+    [Fact]
+    public async Task AssignAsync_ManagerOfAnotherLot_Returns403()
+    {
+        using var f = new Fixture(managerAssigned: false);
+        var shift = await f.AddShiftAsync(Today, ParkingShiftCodes.Afternoon);
+        var result = await f.Service.AssignAsync(shift.Id, Assign(7), 1, Token, CancellationToken.None);
+        Assert.Equal(403, result.StatusCode);
+    }
+
+    // ---- Gỡ phân công ----
+
+    [Fact]
+    public async Task RemoveAssignmentAsync_PlannedShift_RemovesStaff()
+    {
+        using var f = new Fixture();
+        var shift = await f.AddShiftAsync(Today, ParkingShiftCodes.Afternoon, ParkingShiftStatuses.Planned, 7, 8);
+        var result = await f.Service.RemoveAssignmentAsync(shift.Id, 7, Token, CancellationToken.None);
+
+        Assert.True(result.Success);
+        Assert.Equal([8L], result.Data!.Assignments.Select(x => x.StaffId));
+        Assert.Single(await f.Db.ShiftAssignments.ToListAsync());
+    }
+
+    [Fact]
+    public async Task RemoveAssignmentAsync_InProgressShift_Returns409()
+    {
+        using var f = new Fixture();
+        var shift = await f.AddShiftAsync(Today, ParkingShiftCodes.Morning, ParkingShiftStatuses.InProgress, 7);
+        var result = await f.Service.RemoveAssignmentAsync(shift.Id, 7, Token, CancellationToken.None);
+        Assert.Equal(409, result.StatusCode);
+    }
+
+    [Fact]
+    public async Task RemoveAssignmentAsync_UnknownStaff_Returns404()
+    {
+        using var f = new Fixture();
+        var shift = await f.AddShiftAsync(Today, ParkingShiftCodes.Afternoon, ParkingShiftStatuses.Planned, 7);
+        var result = await f.Service.RemoveAssignmentAsync(shift.Id, 99, Token, CancellationToken.None);
+        Assert.Equal(404, result.StatusCode);
+    }
+
+    [Fact]
+    public async Task RemoveAssignmentAsync_ManagerOfAnotherLot_Returns403()
+    {
+        using var f = new Fixture(managerAssigned: false);
+        var shift = await f.AddShiftAsync(Today, ParkingShiftCodes.Afternoon, ParkingShiftStatuses.Planned, 7);
+        var result = await f.Service.RemoveAssignmentAsync(shift.Id, 7, Token, CancellationToken.None);
+        Assert.Equal(403, result.StatusCode);
+    }
+
+    // ---- Bắt đầu / chốt ca ----
 
     [Fact]
     public async Task StartAsync_NonExistentShift_Returns404()
     {
-        using var db = CreateDbContext();
-        var coreAccessMock = new Mock<ICoreStaffAccessClient>();
-
-        var service = new ParkingShiftService(db, coreAccessMock.Object);
-        var result = await service.StartAsync(Guid.NewGuid(), "token", CancellationToken.None);
-
-        Assert.False(result.Success);
+        using var f = new Fixture();
+        var result = await f.Service.StartAsync(Guid.NewGuid(), Token, CancellationToken.None);
         Assert.Equal(404, result.StatusCode);
     }
 
     [Fact]
     public async Task StartAsync_ShiftNotInPlannedStatus_Returns409()
     {
-        using var db = CreateDbContext();
-        var shift = new ParkingShift
-        {
-            Id = Guid.NewGuid(),
-            LotId = 10,
-            BusinessDate = DateOnly.FromDateTime(DateTime.UtcNow),
-            Code = ParkingShiftCodes.Morning,
-            StartsAtUtc = DateTime.UtcNow,
-            EndsAtUtc = DateTime.UtcNow.AddHours(8),
-            Status = ParkingShiftStatuses.InProgress,
-            CreatedByManagerId = 1,
-            CreatedAtUtc = DateTime.UtcNow,
-            Version = 1
-        };
-        db.ParkingShifts.Add(shift);
-        await db.SaveChangesAsync();
-
-        var coreAccessMock = new Mock<ICoreStaffAccessClient>();
-        coreAccessMock
-            .Setup(c => c.IsCallerAssignedToLotAsync("token", 10, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
-
-        var service = new ParkingShiftService(db, coreAccessMock.Object);
-        var result = await service.StartAsync(shift.Id, "token", CancellationToken.None);
-
-        Assert.False(result.Success);
+        using var f = new Fixture();
+        var shift = await f.AddShiftAsync(Today, ParkingShiftCodes.Morning, ParkingShiftStatuses.InProgress, 7);
+        var result = await f.Service.StartAsync(shift.Id, Token, CancellationToken.None);
         Assert.Equal(409, result.StatusCode);
+    }
+
+    [Fact]
+    public async Task StartAsync_NoStaff_Returns409()
+    {
+        using var f = new Fixture();
+        var shift = await f.AddShiftAsync(Today, ParkingShiftCodes.Morning);
+        var result = await f.Service.StartAsync(shift.Id, Token, CancellationToken.None);
+        Assert.Equal(409, result.StatusCode);
+    }
+
+    [Fact]
+    public async Task StartAsync_BeforeShiftStarts_Returns409()
+    {
+        using var f = new Fixture();
+        var shift = await f.AddShiftAsync(Today, ParkingShiftCodes.Afternoon, ParkingShiftStatuses.Planned, 7); // 13:00, đang là 10:00
+        var result = await f.Service.StartAsync(shift.Id, Token, CancellationToken.None);
+
+        Assert.Equal(409, result.StatusCode);
+        Assert.Contains("Chưa đến giờ", result.Message);
+        Assert.Equal(ParkingShiftStatuses.Planned, (await f.Db.ParkingShifts.SingleAsync()).Status);
+    }
+
+    [Fact]
+    public async Task StartAsync_AfterShiftEnds_Returns409()
+    {
+        using var f = new Fixture();
+        var shift = await f.AddShiftAsync(Today.AddDays(-1), ParkingShiftCodes.Afternoon, ParkingShiftStatuses.Planned, 7);
+        var result = await f.Service.StartAsync(shift.Id, Token, CancellationToken.None);
+
+        Assert.Equal(409, result.StatusCode);
+        Assert.Contains("đã kết thúc", result.Message);
+    }
+
+    [Fact]
+    public async Task StartAsync_InsideWindow_StartsShift()
+    {
+        using var f = new Fixture();
+        var shift = await f.AddShiftAsync(Today, ParkingShiftCodes.Morning, ParkingShiftStatuses.Planned, 7);
+        var result = await f.Service.StartAsync(shift.Id, Token, CancellationToken.None);
+
+        Assert.True(result.Success);
+        Assert.Equal(ParkingShiftStatuses.InProgress, result.Data!.Status);
+        Assert.Equal(Now, result.Data.StartedAtUtc);
+    }
+
+    [Fact]
+    public async Task StartAsync_ManagerOfAnotherLot_Returns403()
+    {
+        using var f = new Fixture(managerAssigned: false);
+        var shift = await f.AddShiftAsync(Today, ParkingShiftCodes.Morning, ParkingShiftStatuses.Planned, 7);
+        var result = await f.Service.StartAsync(shift.Id, Token, CancellationToken.None);
+        Assert.Equal(403, result.StatusCode);
+    }
+
+    [Fact]
+    public async Task CompleteAsync_ShiftNotStarted_Returns409()
+    {
+        using var f = new Fixture();
+        var shift = await f.AddShiftAsync(Today, ParkingShiftCodes.Morning, ParkingShiftStatuses.Planned, 7);
+        var result = await f.Service.CompleteAsync(shift.Id, Token, CancellationToken.None);
+        Assert.Equal(409, result.StatusCode);
+    }
+
+    [Fact]
+    public async Task CompleteAsync_InProgressShift_CompletesAndLocksRoster()
+    {
+        using var f = new Fixture();
+        var shift = await f.AddShiftAsync(Today, ParkingShiftCodes.Morning, ParkingShiftStatuses.InProgress, 7);
+        var done = await f.Service.CompleteAsync(shift.Id, Token, CancellationToken.None);
+        var assign = await f.Service.AssignAsync(shift.Id, Assign(8), 1, Token, CancellationToken.None);
+
+        Assert.True(done.Success);
+        Assert.Equal(ParkingShiftStatuses.Completed, done.Data!.Status);
+        Assert.Equal(409, assign.StatusCode);
+    }
+
+    // ---- Workspace ----
+
+    [Fact]
+    public async Task LoadManagerWorkspaceAsync_ManagerOfAnotherLot_Throws()
+    {
+        using var f = new Fixture(managerAssigned: false);
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            f.Service.LoadManagerWorkspaceAsync(LotId, null, null, Token, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task LoadManagerWorkspaceAsync_FiltersByWeekAndKeepsOtherLotsOut()
+    {
+        using var f = new Fixture();
+        await f.AddShiftAsync(Today, ParkingShiftCodes.Morning);                        // trong tuần 30/11-06/12
+        await f.AddShiftAsync(Today.AddDays(-9), ParkingShiftCodes.Morning);            // tuần trước
+        await f.AddShiftAsync(Today.AddDays(8), ParkingShiftCodes.Morning);             // tuần sau
+        f.Db.ParkingShifts.Add(new ParkingShift { Id = Guid.NewGuid(), LotId = 99, BusinessDate = Today, Code = ParkingShiftCodes.Night,
+            StartsAtUtc = Now, EndsAtUtc = Now.AddHours(8), Status = ParkingShiftStatuses.Planned, CreatedByManagerId = 1, CreatedAtUtc = Now, Version = 1 });
+        await f.Db.SaveChangesAsync();
+
+        var result = await f.Service.LoadManagerWorkspaceAsync(LotId, new DateOnly(2026, 11, 30), new DateOnly(2026, 12, 6), Token, CancellationToken.None);
+
+        var shift = Assert.Single(result.Shifts);
+        Assert.Equal(Today, shift.BusinessDate);
+        Assert.Equal(LotId, shift.LotId);
+    }
+
+    [Fact]
+    public async Task LoadManagerWorkspaceAsync_WeekRange_IsNotLimitedTo100Shifts()
+    {
+        using var f = new Fixture();
+        for (var i = 0; i < 40; i++) // 40 ngày x 3 ca = 120 ca
+            foreach (var code in new[] { ParkingShiftCodes.Morning, ParkingShiftCodes.Afternoon, ParkingShiftCodes.Night })
+                f.Db.ParkingShifts.Add(new ParkingShift { Id = Guid.NewGuid(), LotId = LotId, BusinessDate = Today.AddDays(i), Code = code,
+                    StartsAtUtc = Now, EndsAtUtc = Now.AddHours(8), Status = ParkingShiftStatuses.Planned, CreatedByManagerId = 1, CreatedAtUtc = Now, Version = 1 });
+        await f.Db.SaveChangesAsync();
+
+        var result = await f.Service.LoadManagerWorkspaceAsync(LotId, Today, Today.AddDays(39), Token, CancellationToken.None);
+        Assert.Equal(120, result.Shifts.Count);
+    }
+
+    [Fact]
+    public async Task LoadManagerWorkspaceAsync_ShowsStaffNamesAndAllDuties()
+    {
+        using var f = new Fixture();
+        var shift = await f.AddShiftAsync(Today, ParkingShiftCodes.Afternoon, ParkingShiftStatuses.Planned, 7);
+        await f.Service.AssignAsync(shift.Id, Assign(8, ParkingShiftDuties.Both), 1, Token, CancellationToken.None);
+
+        var result = await f.Service.LoadManagerWorkspaceAsync(LotId, Today, Today, Token, CancellationToken.None);
+
+        var assignments = result.Shifts.Single().Assignments;
+        Assert.Equal("Nguyễn Văn A", assignments.Single(x => x.StaffId == 7).StaffName);
+        var both = assignments.Single(x => x.StaffId == 8);
+        Assert.Equal("Trần Thị B", both.StaffName);
+        Assert.Equal(ParkingShiftDuties.Both, both.DutyCode);
+    }
+
+    [Fact]
+    public async Task LoadManagerWorkspaceAsync_StaffNoLongerInRoster_HasNullName()
+    {
+        using var f = new Fixture();
+        await f.AddShiftAsync(Today, ParkingShiftCodes.Afternoon, ParkingShiftStatuses.Planned, 55);
+        var result = await f.Service.LoadManagerWorkspaceAsync(LotId, Today, Today, Token, CancellationToken.None);
+        Assert.Null(result.Shifts.Single().Assignments.Single().StaffName);
+    }
+
+    [Theory]
+    [InlineData("2026-12-06", "2026-11-30")]   // from sau to
+    [InlineData("2026-01-01", "2026-12-31")]   // quá 62 ngày
+    public async Task LoadManagerWorkspaceAsync_InvalidRange_Throws(string from, string to)
+    {
+        using var f = new Fixture();
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            f.Service.LoadManagerWorkspaceAsync(LotId, DateOnly.Parse(from), DateOnly.Parse(to), Token, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task LoadManagerWorkspaceAsync_OnlyOneBoundary_Throws()
+    {
+        using var f = new Fixture();
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            f.Service.LoadManagerWorkspaceAsync(LotId, Today, null, Token, CancellationToken.None));
     }
 }
