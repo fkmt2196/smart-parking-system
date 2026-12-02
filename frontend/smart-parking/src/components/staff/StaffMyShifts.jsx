@@ -106,6 +106,7 @@ export default function StaffMyShifts({ onBusyChange, lots = [] }) {
   };
 
   const thisMonday = dateKey(mondayOf(now));
+  const sameSlot = selected ? byCell.get(`${selected.businessDate}|${selected.shiftCode}`) ?? [] : [];
   const selectedWindow = selected ? shiftWindow(selected.businessDate, selected.shiftCode) : null;
 
   return (
@@ -154,17 +155,17 @@ export default function StaffMyShifts({ onBusyChange, lots = [] }) {
                       <td key={key} className={key === todayKey ? "is-today" : ""}>
                         {cellShifts.length ? (
                           <div className="my-timetable__stack">
-                            {cellShifts.map((shift) => (
+                            {cellShifts.slice(0, 1).map((shift) => (
                               <button
                                 key={shift.assignmentId}
                                 type="button"
                                 className={`my-timetable__cell my-timetable__cell--${cellTone(shift)}${shift.assignmentId === selected?.assignmentId ? " is-selected" : ""}`}
-                                aria-label={`${SHIFT_LABELS[code]} ${shortDate(day)}${cellShifts.length > 1 ? ` ${lotName(shift.lotId)}` : ""}: ${DUTY_LABELS[shift.dutyCode] || shift.dutyCode}, ${statusText(shift)}`}
+                                aria-label={`${SHIFT_LABELS[code]} ${shortDate(day)}${cellShifts.length > 1 ? `, còn ${cellShifts.length - 1} ca trùng giờ` : ""}: ${DUTY_LABELS[shift.dutyCode] || shift.dutyCode}, ${statusText(shift)}`}
                                 aria-pressed={shift.assignmentId === selected?.assignmentId}
                                 onClick={() => setSelectedId(shift.assignmentId)}
                               >
                                 <strong>{DUTY_SHORT[shift.dutyCode] || shift.dutyCode}</strong>
-                                {cellShifts.length > 1 && <em>{lotName(shift.lotId)}</em>}
+                                {cellShifts.length > 1 && <em>+{cellShifts.length - 1} ca trùng giờ</em>}
                                 <span>{statusText(shift)}</span>
                               </button>
                             ))}
@@ -198,6 +199,22 @@ export default function StaffMyShifts({ onBusyChange, lots = [] }) {
             <h3>{SHIFT_LABELS[selected.shiftCode] || selected.shiftCode} · {selected.businessDate.split("-").reverse().join("/")}</h3>
             <span className={`my-timetable__chip my-timetable__chip--${cellTone(selected)}`}>{statusText(selected)}</span>
           </header>
+          {sameSlot.length > 1 && (
+            <div className="my-timetable__overlap" role="group" aria-label="Các ca trùng giờ">
+              <span>Bạn có {sameSlot.length} ca cùng khung giờ này:</span>
+              {sameSlot.map((shift) => (
+                <button
+                  key={shift.assignmentId}
+                  type="button"
+                  className={`staff-button staff-button--secondary${shift.assignmentId === selected.assignmentId ? " is-active" : ""}`}
+                  aria-pressed={shift.assignmentId === selected.assignmentId}
+                  onClick={() => setSelectedId(shift.assignmentId)}
+                >
+                  {lotName(shift.lotId)} · {statusText(shift)}
+                </button>
+              ))}
+            </div>
+          )}
           <dl>
             <div><dt>Giờ ca</dt><dd>{selectedWindow ? `${time(selectedWindow.startsAt)} – ${time(selectedWindow.endsAt)}` : "—"}</dd></div>
             <div><dt>Bãi</dt><dd>{lotName(selected.lotId)}</dd></div>
