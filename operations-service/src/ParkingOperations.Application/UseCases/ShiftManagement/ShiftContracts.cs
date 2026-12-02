@@ -24,7 +24,8 @@ public sealed class AssignStaffToShiftRequest
     [Required, MaxLength(32)] public string DutyCode { get; init; } = string.Empty;
 }
 
-public sealed record ShiftAssignmentDto(Guid Id, long StaffId, string DutyCode, long AssignedByManagerId, DateTime AssignedAtUtc, string? StaffName = null);
+public sealed record ShiftAssignmentDto(Guid Id, long StaffId, string DutyCode, long AssignedByManagerId, DateTime AssignedAtUtc, string? StaffName = null,
+    string Status = ShiftAssignmentStatuses.Assigned, DateTime? ClockInAtUtc = null, DateTime? ClockOutAtUtc = null, decimal? HandoverCashAmount = null);
 public sealed record StaffOptionDto(long UserId, string UserFullName);
 public sealed record ParkingShiftDto(Guid Id, int LotId, DateOnly BusinessDate, string Code, DateTime StartsAtUtc, DateTime EndsAtUtc,
     string Status, long CreatedByManagerId, DateTime CreatedAtUtc, DateTime? StartedAtUtc, DateTime? CompletedAtUtc,
@@ -35,7 +36,8 @@ public sealed record ParkingShiftDto(Guid Id, int LotId, DateOnly BusinessDate, 
         shift.Status, shift.CreatedByManagerId, shift.CreatedAtUtc, shift.StartedAtUtc,
         shift.CompletedAtUtc, shift.Version, shift.Assignments.OrderBy(x => x.StaffId)
             .Select(x => new ShiftAssignmentDto(x.Id, x.StaffId, x.DutyCode, x.AssignedByManagerId, x.AssignedAtUtc,
-                staffNames is not null && staffNames.TryGetValue(x.StaffId, out var name) ? name : null)).ToList());
+                staffNames is not null && staffNames.TryGetValue(x.StaffId, out var name) ? name : null,
+                x.Status, x.ClockInAtUtc, x.ClockOutAtUtc, x.HandoverCashAmount)).ToList());
 }
 public sealed record ShiftWorkspaceDto(IReadOnlyList<ParkingShiftDto> Shifts, IReadOnlyList<StaffOptionDto> Staff);
 public sealed record ShiftOperationResult(bool Success, int StatusCode, string Message, ParkingShiftDto? Data = null);
