@@ -40,11 +40,11 @@ describe("shift schedule rules", () => {
     expect(shiftTiming("2026-12-01", "NIGHT", at("2026-12-01T22:00:00Z"))).toBe("ended");
   });
 
-  it("allows editing the roster only for planned shifts that have not ended", () => {
+  it("allows editing the roster for planned or running shifts that have not ended", () => {
     const now = at("2026-12-02T03:00:00Z"); // 10:00 VN
     expect(canEditRoster(null, "2026-12-02", "AFTERNOON", now)).toBe(true);
     expect(canEditRoster({ status: "PLANNED" }, "2026-12-02", "AFTERNOON", now)).toBe(true);
-    expect(canEditRoster({ status: "IN_PROGRESS" }, "2026-12-02", "MORNING", now)).toBe(false);
+    expect(canEditRoster({ status: "IN_PROGRESS" }, "2026-12-02", "MORNING", now)).toBe(true);
     expect(canEditRoster({ status: "COMPLETED" }, "2026-12-02", "AFTERNOON", now)).toBe(false);
     expect(canEditRoster({ status: "PLANNED" }, "2026-12-01", "AFTERNOON", now)).toBe(false);
   });

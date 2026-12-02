@@ -131,7 +131,6 @@ public class ParkingShiftServiceTests
     }
 
     [Theory]
-    [InlineData(ParkingShiftStatuses.InProgress)]
     [InlineData(ParkingShiftStatuses.Completed)]
     public async Task AssignAsync_ShiftNotPlanned_Returns409(string status)
     {
@@ -205,12 +204,45 @@ public class ParkingShiftServiceTests
     }
 
     [Fact]
-    public async Task RemoveAssignmentAsync_InProgressShift_Returns409()
+    public async Task RemoveAssignmentAsync_InProgressShiftLastStaff_Returns409()
     {
         using var f = new Fixture();
         var shift = await f.AddShiftAsync(Today, ParkingShiftCodes.Morning, ParkingShiftStatuses.InProgress, 7);
         var result = await f.Service.RemoveAssignmentAsync(shift.Id, 7, Token, CancellationToken.None);
         Assert.Equal(409, result.StatusCode);
+    }
+
+    [Fact]
+    public async Task RemoveAssignmentAsync_InProgressShiftWithOthers_RemovesUnclockedStaff()
+    {
+        using var f = new Fixture();
+        var shift = await f.AddShiftAsync(Today, ParkingShiftCodes.Morning, ParkingShiftStatuses.InProgress, 7, 8);
+        var result = await f.Service.RemoveAssignmentAsync(shift.Id, 7, Token, CancellationToken.None);
+        Assert.Equal(200, result.StatusCode);
+    }
+
+    [Fact]
+    public async Task RemoveAssignmentAsync_ClockedInStaff_Returns409()
+    {
+        using var f = new Fixture();
+        var shift = await f.AddShiftAsync(Today, ParkingShiftCodes.Morning, ParkingShiftStatuses.InProgress, 7, 8);
+        shift.Assignments.First(a => a.StaffId == 7).Status = ShiftAssignmentStatuses.ClockedIn;
+        await f.Db.SaveChangesAsync();
+        var result = await f.Service.RemoveAssignmentAsync(shift.Id, 7, Token, CancellationToken.None);
+        Assert.Equal(409, result.StatusCode);
+    }
+
+    [Fact]
+    public async Task AssignAsync_StaffInOverlappingShiftAtAnotherLot_Returns409()
+    {
+        using var f = new Fixture();
+        var other = await f.AddShiftAsync(Today, ParkingShiftCodes.Afternoon, ParkingShiftStatuses.Planned, 7);
+        other.LotId = 2;
+        await f.Db.SaveChangesAsync();
+        var shift = await f.AddShiftAsync(Today, ParkingShiftCodes.Afternoon);
+        var result = await f.Service.AssignAsync(shift.Id, Assign(7), 1, Token, CancellationToken.None);
+        Assert.Equal(409, result.StatusCode);
+        Assert.Contains("trùng khung giờ", result.Message);
     }
 
     [Fact]

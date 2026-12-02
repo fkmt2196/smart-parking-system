@@ -181,15 +181,18 @@ describe("Shift management", () => {
     expect(String(calls("DELETE")[0][0])).toMatch(/\/shifts\/s1\/assignments\/7$/);
   });
 
-  it("does not offer removing staff once the shift has started", async () => {
+  it("lets the manager remove only staff who have not clocked in on a running shift", async () => {
     await setClock(NOW);
-    shifts = [shift("s1", "2026-12-02", "MORNING", "IN_PROGRESS", [assignment("a1", 7, "GATE", "Nguyễn Văn A")])];
+    shifts = [shift("s1", "2026-12-02", "MORNING", "IN_PROGRESS", [
+      { ...assignment("a1", 7, "GATE", "Nguyễn Văn A"), status: "CLOCKED_IN" },
+      { ...assignment("a2", 8, "GATE", "Trần Thị B"), status: "ASSIGNED" },
+    ])];
     const user = userEvent.setup({ advanceTimers: () => {} });
     render(<ShiftManagement />);
     await screen.findByText(/Nguyễn Văn A/);
 
     await user.click(cell("Ca sáng", 2));
-    expect(await screen.findByText(/Ca đã bắt đầu, không thể thay đổi danh sách nhân viên/)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /^Gỡ / })).toBeNull();
+    expect(await screen.findByRole("button", { name: /^Gỡ Trần Thị B/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Gỡ Nguyễn Văn A/ })).toBeNull();
   });
 });

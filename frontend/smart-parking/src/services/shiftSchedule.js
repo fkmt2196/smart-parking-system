@@ -31,7 +31,7 @@ export function shiftTiming(dateStr, code, now = new Date()) {
 
 // Ca còn được thêm/gỡ nhân viên: chưa qua giờ và (chưa tạo hoặc còn đang lên lịch).
 export const canEditRoster = (shift, dateStr, code, now = new Date()) =>
-  shiftTiming(dateStr, code, now) !== "ended" && (!shift || shift.status === "PLANNED");
+  shiftTiming(dateStr, code, now) !== "ended" && (!shift || ["PLANNED", "IN_PROGRESS"].includes(shift.status));
 
 // Chỉ bắt đầu ca khi đã có Staff và đang trong giờ ca.
 export const canStartShift = (shift, dateStr, code, now = new Date()) =>

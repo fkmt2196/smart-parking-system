@@ -607,7 +607,7 @@ export default function ShiftManagement() {
                             </small>
                           )}
                         </div>
-                        {rosterEditable ? (
+                        {rosterEditable && (!a.status || a.status === "ASSIGNED") ? (
                           <button
                             type="button"
                             className="ops-btn-sm ops-btn-sm--outline"
@@ -632,7 +632,7 @@ export default function ShiftManagement() {
                 <p className="workspace-note" style={{ margin: 0 }}>
                   {modalTiming === "ended"
                     ? "Ca này đã kết thúc, chỉ xem thông tin."
-                    : "Ca đã bắt đầu, không thể thay đổi danh sách nhân viên."}
+                    : "Ca đã chốt, không thể thay đổi danh sách nhân viên."}
                 </p>
               )}
 
