@@ -118,13 +118,31 @@ Manager phải đang được phân công vào bãi tương ứng.
 | Method | Route | Tác dụng |
 |---|---|---|
 | `POST` | `/api/v1/operations/shifts` | Manager tạo ca đã lên lịch |
-| `GET` | `/api/v1/operations/shifts/workspace?lotId=…` | Một response gồm danh sách ca và roster Staff đang hoạt động |
+| `GET` | `/api/v1/operations/shifts/workspace?lotId=…&from=YYYY-MM-DD&to=YYYY-MM-DD` | Danh sách ca và roster Staff đang hoạt động. `from`/`to` đi cùng nhau, tối đa 62 ngày; bỏ cả hai thì lấy 100 ca gần nhất. Mỗi assignment có `staffName` (null nếu Staff đã rời bãi), trạng thái và giờ Clock-in/out |
 | `POST` | `/api/v1/operations/shifts/{id}/assignments` | Manager xếp nhân viên Core-assigned vào ca |
-| `POST` | `/api/v1/operations/shifts/{id}/start` | Bắt đầu ca đã có roster |
+| `DELETE` | `/api/v1/operations/shifts/{id}/assignments/{staffId}` | Gỡ nhân viên khỏi ca, chỉ khi ca còn `PLANNED` |
+| `POST` | `/api/v1/operations/shifts/{id}/start` | Bắt đầu ca đã có roster, chỉ trong khung giờ của ca |
 | `POST` | `/api/v1/operations/shifts/{id}/complete` | Chốt ca đang diễn ra |
 
 Trạng thái ca: `PLANNED → IN_PROGRESS → COMPLETED`. Roster chỉ chỉnh được khi
-`PLANNED`. Payroll và tính lương không thuộc phạm vi Operations hiện tại.
+`PLANNED`. Không tạo hoặc phân công ca đã kết thúc (409); ca `NIGHT` qua ngày vẫn
+tính là đang chạy đến 05:00. Payroll và tính lương không thuộc phạm vi Operations hiện tại.
+
+### Staff Clock-in / Clock-out
+
+Chỉ vai `STAFF`, chỉ thao tác trên ca của chính mình (ca của người khác trả 404).
+
+| Method | Route | Tác dụng |
+|---|---|---|
+| `GET` | `/api/v1/operations/staff/my-shifts?from=&to=` | Ca của tôi. Mặc định từ 7 ngày trước đến 14 ngày sau, tối đa 62 ngày |
+| `GET` | `/api/v1/operations/staff/shifts/{shiftId}` | Chi tiết một ca của tôi |
+| `POST` | `/api/v1/operations/staff/shifts/{shiftId}/clock-in` | Chỉ khi Manager đã bắt đầu ca và ca chưa hết giờ; không Clock-in hai lần |
+| `POST` | `/api/v1/operations/staff/shifts/{shiftId}/clock-out` | Body tùy chọn `{ "handoverCashAmount": 0 }`; chuyển sang `PENDING_RECONCILIATION` |
+
+Trạng thái assignment: `ASSIGNED → CLOCKED_IN → PENDING_RECONCILIATION → VERIFIED`
+(`VERIFIED` chưa có API, thuộc giai đoạn đối soát). Cổng vào/ra của Core chưa yêu cầu Clock-in,
+chỉ cần ca đang chạy. Migration `20261202120000_AddShiftAssignmentClocking` chạy lại được
+(`IF NOT EXISTS`) vì database dùng chung có thể đã có sẵn một phần cột.
 
 ## Cash Handover API
 
