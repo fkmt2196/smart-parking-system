@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  activeShiftDuty,
   canEditRoster,
   canStartShift,
   shiftTiming,
@@ -70,5 +71,17 @@ describe("shift schedule rules", () => {
   it("builds the week query from Monday to Sunday", () => {
     expect(weekQuery(new Date(2026, 10, 30))).toBe("from=2026-11-30&to=2026-12-06");
     expect(weekQuery(new Date(2026, 11, 28))).toBe("from=2026-12-28&to=2027-01-03");
+  });
+});
+
+describe("activeShiftDuty", () => {
+  const mine = [
+    { lotId: 2, shiftStatus: "IN_PROGRESS", status: "CLOCKED_IN", dutyCode: "SLOT_VERIFIER" },
+    { lotId: 3, shiftStatus: "PLANNED", status: "ASSIGNED", dutyCode: "GATE" },
+  ];
+  it("returns the duty of the running shift the staff clocked into at that lot", () => {
+    expect(activeShiftDuty(mine, 2)).toBe("SLOT_VERIFIER");
+    expect(activeShiftDuty(mine, 3)).toBeNull();
+    expect(activeShiftDuty(undefined, 2)).toBeNull();
   });
 });

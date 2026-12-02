@@ -13,6 +13,8 @@ import {
   useStaffQuery,
 } from "../components/staff/StaffUI.jsx";
 import { staffApi } from "../services/staffApi.js";
+import { operationsRequest } from "../services/operationsApi.js";
+import { DUTY_LABELS, activeShiftDuty } from "../services/shiftSchedule.js";
 import "../staff.css";
 
 const views = [
@@ -50,12 +52,15 @@ function StaffContent() {
   const lotId = lot?.lotId;
   // Tài khoản Staff luôn thấy đầy đủ workspace. Backend sẽ chặn thao tác nếu
   // chưa được Manager đưa vào một ca đang chạy với nhiệm vụ phù hợp.
+  const loadMyShifts = useCallback((signal) => operationsRequest("/staff/my-shifts", { signal }).then((r) => r.data ?? []), []);
+  const myShifts = useStaffQuery(loadMyShifts);
+  const activeDuty = activeShiftDuty(myShifts.data, lotId) ?? lot?.duty;
   const visibleViews = views;
-  const defaultView = lot?.duty === "SLOT_VERIFIER"
+  const defaultView = activeDuty === "SLOT_VERIFIER"
     ? views.find((item) => item.id === "verify")
     : views.find((item) => item.id === "entry");
   // "Xe đặt qua web" mở từ sidebar/thông báo, không có tab riêng trong dãy tab.
-  const view = lot?.duty === "SLOT_VERIFIER" && selectedView === "entry"
+  const view = activeDuty === "SLOT_VERIFIER" && selectedView === "entry"
     ? defaultView
     : visibleViews.find((item) => item.id === selectedView) ||
       defaultView ||
@@ -134,7 +139,7 @@ function StaffContent() {
                   {lots.data.map((item) => (
                     <option key={item.lotId} value={item.lotId}>
                       {item.lotName}
-                      {item.duty ? ` (${item.duty === "GATE" || item.duty === "GATE_IN" || item.duty === "GATE_OUT" ? "Trực cổng" : item.duty === "SLOT_VERIFIER" ? "Trực khu vực" : "Toàn quyền"})` : ""}
+                      {activeShiftDuty(myShifts.data, item.lotId) ? ` (Ca đang trực: ${DUTY_LABELS[activeShiftDuty(myShifts.data, item.lotId)] ?? ""})` : ""}
                       {!item.isActive ? " · Đóng nhận xe" : ""}
                     </option>
                   ))}

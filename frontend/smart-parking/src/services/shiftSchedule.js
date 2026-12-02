@@ -82,3 +82,10 @@ export function parseCash(text) {
   if (!/^\d{1,12}$/.test(value)) return { ok: false, amount: null };
   return { ok: true, amount: Number(value) };
 }
+
+// Nhiệm vụ Staff đang đảm nhận tại bãi: lấy từ ca đang chạy mà Staff đã Clock-in,
+// không lấy từ phân công bãi cố định (phân công đó chỉ cho biết Staff thuộc bãi nào).
+export const activeShiftDuty = (myShifts, lotId) =>
+  (myShifts || []).find(
+    (s) => String(s.lotId) === String(lotId) && s.shiftStatus === "IN_PROGRESS" && s.status === "CLOCKED_IN",
+  )?.dutyCode ?? null;
