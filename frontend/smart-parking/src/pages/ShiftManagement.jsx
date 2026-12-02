@@ -105,7 +105,7 @@ export default function ShiftManagement() {
     return () => { active = false; };
   }, []);
 
-  // Load ca trực từ Operations Service
+  // Load ca trực từ Operations Service (+ fallback danh sách nhân viên từ Core API)
   useEffect(() => {
     if (!lotId) return;
     let active = true;
@@ -116,7 +116,23 @@ export default function ShiftManagement() {
         setRecords(itemsOf(result?.data?.shifts));
         setStaff(itemsOf(result?.data?.staff));
       })
-      .catch((e) => { if (active) setError(e.message); });
+      .catch(async (e) => {
+        if (!active) return;
+        setError(e.message);
+        try {
+          const coreStaff = await apiRequest(`/v1/staff-assignments?LotId=${lotId}&IsActive=true&Page=1&PageSize=100`);
+          if (!active) return;
+          const unique = new Map();
+          for (const item of itemsOf(coreStaff?.data)) {
+            if (item?.userRole === "STAFF" && item?.userId && !unique.has(item.userId)) {
+              unique.set(item.userId, { userId: item.userId, userFullName: item.userFullName || "" });
+            }
+          }
+          setStaff(Array.from(unique.values()));
+        } catch {
+          // Giữ lỗi chính từ Operations Service
+        }
+      });
     return () => { active = false; };
   }, [lotId, revision, selectedMonday]);
 

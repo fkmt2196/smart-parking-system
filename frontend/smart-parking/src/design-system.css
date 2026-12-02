@@ -1249,14 +1249,14 @@ tbody tr:hover { background: #f8faff; }
 .auth-google { gap: 12px; margin-top: 20px; }
 .auth-google__button {
   width: 100%;
-  min-height: 64px;
-  padding: 9px 12px;
-  border: 1px solid var(--sp-line-strong);
-  border-radius: var(--sp-radius-md);
-  background: var(--sp-surface-raised);
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--sp-radius-sm);
+  background: transparent;
 }
-.auth-google__placeholder { min-height: 52px; border-radius: var(--sp-radius-md); font-size: 15px; }
-:root[data-theme="dark"] .auth-google__button { border-color: var(--sp-line); background: var(--sp-surface-raised); }
+.auth-google__placeholder { min-height: 44px; border-radius: var(--sp-radius-sm); font-size: 14px; }
+:root[data-theme="dark"] .auth-google__button { border: 0; background: transparent; }
 :root[data-theme="dark"] .auth-google__placeholder { border-color: var(--sp-line-strong); background: var(--sp-surface-soft); color: var(--sp-ink); }
 
 /* Keep the anonymous header anchored and the same height across landing/auth routes. */
@@ -2648,5 +2648,63 @@ tbody tr:hover { background: #edf7f7; }
 :root[data-theme="dark"] .app-frame--workspace .admin-dashboard__progress { background: var(--sp-surface-soft); }
 :root[data-theme="dark"] .app-frame--workspace .shift-slot__badge { background: #202c3b; color: var(--sp-ink); }
 
-:root[data-theme="dark"] .auth-google__button { border-color: var(--sp-line); background: var(--sp-surface-raised); }
+:root[data-theme="dark"] .auth-google__button { border: 0; background: transparent; }
 :root[data-theme="dark"] .auth-google__placeholder { border-color: var(--sp-line-strong); background: var(--sp-surface-soft); color: var(--sp-ink); }
+:root[data-theme="dark"] .header__profile-text strong { color: var(--sp-ink-strong); }
+:root[data-theme="dark"] .header__profile-text small { color: var(--sp-muted); }
+
+@media (min-width: 761px) {
+  .app-frame--workspace > main,
+  .app-frame--workspace #main-content {
+    margin-left: 0 !important;
+    padding-top: var(--shell-header) !important;
+    padding-left: var(--sidebar-width) !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+  }
+}
+
+:root[data-theme="dark"] .app-frame--workspace .btn--outline,
+:root[data-theme="dark"] .app-frame--workspace .staff-button--secondary,
+:root[data-theme="dark"] .app-frame--workspace .staff-button--ghost,
+:root[data-theme="dark"] .header__profile-modal .btn--outline {
+  background: var(--sp-surface-raised);
+  border-color: var(--sp-line-strong);
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] .app-frame--workspace .btn--outline:hover:not(:disabled),
+:root[data-theme="dark"] .app-frame--workspace .staff-button--secondary:hover:not(:disabled) {
+  background: var(--sp-surface-soft);
+  color: var(--sp-ink-strong);
+}
+
+:root[data-theme="dark"] .app-frame--workspace tbody tr:hover,
+:root[data-theme="dark"] .app-frame--workspace tbody tr:hover td {
+  background: #1b2a39;
+}
+
+:root[data-theme="dark"] .app-frame--workspace .staff-stat,
+:root[data-theme="dark"] .app-frame--workspace .staff-card {
+  background: var(--sp-surface-raised);
+  border-color: var(--sp-line);
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] .app-frame--workspace .staff-stat strong,
+:root[data-theme="dark"] .app-frame--workspace .staff-card strong {
+  color: var(--sp-ink-strong);
+}
+
+:root[data-theme="dark"] .header__profile-modal {
+  background: var(--sp-surface);
+  border-color: var(--sp-line);
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] .header__profile-modal h2,
+:root[data-theme="dark"] .header__profile-modal strong {
+  color: var(--sp-ink-strong);
+}
+:root[data-theme="dark"] .header__profile-meta > div {
+  background: var(--sp-surface-soft);
+  border-color: var(--sp-line);
+  color: var(--sp-ink);
+}
