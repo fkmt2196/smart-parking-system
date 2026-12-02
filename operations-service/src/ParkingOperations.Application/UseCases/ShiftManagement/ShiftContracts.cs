@@ -22,10 +22,11 @@ public sealed class AssignStaffToShiftRequest
 {
     [Range(1, long.MaxValue)] public long StaffId { get; init; }
     [Required, MaxLength(32)] public string DutyCode { get; init; } = string.Empty;
+    [Required(ErrorMessage = "Vui lòng nhập ghi chú phân công."), MaxLength(500)] public string Note { get; init; } = string.Empty;
 }
 
 public sealed record ShiftAssignmentDto(Guid Id, long StaffId, string DutyCode, long AssignedByManagerId, DateTime AssignedAtUtc, string? StaffName = null,
-    string Status = ShiftAssignmentStatuses.Assigned, DateTime? ClockInAtUtc = null, DateTime? ClockOutAtUtc = null, decimal? HandoverCashAmount = null);
+    string Status = ShiftAssignmentStatuses.Assigned, DateTime? ClockInAtUtc = null, DateTime? ClockOutAtUtc = null, decimal? HandoverCashAmount = null, string? Note = null);
 public sealed record StaffOptionDto(long UserId, string UserFullName);
 public sealed record ParkingShiftDto(Guid Id, int LotId, DateOnly BusinessDate, string Code, DateTime StartsAtUtc, DateTime EndsAtUtc,
     string Status, long CreatedByManagerId, DateTime CreatedAtUtc, DateTime? StartedAtUtc, DateTime? CompletedAtUtc,
@@ -37,7 +38,7 @@ public sealed record ParkingShiftDto(Guid Id, int LotId, DateOnly BusinessDate, 
         shift.CompletedAtUtc, shift.Version, shift.Assignments.Where(x => x.Status != ShiftAssignmentStatuses.Removed).OrderBy(x => x.StaffId)
             .Select(x => new ShiftAssignmentDto(x.Id, x.StaffId, x.DutyCode, x.AssignedByManagerId, x.AssignedAtUtc,
                 staffNames is not null && staffNames.TryGetValue(x.StaffId, out var name) ? name : null,
-                x.Status, x.ClockInAtUtc, x.ClockOutAtUtc, x.HandoverCashAmount)).ToList());
+                x.Status, x.ClockInAtUtc, x.ClockOutAtUtc, x.HandoverCashAmount, x.AssignmentNote)).ToList());
 }
 public sealed record ShiftWorkspaceDto(IReadOnlyList<ParkingShiftDto> Shifts, IReadOnlyList<StaffOptionDto> Staff);
 public sealed record ShiftOperationResult(bool Success, int StatusCode, string Message, ParkingShiftDto? Data = null);

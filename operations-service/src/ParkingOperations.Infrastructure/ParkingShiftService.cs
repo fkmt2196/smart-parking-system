@@ -83,6 +83,8 @@ public sealed class ParkingShiftService(OperationsDbContext db, ICoreStaffAccess
             return Fail(409, "Ca này đã kết thúc, không thể phân công thêm.");
         if (!ParkingShiftDuties.IsValid(request.DutyCode))
             return Fail(400, "dutyCode phải là GATE, SLOT_VERIFIER hoặc BOTH.");
+        if (string.IsNullOrWhiteSpace(request.Note))
+            return Fail(400, "Vui lòng nhập ghi chú phân công.");
         if (!await coreAccess.IsCallerAssignedToLotAsync(token, shift.LotId, ct))
             return Fail(403, "Bạn không được phân công quản lý bãi này.");
         if (!await coreAccess.IsActiveStaffAtLotAsync(token, shift.LotId, request.StaffId, ct))
@@ -105,7 +107,8 @@ public sealed class ParkingShiftService(OperationsDbContext db, ICoreStaffAccess
             StaffId = request.StaffId,
             DutyCode = request.DutyCode,
             AssignedByManagerId = managerId,
-            AssignedAtUtc = NowUtc
+            AssignedAtUtc = NowUtc,
+            AssignmentNote = request.Note.Trim()
         });
         shift.Version++;
         try
