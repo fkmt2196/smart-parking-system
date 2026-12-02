@@ -8,12 +8,6 @@ import {
   subscribeAuthSession,
 } from "../services/authSession.js";
 
-const highlights = [
-  "Xem bãi, tầng và trạng thái ô đỗ",
-  "Trải nghiệm quy trình vào bãi và xác minh ô theo vai trò",
-  "Theo dõi phiên gửi xe gắn với phương tiện của tài khoản",
-];
-
 const methods = [
   {
     id: "the-cung",
@@ -97,149 +91,25 @@ function Icon({ name }) {
   );
 }
 
-function SectionHead({ tag, title, text }) {
+function SectionHead({ id, tag, title, text }) {
   return (
     <div className="section-head">
+      <h2 id={id}>{title}</h2>
       <span className="tag">{tag}</span>
-      <h2>{title}</h2>
       {text && <p>{text}</p>}
     </div>
   );
 }
 
-function ParkingIllustration() {
-  const cols = [30, 130, 230, 330, 430];
-  const cars = [
-    { x: 42, y: 40, fill: "#27272A", glass: "#52525B" },
-    { x: 242, y: 40, fill: "#E11D48", glass: "#881337" },
-    { x: 342, y: 40, fill: "#52525B", glass: "#27272A" },
-    { x: 442, y: 40, fill: "#D97706", glass: "#78350F" },
-    { x: 142, y: 280, fill: "#A1A1AA", glass: "#52525B" },
-    { x: 342, y: 280, fill: "#3F3F46", glass: "#18181B" },
-  ];
-  const free = [
-    { x: 130, y: 24 },
-    { x: 30, y: 264 },
-    { x: 230, y: 264 },
-    { x: 430, y: 264 },
-  ];
+function ClosingVisual() {
   return (
-    <svg
-      viewBox="0 0 560 420"
-      role="img"
-      aria-label="Minh họa bãi đỗ xe nhìn từ trên xuống, hai hàng chỗ đậu, một số chỗ đã có xe và bốn chỗ còn trống"
-      className="lot"
-    >
-      <rect width="560" height="420" fill="#F4F4F5" />
-      <rect y="172" width="560" height="76" fill="#D4D4D8" />
-      <line
-        x1="20"
-        y1="210"
-        x2="540"
-        y2="210"
-        stroke="#fff"
-        strokeWidth="4"
-        strokeDasharray="22 16"
-      />
-      <g fill="none" stroke="#fff" strokeWidth="3">
-        {[24, 264].map((y) =>
-          cols.map((x) => (
-            <rect
-              key={`${x}-${y}`}
-              x={x}
-              y={y}
-              width="84"
-              height="132"
-              rx="4"
-            />
-          )),
-        )}
-      </g>
-      {cars.map((c) => (
-        <g key={`${c.x}-${c.y}`}>
-          <rect x={c.x} y={c.y} width="60" height="100" rx="16" fill={c.fill} />
-          <rect
-            x={c.x + 7}
-            y={c.y + 22}
-            width="46"
-            height="22"
-            rx="6"
-            fill={c.glass}
-          />
-        </g>
-      ))}
-      {free.map((f) => (
-        <g key={`${f.x}-${f.y}`}>
-          <rect
-            x={f.x}
-            y={f.y}
-            width="84"
-            height="132"
-            rx="4"
-            fill="#fff"
-            fillOpacity="0.55"
-            stroke="#059669"
-            strokeWidth="3"
-            strokeDasharray="8 6"
-          />
-          <text
-            x={f.x + 42}
-            y={f.y + 80}
-            textAnchor="middle"
-            fontFamily="Be Vietnam Pro, sans-serif"
-            fontSize="44"
-            fontWeight="600"
-            fill="#047857"
-          >
-            P
-          </text>
-        </g>
-      ))}
-    </svg>
-  );
-}
-
-function ControlRoomPreview({ status, online }) {
-  const slots = [
-    ["A-01", "Trống"],
-    ["A-02", "Có xe"],
-    ["A-03", "Đã giữ"],
-    ["A-04", "Trống"],
-    ["A-05", "Có xe"],
-    ["A-06", "Trống"],
-  ];
-  return (
-    <div className="control-room" role="img" aria-label="Giao diện điều hành bãi đỗ với trạng thái ô, lượt xe và kết nối hệ thống">
-      <div className="control-room__bar">
-        <div className="control-room__brand"><span>P</span><strong>Trung tâm điều hành</strong></div>
-        <div className={`control-room__live ${online ? "is-online" : ""}`}><i />{online ? "Kết nối trực tuyến" : status}</div>
-      </div>
-      <div className="control-room__body">
-        <aside className="control-room__rail" aria-hidden="true">
-          <span className="is-active" /><span /><span /><span />
-        </aside>
-        <div className="control-room__content">
-          <div className="control-room__heading">
-            <div><small>Bãi Trung Tâm</small><strong>Sơ đồ tầng B1</strong></div>
-            <button type="button" tabIndex={-1}>Chế độ 3D</button>
-          </div>
-          <div className="control-room__grid">
-            <div className="control-room__lot">
-              {slots.map(([code, state]) => (
-                <div key={code} className={`control-room__slot is-${state === "Trống" ? "free" : state === "Có xe" ? "busy" : "held"}`}>
-                  <span>{code}</span><small>{state}</small>
-                </div>
-              ))}
-            </div>
-            <div className="control-room__feed">
-              <small>Luồng vận hành</small>
-              <div><i className="is-green" /><span><strong>Xe vào</strong><small>Đối chiếu biển số</small></span></div>
-              <div><i className="is-amber" /><span><strong>Đặt chỗ</strong><small>Chờ xác nhận tại cổng</small></span></div>
-              <div><i /><span><strong>Xe ra</strong><small>Kiểm tra phiên gửi xe</small></span></div>
-            </div>
-          </div>
-        </div>
-      </div>
+    <div className="closing-visual" data-visual role="img" aria-label="Các khu vực trong hệ thống: bãi đỗ, phiên gửi xe và tài khoản">
+      <span>Bãi đỗ</span>
+      <span>Ô đỗ</span>
+      <span>Phiên gửi xe</span>
+      <span>Biển số</span>
+      <span>Ca trực</span>
+      <span>Doanh thu</span>
     </div>
   );
 }
@@ -282,6 +152,21 @@ export default function Home() {
     void loadSystemStatus();
   }, [loadSystemStatus]);
 
+  useEffect(() => {
+    let current = true;
+    let momentsModule;
+    import(/* @vite-ignore */ new URL(`${import.meta.env.BASE_URL}assets/moments/moments.js`, window.location.origin).href).then((module) => {
+      momentsModule = module;
+      if (current) return module.mountAll(document);
+      return undefined;
+    });
+    import(/* @vite-ignore */ new URL(`${import.meta.env.BASE_URL}assets/motion/motion.js`, window.location.origin).href);
+    return () => {
+      current = false;
+      momentsModule?.unmountAll(document);
+    };
+  }, []);
+
   const healthOnline = systemStatus.health?.status === "Healthy";
   const infoOnline = systemStatus.info?.status === "Online";
   const apiOnline = healthOnline && infoOnline;
@@ -300,12 +185,12 @@ export default function Home() {
   };
 
   return (
-    <div className="home" ref={revealRef}>
-{/* ---------- Giới thiệu ---------- */}
-      <section id="gioi-thieu" className="container hero" data-enter>
-        <div className="hero__text">
+    <>
+      <section id="gioi-thieu" className="home hero" data-enter aria-labelledby="home-title" ref={revealRef}>
+        <div className="container wrap hero__inner">
+        <div className="hero__text hero-text">
           <span className="tag"><i aria-hidden="true" /> Một hệ thống cho 4 vai trò</span>
-          <h1>Trung tâm vận hành bãi đỗ xe</h1>
+          <h1 id="home-title">Trung tâm vận hành bãi đỗ xe</h1>
           <p className="lead">
             Theo dõi chỗ đỗ, tiếp nhận xe, đối chiếu biển số và xử lý đặt chỗ
             trong cùng một luồng dữ liệu cho khách hàng và đội vận hành.
@@ -318,33 +203,55 @@ export default function Home() {
               Xem quy trình
             </AnchorLink>
             {session?.userProfile.role === "USER" ? (
-              <Link to="/customer" className="btn btn--dark-outline btn--lg">
+              <Link to="/customer" className="btn btn--outline btn--lg">
                 Xem bãi đỗ
               </Link>
             ) : !session ? (
-              <Link to="/parking" className="btn btn--dark-outline btn--lg">
+              <Link to="/parking" className="btn btn--outline btn--lg">
                 Xem bãi đỗ
               </Link>
             ) : null}
           </div>
         </div>
-        <div className="hero__art" data-scroll-reveal>
-          <ControlRoomPreview status={apiStatusLabel} online={apiOnline} />
+        <div className="hero-live-strip" role="img" aria-label={`Trạng thái API trực tiếp: ${apiStatusLabel}`}>
+          <span><i className={`api-status-card__indicator ${healthOnline ? "is-online" : ""}`} />Health check <strong>{systemStatus.health?.status || (systemStatus.healthError ? "Không khả dụng" : "Đang kiểm tra")}</strong></span>
+          <span><i className={`api-status-card__indicator ${infoOnline ? "is-online" : ""}`} />API hệ thống <strong>{systemStatus.info?.status || (systemStatus.infoError ? "Không khả dụng" : "Đang kiểm tra")}</strong></span>
+          <span>{systemStatus.info?.environment || "Chưa có dữ liệu"}</span>
+        </div>
         </div>
       </section>
 
-      {/* ---------- Cách thức hoạt động ---------- */}
       <section
         id="cach-hoat-dong"
-        className="band band--white"
-        data-scroll-reveal
+        className="home band band--white home-section"
+        aria-labelledby="workflow-title"
       >
-        <div className="container section">
+        <div className="container section wrap">
           <SectionHead
+            id="workflow-title"
             tag="Cách thức hoạt động"
             title="Hai luồng, một hệ thống"
             text="Đội vận hành xử lý xe tại bãi. Khách hàng tự xem chỗ, đặt xe và theo dõi phiên của mình."
           />
+          <div className="ui app fill home-app-frame" role="img" aria-label={`Giao diện Smart Parking. ${systemStatus.info?.service || "Smart Parking API"}; trạng thái ${apiStatusLabel}; môi trường ${systemStatus.info?.environment || "chưa có dữ liệu"}`}>
+            <div className="app__pane app__pane--list home-app-frame__nav">
+              <div className="home-app-frame__brand"><span aria-hidden="true">P</span><strong>Smart Parking</strong></div>
+              <small>KHÔNG GIAN LÀM VIỆC</small>
+              <span>Bãi đỗ</span><span>Ô đỗ</span><span>Đặt chỗ</span>
+              <span>Phiên gửi xe</span><span>Vé gửi xe</span><span>Tài khoản</span>
+              <span>Ca trực</span><span>Doanh thu</span><span>Nhật ký</span>
+            </div>
+            <div className="app__pane app__pane--open home-app-frame__status">
+              <div className="home-app-frame__topline"><span>TRẠNG THÁI HỆ THỐNG</span><span>{systemStatus.loading ? "Đang kiểm tra" : apiStatusLabel}</span></div>
+              <strong className="home-app-frame__service">{systemStatus.info?.service || "Smart Parking API"}</strong>
+              <dl className="api-status-card__details">
+                <div><dt>Health check</dt><dd>{systemStatus.health?.status || (systemStatus.healthError ? "Không khả dụng" : "Đang kiểm tra")}</dd></div>
+                <div><dt>API hệ thống</dt><dd>{systemStatus.info?.status || (systemStatus.infoError ? "Không khả dụng" : "Đang kiểm tra")}</dd></div>
+                <div><dt>Môi trường</dt><dd>{systemStatus.info?.environment || "Chưa có dữ liệu"}</dd></div>
+                <div><dt>Kiểm tra lần cuối</dt><dd>{formatTimestamp(systemStatus.checkedAt)}</dd></div>
+              </dl>
+            </div>
+          </div>
           <div className="grid-2">
             {methods.map((m) => (
               <article
@@ -355,7 +262,7 @@ export default function Home() {
                   <span className="icon-box icon-box--blue">
                     <Icon name={m.icon} />
                   </span>
-                  <h3>{m.title}</h3>
+                  <h3>{m.title === "Khách hàng trải nghiệm trên web" ? "Ứng dụng web cho khách hàng" : m.title}</h3>
                 </div>
                 <ol className="steps">
                   {m.steps.map((s, i) => (
@@ -374,13 +281,13 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ---------- Hệ thống ---------- */}
       <section
         id="he-thong"
-        className="container section"
-        data-scroll-reveal
+        className="home home-section"
+        aria-labelledby="system-title"
       >
-        <SectionHead tag="Hệ thống" title="Dữ liệu đủ để ra quyết định" />
+        <div className="container section wrap">
+        <SectionHead id="system-title" tag="Hệ thống" title="Dữ liệu vận hành bãi xe" />
         <div className="grid-2">
           <article className="card card--dark home-interactive-card">
             <span className="icon-box icon-box--yellow">
@@ -405,99 +312,49 @@ export default function Home() {
             </div>
           </article>
 
-          <article className="card card--white home-interactive-card">
-            <span className="icon-box icon-box--blue">
-              <Icon name="pin" />
-            </span>
-            <h3>Trạng thái API hệ thống</h3>
-            <p className="muted">
-              Theo dõi tình trạng hoạt động và thông tin môi trường từ các API
-              hiện có của Smart Parking.
-            </p>
-            <div className="api-status-card">
-              <div className="api-status-card__heading">
-                <span
-                  className={`api-status-card__indicator ${apiOnline ? "is-online" : apiPartiallyOnline ? "is-partial" : ""}`}
-                />
-                <div>
-                  <strong>
-                    {systemStatus.info?.service || "Smart Parking API"}
-                  </strong>
-                  <span>
-                    {systemStatus.loading
-                      ? "Đang kiểm tra kết nối..."
-                      : apiStatusLabel}
-                  </span>
-                </div>
-              </div>
-              <dl className="api-status-card__details">
-                <div>
-                  <dt>Health check</dt>
-                  <dd>
-                    {systemStatus.health?.status ||
-                      (systemStatus.healthError
-                        ? "Không khả dụng"
-                        : "Đang kiểm tra")}
-                  </dd>
-                </div>
-                <div>
-                  <dt>API hệ thống</dt>
-                  <dd>
-                    {systemStatus.info?.status ||
-                      (systemStatus.infoError
-                        ? "Không khả dụng"
-                        : "Đang kiểm tra")}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Môi trường</dt>
-                  <dd>{systemStatus.info?.environment || "Chưa có dữ liệu"}</dd>
-                </div>
-                <div>
-                  <dt>Kiểm tra lần cuối</dt>
-                  <dd>{formatTimestamp(systemStatus.checkedAt)}</dd>
-                </div>
-              </dl>
-              {(systemStatus.healthError || systemStatus.infoError) && (
-                <div className="api-status-card__error" role="alert">
-                  {[systemStatus.healthError, systemStatus.infoError]
-                    .filter(Boolean)
-                    .join(" ")}
-                </div>
-              )}
-              <button
-                type="button"
-                className="api-status-card__refresh"
-                onClick={() => void loadSystemStatus()}
-                disabled={systemStatus.loading}
-              >
-                {systemStatus.loading ? "Đang kiểm tra..." : "Kiểm tra lại"}
-              </button>
-            </div>
-          </article>
+          <figure className="recognition-flow" data-visual role="img" aria-label="Luồng hỗ trợ đối chiếu biển số">
+            <div className="recognition-flow__stage"><Icon name="camera" /><span>01</span><strong>Ảnh đầu vào</strong><small>Tiếp nhận tại quầy</small></div>
+            <svg viewBox="0 0 140 40" aria-hidden="true"><path d="M4 20h124m0 0-10-10m10 10-10 10" /></svg>
+            <div className="recognition-flow__stage"><Icon name="card" /><span>02</span><strong>Gợi ý nhận diện</strong><small>AI hỗ trợ xử lý</small></div>
+            <svg viewBox="0 0 140 40" aria-hidden="true"><path d="M4 20h124m0 0-10-10m10 10-10 10" /></svg>
+            <div className="recognition-flow__stage recognition-flow__stage--final"><Icon name="phone" /><span>03</span><strong>Nhân viên xác nhận</strong><small>Đối chiếu thực tế</small></div>
+          </figure>
+          <button type="button" className="btn btn--outline api-status-card__refresh" onClick={() => void loadSystemStatus()} disabled={systemStatus.loading}>
+            {systemStatus.loading ? "Đang kiểm tra..." : "Kiểm tra lại API"}
+          </button>
+        </div>
+        </div>
+      </section>
+
+      <section className="home home-statement" data-moment="letters-assemble" data-moment-opts='{"spread": 0.8}' aria-labelledby="statement-title">
+        <div className="container wrap">
+          <h2 id="statement-title" className="mo-la__type">Bãi xe. Thành dữ liệu.</h2>
+          <p className="mo-la__sub">Theo dõi quy trình tại bãi và trạng thái của hệ thống trong cùng một nơi.</p>
+          <ol className="statement-steps" aria-label="Các bước vận hành">
+            <li>Ghi nhận</li>
+            <li>Đối chiếu</li>
+            <li>Theo dõi</li>
+          </ol>
         </div>
       </section>
 
       {!session && (
-        <section className="container cta-wrap">
-          <div className="cta">
-            <div>
-              <h2>Bắt đầu sử dụng Smart-Parking</h2>
-              <p>
-                Đăng ký hoặc đăng nhập để xem phương tiện và theo dõi phiên gửi xe của bạn.
-              </p>
-            </div>
+        <section className="home home-closing" aria-labelledby="closing-title">
+          <div className="container wrap cta">
+            <h2 id="closing-title">Trải nghiệm quản lý bãi xe</h2>
+            <p>Đăng ký hoặc đăng nhập để xem phương tiện và theo dõi phiên gửi xe của bạn.</p>
             <div className="cta__actions">
-              <Link to="/login" className="btn btn--white-outline btn--lg">
+              <Link to="/login" className="btn btn--primary btn--lg">
                 Đăng nhập
               </Link>
               <Link to="/thong-tin/dieu-kien" className="home-cta-link">
                 Đọc điều kiện trải nghiệm ↗
               </Link>
             </div>
+            <ClosingVisual />
           </div>
         </section>
       )}
-    </div>
+    </>
   );
 }

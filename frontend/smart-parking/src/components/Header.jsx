@@ -313,7 +313,7 @@ export default function Header({ workspace = false }) {
   }
   return (
     <header className={`header ${workspace ? "header--workspace" : ""} ${session ? "" : "header--anonymous"}`} ref={headerRef}>
-      <div className="container header__inner">
+      <div className="container wrap header__inner">
         <a className="skip-link" href="#main-content">
           Bỏ qua điều hướng
         </a>
