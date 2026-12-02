@@ -67,6 +67,45 @@
   font-family: "Be Vietnam Pro", ui-sans-serif, system-ui, sans-serif;
 }
 
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --sp-ink: #dce5f1;
+  --sp-ink-strong: #f3f6fb;
+  --sp-muted: #a4b0c1;
+  --sp-subtle: #8795a9;
+  --sp-canvas: #0c1119;
+  --sp-surface: #131b27;
+  --sp-surface-raised: #192332;
+  --sp-surface-soft: #202c3b;
+  --sp-line: #2c3a4c;
+  --sp-line-strong: #40516a;
+  --sp-action: #1458d4;
+  --sp-action-hover: #0e47ad;
+  --sp-action-soft: #1c3151;
+  --blue: #1458d4;
+  --blue-dark: #0e47ad;
+  --sp-nav: #0a111b;
+  --sp-nav-hover: #172537;
+  --sp-success: #67d5a6;
+  --sp-success-soft: #163629;
+  --sp-warning: #f2bd72;
+  --sp-warning-soft: #392b19;
+  --sp-danger: #ff8993;
+  --sp-danger-soft: #3a2027;
+  --sp-info: #79c6f5;
+  --sp-info-soft: #192e3c;
+  --sp-shadow: 0 18px 48px rgba(0, 0, 0, .38);
+  --bg: var(--sp-canvas);
+  --surface: var(--sp-surface);
+  --ink: var(--sp-ink-strong);
+  --muted: var(--sp-muted);
+  --line: var(--sp-line);
+  --line-strong: var(--sp-line-strong);
+  --card: var(--sp-surface);
+  --accent: var(--sp-action);
+  --action: var(--sp-action);
+}
+
 *,
 *::before,
 *::after {
@@ -158,6 +197,157 @@ h3 { font-size: clamp(1.05rem, 1.4vw, 1.25rem); }
   width: min(calc(100% - 64px), var(--sp-content));
   margin-inline: auto;
 }
+
+.theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 1px solid var(--sp-line);
+  border-radius: 999px;
+  color: var(--sp-ink);
+  background: var(--sp-surface);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease, transform .15s ease;
+}
+.theme-toggle:hover { background: var(--sp-surface-soft); border-color: var(--sp-line-strong); transform: translateY(-1px); }
+
+:root[data-theme="dark"] body,
+:root[data-theme="dark"] .app-frame--workspace,
+:root[data-theme="dark"] .app-frame--workspace .header,
+:root[data-theme="dark"] .app-frame--workspace > main { background-color: var(--sp-canvas); color: var(--sp-ink); }
+:root[data-theme="dark"] .app-frame--workspace .header,
+:root[data-theme="dark"] .app-frame--workspace .workspace-panel,
+:root[data-theme="dark"] .app-frame--workspace .staff-panel,
+:root[data-theme="dark"] .app-frame--workspace .customer-card,
+:root[data-theme="dark"] .app-frame--workspace .admin-dashboard__panel,
+:root[data-theme="dark"] .app-frame--workspace .parking-toolbar,
+:root[data-theme="dark"] .app-frame--workspace .parking-stat,
+:root[data-theme="dark"] .app-frame--workspace .parking-inspector,
+:root[data-theme="dark"] .app-frame--workspace .parking-viewport-panel,
+:root[data-theme="dark"] .app-frame--workspace .parking-quick-actions,
+:root[data-theme="dark"] .app-frame--workspace .staff-tabs,
+:root[data-theme="dark"] .app-frame--workspace .workspace-tabs,
+:root[data-theme="dark"] .app-frame--workspace table,
+:root[data-theme="dark"] .app-frame--workspace .modal,
+:root[data-theme="dark"] .app-frame--workspace [role="dialog"] {
+  color: var(--sp-ink);
+  background-color: var(--sp-surface);
+  border-color: var(--sp-line);
+}
+:root[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]),
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] textarea {
+  color: var(--sp-ink);
+  background-color: var(--sp-surface-raised);
+  border-color: var(--sp-line-strong);
+}
+:root[data-theme="dark"] input::placeholder,
+:root[data-theme="dark"] textarea::placeholder { color: var(--sp-subtle); }
+:root[data-theme="dark"] th,
+:root[data-theme="dark"] td,
+:root[data-theme="dark"] .workspace-panel,
+:root[data-theme="dark"] .staff-panel,
+:root[data-theme="dark"] .customer-card,
+:root[data-theme="dark"] .admin-dashboard__panel { border-color: var(--sp-line); }
+:root[data-theme="dark"] tr:nth-child(even) { background-color: rgba(255,255,255,.025); }
+:root[data-theme="dark"] .header__profile-popup,
+:root[data-theme="dark"] .header__notification-popup,
+:root[data-theme="dark"] .header__notification-item,
+:root[data-theme="dark"] .header__profile-item { background-color: var(--sp-surface-raised); color: var(--sp-ink); border-color: var(--sp-line); }
+:root[data-theme="dark"] .app-frame--workspace .header__brand,
+:root[data-theme="dark"] .app-frame--workspace .header__context strong { color: var(--sp-ink-strong); }
+
+/* Dark theme coverage for legacy route styles that still use fixed light colors. */
+:root[data-theme="dark"] {
+  --blue: #1458d4;
+  --blue-dark: #0e47ad;
+  --ink: var(--sp-ink-strong);
+  --muted: var(--sp-muted);
+  --bg: var(--sp-canvas);
+  --white: var(--sp-surface);
+  --line: var(--sp-line);
+  --surface: var(--sp-surface);
+  --card: var(--sp-surface);
+  --accent: var(--sp-action);
+  --action: var(--sp-action);
+}
+:root[data-theme="dark"] body,
+:root[data-theme="dark"] #root { background: var(--sp-canvas); color: var(--sp-ink); }
+:root[data-theme="dark"] :is(.workspace-panel,.staff-panel,.customer-card,.admin-dashboard__panel,.ops-dashboard-card,.booking-demo__panel,.auth-modal,.card,.modal,.modal-content,.operations-settings-view,.staff-tabs,.workspace-tabs,.auth-tabs,.api-status-card,.api-status-card__details > div,.mp-pass,.mp-plan,.ops-toolbar,.ops-table-container,.timetable-wrapper,.customer-map__canvas-wrap) {
+  background-color: var(--sp-surface);
+  color: var(--sp-ink);
+  border-color: var(--sp-line);
+  box-shadow: 0 12px 32px rgba(0,0,0,.18);
+}
+:root[data-theme="dark"] :is(.app-frame--workspace > main,.workspace,.customer-page,.staff-workspace,.parking-scene-page,.ops-page-container,.booking-demo__container,.auth-page,.home.home-section,.footer,.footer__shell) {
+  background-color: var(--sp-canvas);
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] :is(.workspace-panel,.staff-panel,.customer-card,.admin-dashboard__panel,.ops-dashboard-card,.booking-demo__panel,.auth-modal,.card,.modal,.modal-content,.api-status-card) :is(h1,h2,h3,h4,p,li,label,small,dt,dd,strong,span) { color: inherit; }
+:root[data-theme="dark"] :is(.workspace-panel,.staff-panel,.customer-card,.admin-dashboard__panel,.ops-dashboard-card,.booking-demo__panel,.auth-modal,.card,.modal,.modal-content) :is(.muted,.workspace-note,.operations-settings-hint,.auth-content__description,.muted-text) { color: var(--sp-muted); }
+:root[data-theme="dark"] :is(.app-frame--workspace, .auth-page) :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea,.auth-form__input,.auth-form input,.auth-form select) {
+  color: var(--sp-ink);
+  background-color: var(--sp-surface-raised);
+  border-color: var(--sp-line-strong);
+}
+:root[data-theme="dark"] :is(.app-frame--workspace, .auth-page) :is(input,textarea)::placeholder { color: var(--sp-subtle); }
+:root[data-theme="dark"] :is(table,.ops-table,.timetable-grid) { color: var(--sp-ink); background: var(--sp-surface); }
+:root[data-theme="dark"] :is(th,.timetable-grid th,.ops-table th) { background: var(--sp-surface-soft); color: var(--sp-ink); }
+:root[data-theme="dark"] :is(td,.timetable-grid td,.ops-table td) { border-color: var(--sp-line); }
+:root[data-theme="dark"] :is(.auth-tabs,.auth-tabs__item.active) { background: var(--sp-surface-raised); color: var(--sp-ink); }
+:root[data-theme="dark"] .app-frame--landing :is(.hero-live-strip,.workflow-visual,.workflow-visual__node,.recognition-flow,.recognition-flow__stage,.api-status-card__details > div,.home-app-frame,.home-app-frame__nav,.home-app-frame__status,.footer-resources) {
+  background-color: var(--sp-surface);
+  color: var(--sp-ink);
+  border-color: var(--sp-line);
+}
+:root[data-theme="dark"] .app-frame--landing :is(.home .section-head h2,.home .section-head p,.home .section-head .tag,.workflow-visual__node,.recognition-flow__stage,.home-app-frame__nav > span,.footer-transparency h2,.footer-transparency p,.footer-resource-links a,.footer-resource-links strong,.footer-resource-links small,.footer__inner > span,.footer .logo__text) { color: var(--sp-ink); }
+:root[data-theme="dark"] .app-frame--landing .home-closing { background: #080e17; }
+:root[data-theme="dark"] .app-frame--landing .home-closing .closing-visual span { background: #131f2e; border-color: #40516a; }
+:root[data-theme="dark"] .app-frame--landing .footer-resource-links a { border-color: var(--sp-line); }
+:root[data-theme="dark"] .app-frame--workspace :is(.shift-slot--empty,.ops-badge--success) { background: #163629; color: #a7edcc; }
+:root[data-theme="dark"] .app-frame--workspace :is(.shift-slot--upcoming,.ops-badge--warning) { background: #392b19; color: #f2bd72; }
+:root[data-theme="dark"] .app-frame--workspace :is(.shift-slot--ended,.ops-badge--danger) { background: #3a2027; color: #ffabb2; }
+:root[data-theme="dark"] .app-frame--workspace .ops-badge--neutral { background: var(--sp-surface-soft); color: var(--sp-ink); }
+
+.parking-lot-modal-backdrop { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px; background: rgba(16,36,59,.62); }
+.parking-lot-modal { width: min(100%, 920px); max-height: min(92vh, 920px); overflow-y: auto; padding: clamp(18px, 3vw, 30px); border: 1px solid var(--sp-line); border-radius: var(--sp-radius-lg); background: var(--sp-surface); color: var(--sp-ink); box-shadow: var(--sp-shadow); }
+.parking-lot-modal__form { display: grid; gap: 16px; border: 0; padding: 0; margin: 0; }
+.parking-lot-modal__section { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--sp-line); border-radius: var(--sp-radius-md); background: var(--sp-surface-raised); }
+.parking-lot-modal__grid { grid-template-columns: repeat(auto-fit,minmax(min(100%, 240px),1fr)); }
+.parking-lot-modal--edit { max-width: 640px; }
+.parking-lot-manager-note { align-self: end; padding: 12px 14px; border-radius: 10px; background: var(--sp-surface-soft); color: var(--sp-ink); }
+.parking-lot-address-status { margin: 0; color: var(--sp-muted); }
+.parking-lot-modal__suggestions-wrap { display: grid; gap: 6px; }
+.parking-lot-modal__suggestions { display: grid; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); gap: 8px; }
+.parking-lot-modal__actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.lot-layout-preview { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--sp-line); border-radius: var(--sp-radius-md); background: var(--sp-action-soft); color: var(--sp-ink); }
+.lot-layout-preview span,.lot-layout-preview small { color: var(--sp-muted); }
+@media (max-width: 640px) {
+  .container { width: min(calc(100% - 32px), var(--sp-content)); }
+  .operations-form-grid--lot-size { grid-template-columns: minmax(0, 1fr) !important; }
+  .parking-lot-modal-backdrop { padding: 8px; }
+  .parking-lot-modal { max-height: 96svh; padding: 16px; }
+  .parking-lot-modal__section { padding: 12px; }
+}
+
+:root[data-theme="dark"] .app-frame--workspace .header__nav { background-color: #080e17; }
+:root[data-theme="dark"] .app-frame--workspace .parking-lot-modal__section,
+:root[data-theme="dark"] .app-frame--workspace .parking-lot-manager-note { background: var(--sp-surface-raised); }
+:root[data-theme="dark"] .app-frame--workspace .operations-floor,
+:root[data-theme="dark"] .app-frame--workspace .operations-slot-grid > div { color: var(--sp-ink); background: var(--sp-surface-raised) !important; border-color: var(--sp-line) !important; }
+:root[data-theme="dark"] .app-frame--workspace .operations-session { color: var(--sp-ink); background: var(--sp-surface-raised); border-color: var(--sp-line); }
+:root[data-theme="dark"] .app-frame--workspace .operations-session.is-selected { background: var(--sp-action-soft); }
+:root[data-theme="dark"] :is(.public-parking-card,.parking-lot-card,.parking-card,.session-card,.ticket-card,.profile-card,.information-card,.content-card,.revenue-card,.shift-card,.notification-panel,.profile-menu,.dropdown-menu,.toast,.feedback) {
+  color: var(--sp-ink);
+  background-color: var(--sp-surface);
+  border-color: var(--sp-line);
+}
+:root[data-theme="dark"] :is(.page-header,.page-title,.page-section,.dashboard-section,.parking-page,.parking-list,.session-list,.ticket-list) { color: var(--sp-ink); }
+:root[data-theme="dark"] .app-frame--workspace .workspace-panel :is(button:not(.btn--primary):not(.staff-button--primary),.btn--outline,.staff-button--secondary) { color: var(--sp-ink); }
 
 .muted,
 .workspace-note {

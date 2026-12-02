@@ -52,6 +52,16 @@ public class CreateParkingLotRequestDto
     [Range(0, 100000, ErrorMessage = "Sức chứa bãi đỗ xe phải từ 0 đến 100.000.")]
     public int TotalCapacity { get; set; } = 0;
 
+    // Optional together: when supplied, the API provisions the complete layout in one request.
+    [Range(1, 100, ErrorMessage = "Số tầng phải từ 1 đến 100.")]
+    public int? FloorCount { get; set; }
+
+    [Range(1, 26, ErrorMessage = "Số khu mỗi tầng phải từ 1 đến 26.")]
+    public int? ZoneCount { get; set; }
+
+    [Range(1, 10000, ErrorMessage = "Số chỗ mỗi khu phải từ 1 đến 10.000.")]
+    public int? SlotsPerZone { get; set; }
+
     public bool IsActive { get; set; } = true;
 }
 

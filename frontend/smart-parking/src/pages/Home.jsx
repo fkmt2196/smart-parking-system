@@ -114,6 +114,63 @@ function ClosingVisual() {
   );
 }
 
+function ParkingOverviewVisual({ systemStatus, apiStatusLabel, healthOnline, infoOnline }) {
+  return (
+    <div className="hero-parking-visual ui app fill home-app-frame" data-visual data-ui role="img" aria-label={`Tổng quan bãi đỗ và trạng thái hệ thống: ${apiStatusLabel}`}>
+      <div className="hero-parking-visual__header">
+        <div>
+          <span className="hero-parking-visual__eyebrow">TỔNG QUAN MINH HỌA</span>
+          <strong>Trạng thái vận hành</strong>
+        </div>
+      </div>
+      <div className="hero-parking-visual__body">
+        <div className="hero-parking-map" aria-label="Sơ đồ ô đỗ minh họa">
+          <div className="hero-parking-map__label"><span>Bãi mẫu · Khu A</span><span>12 ô mô phỏng</span></div>
+          <svg viewBox="0 0 560 300" role="img" aria-label="Sơ đồ bãi đỗ với các ô trống và đang sử dụng">
+            <rect x="8" y="8" width="544" height="284" rx="14" fill="#edf3f5" />
+            <path d="M24 150h512" stroke="#d1dcdf" strokeWidth="52" strokeLinecap="round" />
+            <path d="M24 150h512" stroke="#fff" strokeWidth="2" strokeDasharray="12 12" />
+            <g stroke="#9eb2b8" strokeWidth="2">
+              <rect x="34" y="28" width="84" height="78" rx="8" fill="#dff2ea" />
+              <rect x="126" y="28" width="84" height="78" rx="8" fill="#dff2ea" />
+              <rect x="218" y="28" width="84" height="78" rx="8" fill="#f8e9cb" />
+              <rect x="310" y="28" width="84" height="78" rx="8" fill="#dff2ea" />
+              <rect x="402" y="28" width="84" height="78" rx="8" fill="#dce8fb" />
+              <rect x="34" y="194" width="84" height="78" rx="8" fill="#dff2ea" />
+              <rect x="126" y="194" width="84" height="78" rx="8" fill="#f8e9cb" />
+              <rect x="218" y="194" width="84" height="78" rx="8" fill="#dff2ea" />
+              <rect x="310" y="194" width="84" height="78" rx="8" fill="#dff2ea" />
+              <rect x="402" y="194" width="84" height="78" rx="8" fill="#dff2ea" />
+            </g>
+            <g fill="#fff" stroke="#748994" strokeWidth="2">
+              <rect x="54" y="47" width="44" height="39" rx="10" />
+              <rect x="146" y="47" width="44" height="39" rx="10" />
+              <rect x="330" y="47" width="44" height="39" rx="10" />
+              <rect x="238" y="214" width="44" height="39" rx="10" />
+              <rect x="330" y="214" width="44" height="39" rx="10" />
+            </g>
+            <g fill="#405d69">
+              <circle cx="76" cy="66" r="3" /><circle cx="168" cy="66" r="3" />
+              <circle cx="352" cy="66" r="3" /><circle cx="260" cy="233" r="3" />
+              <circle cx="352" cy="233" r="3" />
+            </g>
+          </svg>
+          <div className="hero-parking-map__legend"><span><i className="is-free" />Còn trống</span><span><i className="is-used" />Đang sử dụng</span><span><i className="is-held" />Đang giữ chỗ</span></div>
+        </div>
+        <div className="hero-parking-metrics">
+          <article><span>Ô trống</span><strong>08</strong><small>số liệu minh họa</small></article>
+          <article><span>Đang sử dụng</span><strong>02</strong><small>số liệu minh họa</small></article>
+          <article className="hero-parking-metrics__api">
+            <span>Trạng thái API</span>
+            <strong><i className={healthOnline && infoOnline ? "is-online" : ""} />{apiStatusLabel}</strong>
+            <small>{systemStatus.info?.environment || "Đang lấy thông tin môi trường"}</small>
+          </article>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function Home() {
   const revealRef = useScrollReveal();
   const session = useSyncExternalStore(
@@ -189,34 +246,23 @@ export default function Home() {
       <section id="gioi-thieu" className="home hero" data-enter aria-labelledby="home-title" ref={revealRef}>
         <div className="container wrap hero__inner">
         <div className="hero__text hero-text">
-          <span className="tag"><i aria-hidden="true" /> Một hệ thống cho 4 vai trò</span>
-          <h1 id="home-title">Trung tâm vận hành bãi đỗ xe</h1>
-          <p className="lead">
-            Theo dõi chỗ đỗ, tiếp nhận xe, đối chiếu biển số và xử lý đặt chỗ
-            trong cùng một luồng dữ liệu cho khách hàng và đội vận hành.
-          </p>
-          <div className="hero__cta">
-            <AnchorLink
-              id="cach-hoat-dong"
-              className="btn btn--primary btn--lg"
-            >
-              Xem quy trình
-            </AnchorLink>
-            {session?.userProfile.role === "USER" ? (
-              <Link to="/customer" className="btn btn--outline btn--lg">
-                Xem bãi đỗ
-              </Link>
-            ) : !session ? (
-              <Link to="/bai-do" className="btn btn--dark-outline btn--lg">
-                Xem bãi đỗ
-              </Link>
-            ) : null}
+          <div className="hero__copy">
+            <span className="tag"><i aria-hidden="true" /> Một hệ thống cho 4 vai trò</span>
+            <h1 id="home-title">Trung tâm vận hành bãi đỗ xe</h1>
+            <p className="lead">
+              Theo dõi chỗ đỗ, tiếp nhận xe, đối chiếu biển số và xử lý đặt chỗ
+              trong cùng một luồng dữ liệu cho khách hàng và đội vận hành.
+            </p>
+            <div className="hero__cta">
+              <AnchorLink id="cach-hoat-dong" className="btn btn--primary btn--lg">Xem quy trình</AnchorLink>
+              {session?.userProfile.role === "USER" ? (
+                <Link to="/customer" className="btn btn--outline btn--lg">Xem bãi đỗ</Link>
+              ) : !session ? (
+                <Link to="/bai-do" className="btn btn--dark-outline btn--lg">Xem bãi đỗ</Link>
+              ) : null}
+            </div>
           </div>
-        </div>
-        <div className="hero-live-strip" role="img" aria-label={`Trạng thái API trực tiếp: ${apiStatusLabel}`}>
-          <span><i className={`api-status-card__indicator ${healthOnline ? "is-online" : ""}`} />Health check <strong>{systemStatus.health?.status || (systemStatus.healthError ? "Không khả dụng" : "Đang kiểm tra")}</strong></span>
-          <span><i className={`api-status-card__indicator ${infoOnline ? "is-online" : ""}`} />API hệ thống <strong>{systemStatus.info?.status || (systemStatus.infoError ? "Không khả dụng" : "Đang kiểm tra")}</strong></span>
-          <span>{systemStatus.info?.environment || "Chưa có dữ liệu"}</span>
+          <ParkingOverviewVisual systemStatus={systemStatus} apiStatusLabel={apiStatusLabel} healthOnline={healthOnline} infoOnline={infoOnline} />
         </div>
         </div>
       </section>
@@ -233,7 +279,7 @@ export default function Home() {
             title="Hai luồng, một hệ thống"
             text="Đội vận hành xử lý xe tại bãi. Khách hàng tự xem chỗ, đặt xe và theo dõi phiên của mình."
           />
-          <div className="ui app fill home-app-frame" role="img" aria-label={`Giao diện Smart Parking. ${systemStatus.info?.service || "Smart Parking API"}; trạng thái ${apiStatusLabel}; môi trường ${systemStatus.info?.environment || "chưa có dữ liệu"}`}>
+          <div className="ui app fill home-app-frame" data-visual role="region" aria-label={`Giao diện Smart Parking. ${systemStatus.info?.service || "Smart Parking API"}; trạng thái ${apiStatusLabel}; môi trường ${systemStatus.info?.environment || "chưa có dữ liệu"}`}>
             <div className="app__pane app__pane--list home-app-frame__nav">
               <div className="home-app-frame__brand"><span aria-hidden="true">P</span><strong>Smart Parking</strong></div>
               <small>KHÔNG GIAN LÀM VIỆC</small>
@@ -242,7 +288,7 @@ export default function Home() {
               <span>Ca trực</span><span>Doanh thu</span><span>Nhật ký</span>
             </div>
             <div className="app__pane app__pane--open home-app-frame__status">
-              <div className="home-app-frame__topline"><span>TRẠNG THÁI HỆ THỐNG</span><span>{systemStatus.loading ? "Đang kiểm tra" : apiStatusLabel}</span></div>
+              <div className="home-app-frame__topline"><span>TRẠNG THÁI HỆ THỐNG</span><span>{systemStatus.loading ? "Đang kiểm tra" : apiStatusLabel}</span><button type="button" onClick={() => void loadSystemStatus()} disabled={systemStatus.loading}>Làm mới</button></div>
               <strong className="home-app-frame__service">{systemStatus.info?.service || "Smart Parking API"}</strong>
               <dl className="api-status-card__details">
                 <div><dt>Health check</dt><dd>{systemStatus.health?.status || (systemStatus.healthError ? "Không khả dụng" : "Đang kiểm tra")}</dd></div>
@@ -314,14 +360,9 @@ export default function Home() {
 
           <figure className="recognition-flow" data-visual role="img" aria-label="Luồng hỗ trợ đối chiếu biển số">
             <div className="recognition-flow__stage"><Icon name="camera" /><span>01</span><strong>Ảnh đầu vào</strong><small>Tiếp nhận tại quầy</small></div>
-            <svg viewBox="0 0 140 40" aria-hidden="true"><path d="M4 20h124m0 0-10-10m10 10-10 10" /></svg>
             <div className="recognition-flow__stage"><Icon name="card" /><span>02</span><strong>Gợi ý nhận diện</strong><small>AI hỗ trợ xử lý</small></div>
-            <svg viewBox="0 0 140 40" aria-hidden="true"><path d="M4 20h124m0 0-10-10m10 10-10 10" /></svg>
             <div className="recognition-flow__stage recognition-flow__stage--final"><Icon name="phone" /><span>03</span><strong>Nhân viên xác nhận</strong><small>Đối chiếu thực tế</small></div>
           </figure>
-          <button type="button" className="btn btn--outline api-status-card__refresh" onClick={() => void loadSystemStatus()} disabled={systemStatus.loading}>
-            {systemStatus.loading ? "Đang kiểm tra..." : "Kiểm tra lại API"}
-          </button>
         </div>
         </div>
       </section>

@@ -15,7 +15,6 @@ const views = [
   { id: "zones", name: "Khu vực", icon: "pin", description: "Quản lý khu vực thuộc từng tầng: khu thường hoặc khu vé tháng." },
   { id: "slots", name: "Ô đỗ", icon: "slots", description: "Thêm, sửa, xóa ô đỗ (slot), đổi trạng thái và cấu hình loại nhiên liệu." },
 ];
-const ticketView = { id: "tickets", name: "Xử lý vé", icon: "tickets", description: "Tra cứu, thay vé mất hoặc thu hồi vé sau đối chiếu." };
 const zoneTypes = { TRANSIENT: "Bình thường", FIXED: "Vé tháng" };
 const slotStatuses = { EMPTY: "Trống", OCCUPIED: "Có xe", RESERVED: "Đang giữ chỗ", MAINTENANCE: "Bảo trì" };
 const emptyZone = () => ({ code: "", name: "", type: "TRANSIENT", layout: "INSIDE", isActive: true, floorId: "" });
@@ -54,7 +53,7 @@ function generateSlotCodes(slots, zone, quantity) {
 }
 
 function LotSettings({ lot, view: selectedView, onBusyChange }) {
-  const view = selectedView.id === "tickets" ? ticketView : selectedView;
+  const view = selectedView;
   const load = useCallback(async signal => {
     const [zones, layout] = await Promise.all(["zones", "layout"].map(path => operationsApi(lot.id, path, null, null, signal)));
     return { zones, layout };
@@ -64,8 +63,6 @@ function LotSettings({ lot, view: selectedView, onBusyChange }) {
   const [message, setMessage] = useState("");
   const [zone, setZone] = useState(emptyZone);
   const [editId, setEdit] = useState(null);
-  const [ticket, setTicket] = useState({ code: "", action: "REPLACE", replacementCode: "", reason: "" });
-  const [ticketResult, setTicketResult] = useState(null);
   const [floorDraft, setFloorDraft] = useState({
     name: "Tầng G",
     floorNumber: "0",
@@ -550,25 +547,13 @@ function LotSettings({ lot, view: selectedView, onBusyChange }) {
         </div></div>
       </section>}
 
-      {view.id === "tickets" && <section className="staff-panel"><div><h2>Xử lý vé mất hoặc thu hồi</h2><p className="operations-settings-hint">Tra cứu vé trước khi thay hoặc thu hồi. Ghi rõ lý do và kết quả đối chiếu.</p></div>
-        <div className="operations-settings-columns"><div>
-        <form onSubmit={e => { e.preventDefault(); action.run(async () => setTicketResult(await operationsApi(lot.id, `tickets/${encodeURIComponent(ticket.code.trim())}`))); }}><Field label="Mã vé"><input required disabled={busy} value={ticket.code} onChange={e => { setTicket({ ...ticket, code: e.target.value }); setTicketResult(null); }} /></Field><button className="staff-button" disabled={busy}>Tra vé</button></form>
-        {ticketResult && <p>Vé {ticketResult.ticketCode} · {ticketResult.ticketStatus} · Lượt #{ticketResult.id} · {ticketResult.plateNumber || "Chưa xác minh"}</p>}
-        </div>
-        <form onSubmit={e => { e.preventDefault(); perform(async () => { await operationsApi(lot.id, `tickets/${encodeURIComponent(ticket.code.trim())}/change`, ticket); setTicketResult(null); }); }}><fieldset className="operations-fields" disabled={busy || !ticketResult}>
-          <Field label="Thao tác"><select value={ticket.action} onChange={e => setTicket({ ...ticket, action: e.target.value })}><option value="REPLACE">Thay vé sau đối chiếu</option><option value="REVOKE">Thu hồi vé</option></select></Field>
-          {ticket.action === "REPLACE" && <Field label="Mã vé thay thế"><input required maxLength={40} value={ticket.replacementCode} onChange={e => setTicket({ ...ticket, replacementCode: e.target.value })} /></Field>}
-          <Field label="Lý do và kết quả đối chiếu"><textarea required maxLength={500} value={ticket.reason} onChange={e => setTicket({ ...ticket, reason: e.target.value })} /></Field>
-          <button className="staff-button staff-button--primary">Ghi nhận xử lý vé</button>
-        </fieldset></form></div>
-      </section>}
     </div>
   </>;
 }
 
 function Content() {
   const [params, setParams] = useSearchParams();
-  const view = params.get("view") === "tickets" ? ticketView : (views.find(item => item.id === params.get("view")) || views[0]);
+  const view = views.find(item => item.id === params.get("view")) || views[0];
   const tabRefs = useRef({});
   const load = useCallback(signal => collectPages(page => apiRequest(`/v1/parking-lots?pageNumber=${page}&pageSize=100`, { signal }).then(r => r.data)), []);
   const lots = useStaffQuery(load);
@@ -593,6 +578,14 @@ function Content() {
   const [addressSuggestions, setAddressSuggestions] = useState([]);
   const [addressLookupBusy, setAddressLookupBusy] = useState(false);
   const addressLookupController = useRef(null);
+
+  useEffect(() => {
+    if (params.get("view") === "tickets") {
+      const next = new URLSearchParams(params);
+      next.set("view", "floors");
+      setParams(next, { replace: true });
+    }
+  }, [params.toString(), setParams]);
 
   useEffect(() => {
     apiRequest("/v1/staff-assignments/candidates?role=MANAGER&page=1&pageSize=100")
@@ -745,6 +738,9 @@ function Content() {
             latitude: Number(lotForm.latitude),
             longitude: Number(lotForm.longitude),
             totalCapacity,
+            floorCount,
+            zoneCount,
+            slotsPerZone: slotCount,
             isActive: Boolean(lotForm.isActive),
           }),
         });
@@ -752,63 +748,13 @@ function Content() {
         if (res?.data?.id) {
           const newLotId = res.data.id;
 
-          // Tự động tạo cấu trúc: Số tầng, Số khu vực, Số slot
-          try {
-            for (let f = 0; f < floorCount; f++) {
-              const isGround = f === 0;
-              const fName = isGround ? "Tầng G" : `Tầng ${f}`;
-              const fNumber = f;
-              const fZoneType = isGround ? "FIXED" : "TRANSIENT";
-
-              const floorRes = await apiRequest(`/v1/parking-lots/${newLotId}/floors`, {
-                method: "POST",
-                body: JSON.stringify({
-                  name: fName,
-                  floorNumber: fNumber,
-                  totalSlots: zoneCount * slotCount,
-                  isActive: true,
-                }),
-              });
-              const createdFloor = floorRes.data;
-
-              for (let z = 1; z <= zoneCount; z++) {
-                const zoneLetter = String.fromCharCode(64 + z);
-                const prefix = isGround ? "G" : String(f);
-                const zoneCode = `KHU-${prefix}-${zoneLetter}`;
-                const zoneName = `Khu ${zoneLetter} - ${fName}`;
-
-                const zone = await operationsApi(newLotId, "zones", {
-                  code: zoneCode,
-                  name: zoneName,
-                  type: fZoneType,
-                  layout: "INSIDE",
-                  isActive: true,
-                  floorId: createdFloor.id,
-                }, "POST");
-
-                for (let s = 1; s <= slotCount; s++) {
-                  const slotCode = `${prefix}-${zoneLetter}${String(s).padStart(3, "0")}`;
-                  await apiRequest(`/v1/parking-floors/${createdFloor.id}/slots`, {
-                    method: "POST",
-                    body: JSON.stringify({
-                      zoneId: zone.id,
-                      slotCode,
-                      physicalStatus: "EMPTY",
-                      isActive: true,
-                    }),
-                  });
-                }
-              }
-            }
-          } catch (createErr) {
-            console.error("Auto provision error:", createErr);
-          }
-
           setShowLotModal(false);
           await lots.reload();
           select(String(newLotId));
           const managerInfo = res.data.managerAccount;
           setLotActionMessage(`Đã tạo bãi "${lotForm.name.trim()}" và Manager phụ trách. Tài khoản: ${managerInfo?.username || "đã tạo"} · Email: ${managerInfo?.email || "—"} · Mật khẩu: ${managerInfo?.initialPassword || "Test123@"}. Cấu hình: ${floorCount} tầng, ${floorCount * zoneCount} khu vực, ${totalCapacity} slot.`);
+        } else {
+          throw new Error("Máy chủ đã nhận yêu cầu nhưng không trả về mã bãi. Hãy tải lại danh sách trước khi gửi lại để tránh tạo trùng.");
         }
       }
     } catch (err) {
@@ -889,16 +835,16 @@ function Content() {
     </>}
 
     {showLotModal && (
-      <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title-lot" style={{ position: "fixed", inset: 0, background: "rgba(16,36,59,0.6)", zIndex: 100, display: "flex", alignItems: "center", justifyContent: "center", padding: "16px" }}>
-        <div className="workspace-panel" style={{ width: "100%", maxWidth: editingLot ? "640px" : "920px", maxHeight: "92vh", overflowY: "auto", background: "#fff", borderRadius: "14px", boxShadow: "0 20px 50px rgba(0,0,0,0.3)" }}>
+      <div className="parking-lot-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title-lot">
+        <div className={`parking-lot-modal${editingLot ? " parking-lot-modal--edit" : ""}`}>
           <h2 id="modal-title-lot" style={{ marginTop: 0 }}>{editingLot ? `Sửa bãi đỗ: ${editingLot.name}` : "Thêm bãi đỗ xe mới"}</h2>
           <p className="operations-settings-hint" style={{ margin: "4px 0 16px" }}>{editingLot ? "Cập nhật thông tin tòa nhà / bãi đỗ xe." : "Khai báo tòa nhà / bãi đỗ xe mới trong hệ thống."}</p>
           {lotModalError && <p className="feedback feedback--error" role="alert" style={{ color: "#d14343", margin: "8px 0" }}>{lotModalError}</p>}
           <form onSubmit={handleSaveLot}>
-            <fieldset disabled={lotModalBusy} style={{ border: 0, padding: 0, margin: 0, display: "grid", gap: "18px" }}>
-              <section style={{ border: "1px solid #d8e2ef", borderRadius: 12, padding: 16, display: "grid", gap: 12 }}>
+            <fieldset disabled={lotModalBusy} className="parking-lot-modal__form">
+              <section className="parking-lot-modal__section">
                 <div><h3 style={{ margin: 0 }}>1. Thông tin bãi</h3><p className="operations-settings-hint" style={{ margin: "4px 0 0" }}>Đặt tên và chọn người quản lý bãi.</p></div>
-                <div className="operations-form-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))" }}>
+                <div className="operations-form-grid parking-lot-modal__grid">
                   <Field label="Tên bãi đỗ xe *">
                     <input required minLength={2} maxLength={100} placeholder="Ví dụ: Bãi xe FPT University HCMC" value={lotForm.name} onChange={e => setLotForm({ ...lotForm, name: e.target.value })} />
                   </Field>
@@ -907,20 +853,20 @@ function Content() {
                       <option value="">Chọn manager</option>
                       {managers.map(m => <option key={m.id} value={m.id}>{m.fullName || m.username} ({m.username})</option>)}
                     </select>
-                  </Field> : <div style={{ alignSelf: "end", padding: "12px 14px", borderRadius: 10, background: "#f2f6fc", color: "#203d5d" }}>Hệ thống sẽ tự tạo tài khoản Manager riêng cho bãi với mật khẩu ban đầu <strong>Test123@</strong>.</div>}
+                  </Field> : <div className="parking-lot-manager-note">Hệ thống sẽ tự tạo tài khoản Manager riêng cho bãi với mật khẩu ban đầu <strong>Test123@</strong>.</div>}
                 </div>
               </section>
 
-              {!editingLot && <section style={{ border: "1px solid #d8e2ef", borderRadius: 12, padding: 16, display: "grid", gap: 12 }}>
+              {!editingLot && <section className="parking-lot-modal__section">
                 <div><h3 style={{ margin: 0 }}>2. Chọn vị trí trên bản đồ</h3><p className="operations-settings-hint" style={{ margin: "4px 0 0" }}>Bấm vào vị trí bãi xe. Hệ thống sẽ tìm tối đa 8 địa chỉ lân cận để bạn chọn; địa chỉ gợi ý dùng dữ liệu OpenStreetMap.</p></div>
                 <ParkingLotLocationPicker value={lotForm.latitude != null && lotForm.longitude != null ? { latitude: lotForm.latitude, longitude: lotForm.longitude } : null} onChange={lookupNearbyAddresses} />
                 <Field label="Địa chỉ bãi *">
                   <input required maxLength={255} placeholder="Chọn điểm trên bản đồ hoặc nhập địa chỉ" value={lotForm.address} onChange={e => setLotForm({ ...lotForm, address: e.target.value })} />
                 </Field>
-                {addressLookupBusy && <p role="status" style={{ margin: 0, color: "#52657c" }}>Đang tìm địa chỉ gần điểm đã chọn…</p>}
-                {addressSuggestions.length > 0 && <div aria-label="Địa chỉ gần điểm đã chọn" style={{ display: "grid", gap: 6 }}>
+                {addressLookupBusy && <p role="status" className="parking-lot-address-status">Đang tìm địa chỉ gần điểm đã chọn…</p>}
+                {addressSuggestions.length > 0 && <div aria-label="Địa chỉ gần điểm đã chọn" className="parking-lot-modal__suggestions-wrap">
                   <strong style={{ fontSize: 13 }}>Địa chỉ gần vị trí (bấm để điền):</strong>
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 6 }}>
+                  <div className="parking-lot-modal__suggestions">
                     {addressSuggestions.map((address, index) => <button key={`${address}-${index}`} type="button" className="btn btn--outline" aria-pressed={lotForm.address === address} onClick={() => setLotForm(previous => ({ ...previous, address }))} style={{ textAlign: "left", justifyContent: "flex-start", whiteSpace: "normal" }}>{address}</button>)}
                   </div>
                 </div>}
@@ -929,9 +875,9 @@ function Content() {
 
               {!editingLot && (
                 <>
-                  <section style={{ border: "1px solid #d8e2ef", borderRadius: 12, padding: 16, display: "grid", gap: 12 }}>
+                  <section className="parking-lot-modal__section">
                   <div><h3 style={{ margin: 0 }}>3. Quy mô bãi</h3><p className="operations-settings-hint" style={{ margin: "4px 0 0" }}>Nhập số tầng, khu vực mỗi tầng và ô đỗ mỗi khu vực.</p></div>
-                  <div className="operations-form-grid" style={{ gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
+            <div className="operations-form-grid operations-form-grid--lot-size">
                     <Field label="Số tầng">
                       <input
                         type="number"
@@ -963,6 +909,11 @@ function Content() {
                       />
                     </Field>
                   </div>
+                  <output className="lot-layout-preview" aria-live="polite">
+                    <strong>{Number(lotForm.floorCount || 0) * Number(lotForm.zoneCount || 0) * Number(lotForm.slotCount || 0)} ô đỗ sẽ được tạo</strong>
+                    <span>{lotForm.floorCount} tầng × {lotForm.zoneCount} khu/tầng × {lotForm.slotCount} ô/khu</span>
+                    <small>Sơ đồ được gửi cùng một yêu cầu, thay vì gửi từng ô riêng lẻ.</small>
+                  </output>
                   </section>
                 </>
               )}
@@ -972,10 +923,10 @@ function Content() {
                 Bãi đang hoạt động, cho phép tiếp nhận xe
               </label>
 
-              <div style={{ display: "flex", gap: "10px", justifyContent: "flex-end", marginTop: "14px" }}>
+              <div className="parking-lot-modal__actions">
                 <button type="button" className="btn btn--outline" disabled={lotModalBusy} onClick={() => { setShowLotModal(false); setLotModalError(""); }}>Hủy</button>
                 <button type="submit" className="btn btn--primary" disabled={lotModalBusy || addressLookupBusy || !lotForm.name.trim() || (!editingLot && (lotForm.latitude == null || lotForm.longitude == null || !lotForm.address.trim()))}>
-                  {lotModalBusy ? "Đang tạo bãi…" : editingLot ? "Lưu cập nhật" : "Tạo bãi và sơ đồ chỗ đỗ"}
+                  {lotModalBusy ? "Đang tạo bãi và sơ đồ…" : editingLot ? "Lưu cập nhật" : "Tạo bãi và sơ đồ chỗ đỗ"}
                 </button>
               </div>
             </fieldset>
