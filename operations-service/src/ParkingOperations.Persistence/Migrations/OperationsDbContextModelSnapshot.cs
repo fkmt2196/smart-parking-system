@@ -259,6 +259,19 @@ namespace ParkingOperations.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("verified_by");
 
+                    b.Property<string>("RemovalReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("removal_reason");
+
+                    b.Property<DateTime?>("RemovedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("removed_at_utc");
+
+                    b.Property<long?>("RemovedBy")
+                        .HasColumnType("bigint")
+                        .HasColumnName("removed_by");
+
                     b.Property<int>("Version")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAdd()

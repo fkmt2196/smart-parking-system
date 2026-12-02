@@ -23,7 +23,7 @@ public sealed class StaffShiftService(OperationsDbContext db, TimeProvider? cloc
             throw new ArgumentException($"Chỉ xem được tối đa {MaxRangeDays} ngày mỗi lần.");
 
         var rows = await db.ShiftAssignments.AsNoTracking().Include(x => x.Shift)
-            .Where(x => x.StaffId == staffId && x.Shift.BusinessDate >= start && x.Shift.BusinessDate <= end)
+            .Where(x => x.StaffId == staffId && x.Status != ShiftAssignmentStatuses.Removed && x.Shift.BusinessDate >= start && x.Shift.BusinessDate <= end)
             .ToListAsync(ct);
         return rows.OrderBy(x => x.Shift.StartsAtUtc).Select(x => StaffShiftDto.From(x.Shift, x)).ToList();
     }
@@ -74,7 +74,7 @@ public sealed class StaffShiftService(OperationsDbContext db, TimeProvider? cloc
     private Task<ShiftAssignment?> FindMineAsync(Guid shiftId, long staffId, bool tracking, CancellationToken ct)
     {
         var query = tracking ? db.ShiftAssignments : db.ShiftAssignments.AsNoTracking();
-        return query.Include(x => x.Shift).FirstOrDefaultAsync(x => x.ShiftId == shiftId && x.StaffId == staffId, ct);
+        return query.Include(x => x.Shift).FirstOrDefaultAsync(x => x.ShiftId == shiftId && x.StaffId == staffId && x.Status != ShiftAssignmentStatuses.Removed, ct);
     }
 
     private async Task<StaffShiftResult> SaveAsync(ShiftAssignment assignment, string message, CancellationToken ct)

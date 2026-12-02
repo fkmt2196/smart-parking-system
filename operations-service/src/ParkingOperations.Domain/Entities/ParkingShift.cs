@@ -35,6 +35,8 @@ public static class ShiftAssignmentStatuses
     // Staff đã Clock-out, chờ Manager đối soát.
     public const string PendingReconciliation = "PENDING_RECONCILIATION";
     public const string Verified = "VERIFIED";
+    // Manager gỡ khỏi ca sau khi đã Clock-in: giữ lại dòng để có giờ làm và lý do.
+    public const string Removed = "REMOVED";
 }
 
 public sealed class ParkingShift
@@ -73,5 +75,8 @@ public sealed class ShiftAssignment
     public string? AdjustmentNote { get; set; }
     public long? VerifiedBy { get; set; }
     public DateTime? VerifiedAt { get; set; }
+    public string? RemovalReason { get; set; }
+    public DateTime? RemovedAtUtc { get; set; }
+    public long? RemovedBy { get; set; }
     public int Version { get; set; } = 1;
 }

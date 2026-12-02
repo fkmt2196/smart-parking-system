@@ -120,7 +120,7 @@ Manager phải đang được phân công vào bãi tương ứng.
 | `POST` | `/api/v1/operations/shifts` | Manager tạo ca đã lên lịch |
 | `GET` | `/api/v1/operations/shifts/workspace?lotId=…&from=YYYY-MM-DD&to=YYYY-MM-DD` | Danh sách ca và roster Staff đang hoạt động. `from`/`to` đi cùng nhau, tối đa 62 ngày; bỏ cả hai thì lấy 100 ca gần nhất. Mỗi assignment có `staffName` (null nếu Staff đã rời bãi), trạng thái và giờ Clock-in/out |
 | `POST` | `/api/v1/operations/shifts/{id}/assignments` | Manager xếp nhân viên Core-assigned vào ca |
-| `DELETE` | `/api/v1/operations/shifts/{id}/assignments/{staffId}` | Gỡ nhân viên khỏi ca, chỉ khi ca còn `PLANNED` |
+| `DELETE` | `/api/v1/operations/shifts/{id}/assignments/{staffId}?reason=` | Gỡ nhân viên khỏi ca `PLANNED` hoặc `IN_PROGRESS`. Ca đang chạy hoặc người đã Clock-in phải có `reason` (3–500 ký tự); người đã Clock-in được giữ lại dòng trạng thái `REMOVED`. Người đã Clock-out không gỡ được |
 | `POST` | `/api/v1/operations/shifts/{id}/start` | Bắt đầu ca đã có roster, chỉ trong khung giờ của ca |
 | `POST` | `/api/v1/operations/shifts/{id}/complete` | Chốt ca đang diễn ra |
 

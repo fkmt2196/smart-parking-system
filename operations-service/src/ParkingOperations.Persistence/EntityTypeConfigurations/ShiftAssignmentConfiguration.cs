@@ -25,6 +25,9 @@ public sealed class ShiftAssignmentConfiguration : IEntityTypeConfiguration<Shif
         entity.Property(x => x.AdjustmentNote).HasColumnName("adjustment_note").HasMaxLength(500);
         entity.Property(x => x.VerifiedBy).HasColumnName("verified_by");
         entity.Property(x => x.VerifiedAt).HasColumnName("verified_at").HasColumnType("timestamp with time zone");
+        entity.Property(x => x.RemovalReason).HasColumnName("removal_reason").HasMaxLength(500);
+        entity.Property(x => x.RemovedAtUtc).HasColumnName("removed_at_utc").HasColumnType("timestamp with time zone");
+        entity.Property(x => x.RemovedBy).HasColumnName("removed_by");
         entity.Property(x => x.Version).HasColumnName("version").HasDefaultValue(1).IsConcurrencyToken();
         entity.HasIndex(x => x.StaffId).HasDatabaseName("ix_shift_assignments_staff");
         entity.HasIndex(x => new { x.ShiftId, x.StaffId }).IsUnique().HasDatabaseName("ux_shift_assignments_shift_staff");

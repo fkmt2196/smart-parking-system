@@ -196,7 +196,7 @@ public class ParkingShiftServiceTests
     {
         using var f = new Fixture();
         var shift = await f.AddShiftAsync(Today, ParkingShiftCodes.Afternoon, ParkingShiftStatuses.Planned, 7, 8);
-        var result = await f.Service.RemoveAssignmentAsync(shift.Id, 7, Token, CancellationToken.None);
+        var result = await f.Service.RemoveAssignmentAsync(shift.Id, 7, 1, null, Token, CancellationToken.None);
 
         Assert.True(result.Success);
         Assert.Equal([8L], result.Data!.Assignments.Select(x => x.StaffId));
@@ -208,7 +208,7 @@ public class ParkingShiftServiceTests
     {
         using var f = new Fixture();
         var shift = await f.AddShiftAsync(Today, ParkingShiftCodes.Morning, ParkingShiftStatuses.InProgress, 7);
-        var result = await f.Service.RemoveAssignmentAsync(shift.Id, 7, Token, CancellationToken.None);
+        var result = await f.Service.RemoveAssignmentAsync(shift.Id, 7, 1, "Nghỉ đột xuất", Token, CancellationToken.None);
         Assert.Equal(409, result.StatusCode);
     }
 
@@ -217,18 +217,45 @@ public class ParkingShiftServiceTests
     {
         using var f = new Fixture();
         var shift = await f.AddShiftAsync(Today, ParkingShiftCodes.Morning, ParkingShiftStatuses.InProgress, 7, 8);
-        var result = await f.Service.RemoveAssignmentAsync(shift.Id, 7, Token, CancellationToken.None);
+        var result = await f.Service.RemoveAssignmentAsync(shift.Id, 7, 1, "Nghỉ đột xuất", Token, CancellationToken.None);
         Assert.Equal(200, result.StatusCode);
     }
 
     [Fact]
-    public async Task RemoveAssignmentAsync_ClockedInStaff_Returns409()
+    public async Task RemoveAssignmentAsync_ClockedInWithoutReason_Returns400()
     {
         using var f = new Fixture();
         var shift = await f.AddShiftAsync(Today, ParkingShiftCodes.Morning, ParkingShiftStatuses.InProgress, 7, 8);
         shift.Assignments.First(a => a.StaffId == 7).Status = ShiftAssignmentStatuses.ClockedIn;
         await f.Db.SaveChangesAsync();
-        var result = await f.Service.RemoveAssignmentAsync(shift.Id, 7, Token, CancellationToken.None);
+        var result = await f.Service.RemoveAssignmentAsync(shift.Id, 7, 1, " ", Token, CancellationToken.None);
+        Assert.Equal(400, result.StatusCode);
+    }
+
+    [Fact]
+    public async Task RemoveAssignmentAsync_ClockedInWithReason_KeepsRowAsRemovedAndAllowsReplacement()
+    {
+        using var f = new Fixture();
+        var shift = await f.AddShiftAsync(Today, ParkingShiftCodes.Morning, ParkingShiftStatuses.InProgress, 7, 8);
+        shift.Assignments.First(a => a.StaffId == 7).Status = ShiftAssignmentStatuses.ClockedIn;
+        await f.Db.SaveChangesAsync();
+        var removed = await f.Service.RemoveAssignmentAsync(shift.Id, 7, 1, "Ốm giữa ca", Token, CancellationToken.None);
+        Assert.Equal(200, removed.StatusCode);
+        Assert.DoesNotContain(removed.Data!.Assignments, a => a.StaffId == 7);
+        var row = f.Db.ShiftAssignments.Single(a => a.ShiftId == shift.Id && a.StaffId == 7);
+        Assert.Equal(ShiftAssignmentStatuses.Removed, row.Status);
+        Assert.Equal("Ốm giữa ca", row.RemovalReason);
+        Assert.Equal(200, (await f.Service.AssignAsync(shift.Id, Assign(9), 1, Token, CancellationToken.None)).StatusCode);
+    }
+
+    [Fact]
+    public async Task RemoveAssignmentAsync_ClockedOutStaff_Returns409()
+    {
+        using var f = new Fixture();
+        var shift = await f.AddShiftAsync(Today, ParkingShiftCodes.Morning, ParkingShiftStatuses.InProgress, 7, 8);
+        shift.Assignments.First(a => a.StaffId == 7).Status = ShiftAssignmentStatuses.PendingReconciliation;
+        await f.Db.SaveChangesAsync();
+        var result = await f.Service.RemoveAssignmentAsync(shift.Id, 7, 1, "Nhầm", Token, CancellationToken.None);
         Assert.Equal(409, result.StatusCode);
     }
 
@@ -250,7 +277,7 @@ public class ParkingShiftServiceTests
     {
         using var f = new Fixture();
         var shift = await f.AddShiftAsync(Today, ParkingShiftCodes.Afternoon, ParkingShiftStatuses.Planned, 7);
-        var result = await f.Service.RemoveAssignmentAsync(shift.Id, 99, Token, CancellationToken.None);
+        var result = await f.Service.RemoveAssignmentAsync(shift.Id, 99, 1, null, Token, CancellationToken.None);
         Assert.Equal(404, result.StatusCode);
     }
 
@@ -259,7 +286,7 @@ public class ParkingShiftServiceTests
     {
         using var f = new Fixture(managerAssigned: false);
         var shift = await f.AddShiftAsync(Today, ParkingShiftCodes.Afternoon, ParkingShiftStatuses.Planned, 7);
-        var result = await f.Service.RemoveAssignmentAsync(shift.Id, 7, Token, CancellationToken.None);
+        var result = await f.Service.RemoveAssignmentAsync(shift.Id, 7, 1, null, Token, CancellationToken.None);
         Assert.Equal(403, result.StatusCode);
     }
 

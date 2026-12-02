@@ -64,9 +64,11 @@ public sealed class ParkingShiftsController(IParkingShiftService shiftService, I
 
     [HttpDelete("{id:guid}/assignments/{staffId:long}")]
     [Authorize(Roles = "MANAGER")]
-    public async Task<IActionResult> RemoveAssignment(Guid id, long staffId, CancellationToken ct)
+    public async Task<IActionResult> RemoveAssignment(Guid id, long staffId, [FromQuery] string? reason, CancellationToken ct)
     {
-        try { return ToActionResult(await shiftService.RemoveAssignmentAsync(id, staffId, AccessToken(), ct)); }
+        if (!TryActor(out var actorId))
+            return Unauthorized(new { message = "Không xác định được người dùng từ access token." });
+        try { return ToActionResult(await shiftService.RemoveAssignmentAsync(id, staffId, actorId, reason, AccessToken(), ct)); }
         catch (HttpRequestException ex)
         {
             logger.LogWarning(ex, "Core authorization check failed while removing staff {StaffId} from shift {ShiftId}", staffId, id);

@@ -34,7 +34,7 @@ public sealed record ParkingShiftDto(Guid Id, int LotId, DateOnly BusinessDate, 
     public static ParkingShiftDto From(ParkingShift shift, IReadOnlyDictionary<long, string>? staffNames = null) => new(
         shift.Id, shift.LotId, shift.BusinessDate, shift.Code, shift.StartsAtUtc, shift.EndsAtUtc,
         shift.Status, shift.CreatedByManagerId, shift.CreatedAtUtc, shift.StartedAtUtc,
-        shift.CompletedAtUtc, shift.Version, shift.Assignments.OrderBy(x => x.StaffId)
+        shift.CompletedAtUtc, shift.Version, shift.Assignments.Where(x => x.Status != ShiftAssignmentStatuses.Removed).OrderBy(x => x.StaffId)
             .Select(x => new ShiftAssignmentDto(x.Id, x.StaffId, x.DutyCode, x.AssignedByManagerId, x.AssignedAtUtc,
                 staffNames is not null && staffNames.TryGetValue(x.StaffId, out var name) ? name : null,
                 x.Status, x.ClockInAtUtc, x.ClockOutAtUtc, x.HandoverCashAmount)).ToList());
@@ -48,7 +48,7 @@ public interface IParkingShiftService
     Task<ShiftWorkspaceDto> LoadManagerWorkspaceAsync(int lotId, DateOnly? from, DateOnly? to, string token, CancellationToken ct);
     Task<ShiftOperationResult> CreateAsync(CreateShiftRequest request, long managerId, string token, CancellationToken ct);
     Task<ShiftOperationResult> AssignAsync(Guid shiftId, AssignStaffToShiftRequest request, long managerId, string token, CancellationToken ct);
-    Task<ShiftOperationResult> RemoveAssignmentAsync(Guid shiftId, long staffId, string token, CancellationToken ct);
+    Task<ShiftOperationResult> RemoveAssignmentAsync(Guid shiftId, long staffId, long managerId, string? reason, string token, CancellationToken ct);
     Task<ShiftOperationResult> StartAsync(Guid shiftId, string token, CancellationToken ct);
     Task<ShiftOperationResult> CompleteAsync(Guid shiftId, string token, CancellationToken ct);
 }

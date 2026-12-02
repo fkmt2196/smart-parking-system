@@ -66,6 +66,7 @@ export default function ShiftManagement() {
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [removeTarget, setRemoveTarget] = useState(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [revision, setRevision] = useState(0);
@@ -84,6 +85,8 @@ export default function ShiftManagement() {
 
   // Modal phân công
   const [activeModal, setActiveModal] = useState(null); // { dateStr, config, shift }
+  const modalKey = `${activeModal?.dateStr ?? ""}-${activeModal?.config?.code ?? ""}`;
+  useEffect(() => setRemoveTarget(null), [modalKey]);
   const [selectedStaffId, setSelectedStaffId] = useState("");
   const [selectedDuty, setSelectedDuty] = useState("GATE");
 
@@ -279,14 +282,16 @@ export default function ShiftManagement() {
     }
   }
 
-  // Gỡ nhân viên khỏi ca (chỉ khi ca còn đang lên lịch)
-  async function handleRemoveStaff(staffId) {
+  // Gỡ nhân viên khỏi ca. Ca đang chạy hoặc người đã Clock-in phải có lý do.
+  async function handleRemoveStaff(staffId, reason) {
     if (!activeModal?.shift?.id) return;
     setBusy(true);
     setError("");
     setNotice("");
     try {
-      await operationsRequest(`/shifts/${activeModal.shift.id}/assignments/${staffId}`, { method: "DELETE" });
+      const query = reason ? `?reason=${encodeURIComponent(reason)}` : "";
+      await operationsRequest(`/shifts/${activeModal.shift.id}/assignments/${staffId}${query}`, { method: "DELETE" });
+      setRemoveTarget(null);
       setNotice("Đã gỡ nhân viên khỏi ca.");
       setRevision((n) => n + 1);
     } catch (err) {
@@ -572,6 +577,33 @@ export default function ShiftManagement() {
                 <h4 style={{ margin: "0 0 8px", fontSize: "13px", color: "#334155" }}>
                   Danh sách nhân viên trực ca ({activeModal.shift?.assignments?.length || 0}):
                 </h4>
+                {removeTarget && (
+                  <div className="workspace-note" style={{ display: "grid", gap: "8px", margin: 0 }}>
+                    <label style={{ display: "grid", gap: "4px" }}>
+                      <span>Lý do gỡ {removeTarget.name} khỏi ca</span>
+                      <input
+                        type="text"
+                        maxLength={500}
+                        value={removeTarget.reason}
+                        placeholder="Ví dụ: nghỉ ốm, có việc đột xuất"
+                        onChange={(e) => setRemoveTarget({ ...removeTarget, reason: e.target.value })}
+                      />
+                    </label>
+                    <div style={{ display: "flex", gap: "8px" }}>
+                      <button
+                        type="button"
+                        className="ops-btn-sm"
+                        disabled={busy || removeTarget.reason.trim().length < 3}
+                        onClick={() => handleRemoveStaff(removeTarget.staffId, removeTarget.reason.trim())}
+                      >
+                        Xác nhận gỡ
+                      </button>
+                      <button type="button" className="ops-btn-sm ops-btn-sm--outline" disabled={busy} onClick={() => setRemoveTarget(null)}>
+                        Hủy
+                      </button>
+                    </div>
+                  </div>
+                )}
                 {(!activeModal.shift?.assignments ||
                   activeModal.shift.assignments.length === 0) && (
                   <p className="workspace-note" style={{ margin: 0 }}>
@@ -607,13 +639,15 @@ export default function ShiftManagement() {
                             </small>
                           )}
                         </div>
-                        {rosterEditable && (!a.status || a.status === "ASSIGNED") ? (
+                        {rosterEditable && ["ASSIGNED", "CLOCKED_IN", undefined].includes(a.status) ? (
                           <button
                             type="button"
                             className="ops-btn-sm ops-btn-sm--outline"
                             disabled={busy}
                             aria-label={`Gỡ ${staffLabel(a, staff)} khỏi ca`}
-                            onClick={() => handleRemoveStaff(a.staffId)}
+                            onClick={() => (activeModal.shift?.status === "IN_PROGRESS" || a.status === "CLOCKED_IN"
+                              ? setRemoveTarget({ staffId: a.staffId, name: staffLabel(a, staff), reason: "" })
+                              : handleRemoveStaff(a.staffId))}
                           >
                             Gỡ
                           </button>

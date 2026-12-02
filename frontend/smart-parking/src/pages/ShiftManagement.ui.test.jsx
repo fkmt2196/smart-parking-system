@@ -181,18 +181,25 @@ describe("Shift management", () => {
     expect(String(calls("DELETE")[0][0])).toMatch(/\/shifts\/s1\/assignments\/7$/);
   });
 
-  it("lets the manager remove only staff who have not clocked in on a running shift", async () => {
+  it("asks for a reason before removing a clocked-in staff from a running shift", async () => {
     await setClock(NOW);
     shifts = [shift("s1", "2026-12-02", "MORNING", "IN_PROGRESS", [
       { ...assignment("a1", 7, "GATE", "Nguyễn Văn A"), status: "CLOCKED_IN" },
-      { ...assignment("a2", 8, "GATE", "Trần Thị B"), status: "ASSIGNED" },
+      { ...assignment("a2", 8, "GATE", "Trần Thị B"), status: "PENDING_RECONCILIATION" },
     ])];
     const user = userEvent.setup({ advanceTimers: () => {} });
     render(<ShiftManagement />);
     await screen.findByText(/Nguyễn Văn A/);
 
     await user.click(cell("Ca sáng", 2));
-    expect(await screen.findByRole("button", { name: /^Gỡ Trần Thị B/ })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /^Gỡ Nguyễn Văn A/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Gỡ Trần Thị B/ })).toBeNull();
+    await user.click(await screen.findByRole("button", { name: /^Gỡ Nguyễn Văn A/ }));
+    const confirm = await screen.findByRole("button", { name: "Xác nhận gỡ" });
+    expect(confirm.disabled).toBe(true);
+    await user.type(screen.getByPlaceholderText(/nghỉ ốm/), "Ốm giữa ca");
+    await user.click(confirm);
+
+    await waitFor(() => expect(calls("DELETE").length).toBe(1));
+    expect(String(calls("DELETE")[0][0])).toContain("/shifts/s1/assignments/7?reason=");
   });
 });

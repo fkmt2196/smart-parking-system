@@ -87,12 +87,12 @@ public sealed class ParkingShiftService(OperationsDbContext db, ICoreStaffAccess
             return Fail(403, "Bạn không được phân công quản lý bãi này.");
         if (!await coreAccess.IsActiveStaffAtLotAsync(token, shift.LotId, request.StaffId, ct))
             return Fail(400, "Nhân viên phải có phân công STAFF đang hiệu lực tại bãi này trong Core.");
-        if (shift.Assignments.Any(x => x.StaffId == request.StaffId))
+        if (shift.Assignments.Any(x => x.StaffId == request.StaffId && x.Status != ShiftAssignmentStatuses.Removed))
             return Fail(409, "Nhân viên đã được xếp vào ca này.");
         var clash = await db.ParkingShifts
             .Where(x => x.Id != shift.Id
                 && x.StartsAtUtc < shift.EndsAtUtc && x.EndsAtUtc > shift.StartsAtUtc
-                && x.Assignments.Any(a => a.StaffId == request.StaffId))
+                && x.Assignments.Any(a => a.StaffId == request.StaffId && a.Status != ShiftAssignmentStatuses.Removed))
             .Select(x => new { x.LotId, x.Code })
             .FirstOrDefaultAsync(ct);
         if (clash is not null)
@@ -123,7 +123,7 @@ public sealed class ParkingShiftService(OperationsDbContext db, ICoreStaffAccess
         return Ok(ParkingShiftDto.From(shift), "Đã phân công nhân viên vào ca.");
     }
 
-    public async Task<ShiftOperationResult> RemoveAssignmentAsync(Guid shiftId, long staffId, string token, CancellationToken ct)
+    public async Task<ShiftOperationResult> RemoveAssignmentAsync(Guid shiftId, long staffId, long managerId, string? reason, string token, CancellationToken ct)
     {
         var shift = await db.ParkingShifts.Include(x => x.Assignments).FirstOrDefaultAsync(x => x.Id == shiftId, ct);
         if (shift is null)
@@ -132,16 +132,34 @@ public sealed class ParkingShiftService(OperationsDbContext db, ICoreStaffAccess
             return Fail(403, "Bạn không được phân công quản lý bãi này.");
         if (shift.Status is not (ParkingShiftStatuses.Planned or ParkingShiftStatuses.InProgress))
             return Fail(409, "Chỉ được thay đổi phân công khi ca chưa chốt.");
-        var assignment = shift.Assignments.FirstOrDefault(x => x.StaffId == staffId);
+        var assignment = shift.Assignments.FirstOrDefault(x => x.StaffId == staffId && x.Status != ShiftAssignmentStatuses.Removed);
         if (assignment is null)
             return Fail(404, "Nhân viên không có trong ca này.");
-        if (assignment.Status != ShiftAssignmentStatuses.Assigned)
-            return Fail(409, "Nhân viên đã vào ca (clock-in), không thể gỡ.");
-        if (shift.Status == ParkingShiftStatuses.InProgress && shift.Assignments.Count == 1)
+        if (assignment.Status is ShiftAssignmentStatuses.PendingReconciliation or ShiftAssignmentStatuses.Verified)
+            return Fail(409, "Nhân viên đã Clock-out, không thể gỡ khỏi ca.");
+        var clockedIn = assignment.Status == ShiftAssignmentStatuses.ClockedIn;
+        var trimmedReason = reason?.Trim();
+        if ((clockedIn || shift.Status == ParkingShiftStatuses.InProgress) && (trimmedReason is null || trimmedReason.Length < 3))
+            return Fail(400, "Hãy nhập lý do gỡ nhân viên khỏi ca đang chạy.");
+        if (trimmedReason?.Length > 500)
+            return Fail(400, "Lý do tối đa 500 ký tự.");
+        if (shift.Status == ParkingShiftStatuses.InProgress && shift.Assignments.Count(x => x.Status != ShiftAssignmentStatuses.Removed) == 1)
             return Fail(409, "Ca đang chạy cần ít nhất một nhân viên; hãy thêm người thay thế trước khi gỡ.");
 
-        shift.Assignments.Remove(assignment);
-        db.ShiftAssignments.Remove(assignment);
+        if (clockedIn)
+        {
+            // Giữ lại dòng để biết người này đã làm từ giờ nào và vì sao bị gỡ.
+            assignment.Status = ShiftAssignmentStatuses.Removed;
+            assignment.RemovalReason = trimmedReason;
+            assignment.RemovedAtUtc = NowUtc;
+            assignment.RemovedBy = managerId;
+            assignment.Version++;
+        }
+        else
+        {
+            shift.Assignments.Remove(assignment);
+            db.ShiftAssignments.Remove(assignment);
+        }
         shift.Version++;
         try { await db.SaveChangesAsync(ct); }
         catch (DbUpdateConcurrencyException) { return Fail(409, "Ca vừa được cập nhật bởi yêu cầu khác. Hãy tải lại dữ liệu."); }
@@ -156,7 +174,7 @@ public sealed class ParkingShiftService(OperationsDbContext db, ICoreStaffAccess
             return Fail(403, "Bạn không được phân công quản lý bãi này.");
         if (shift.Status != ParkingShiftStatuses.Planned)
             return Fail(409, "Chỉ ca đang được lên lịch mới có thể bắt đầu.");
-        if (shift.Assignments.Count == 0)
+        if (shift.Assignments.All(x => x.Status == ShiftAssignmentStatuses.Removed))
             return Fail(409, "Hãy phân công ít nhất một nhân viên trước khi bắt đầu ca.");
         var now = NowUtc;
         if (now >= shift.EndsAtUtc)
