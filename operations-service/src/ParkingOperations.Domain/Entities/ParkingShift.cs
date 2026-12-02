@@ -28,6 +28,15 @@ public static class ParkingShiftDuties
     public static bool IsValid(string? value) => value is Gate or SlotVerifier or Both;
 }
 
+public static class ShiftAssignmentStatuses
+{
+    public const string Assigned = "ASSIGNED";
+    public const string ClockedIn = "CLOCKED_IN";
+    // Staff đã Clock-out, chờ Manager đối soát.
+    public const string PendingReconciliation = "PENDING_RECONCILIATION";
+    public const string Verified = "VERIFIED";
+}
+
 public sealed class ParkingShift
 {
     public Guid Id { get; set; }
@@ -54,4 +63,15 @@ public sealed class ShiftAssignment
     public string DutyCode { get; set; } = ParkingShiftDuties.Gate;
     public long AssignedByManagerId { get; set; }
     public DateTime AssignedAtUtc { get; set; }
+    public string Status { get; set; } = ShiftAssignmentStatuses.Assigned;
+    public DateTime? ClockInAtUtc { get; set; }
+    public DateTime? ClockOutAtUtc { get; set; }
+    // Tiền hệ thống tính cho ca (giai đoạn đối soát điền sau) và tiền Staff bàn giao lúc Clock-out.
+    public decimal? SystemCashAmount { get; set; }
+    public decimal? HandoverCashAmount { get; set; }
+    public decimal? AdjustmentAmount { get; set; }
+    public string? AdjustmentNote { get; set; }
+    public long? VerifiedBy { get; set; }
+    public DateTime? VerifiedAt { get; set; }
+    public int Version { get; set; } = 1;
 }

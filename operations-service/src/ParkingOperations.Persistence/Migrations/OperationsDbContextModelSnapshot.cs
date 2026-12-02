@@ -215,11 +215,65 @@ namespace ParkingOperations.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("shift_id");
 
+                    b.Property<decimal?>("AdjustmentAmount")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("adjustment_amount");
+
+                    b.Property<string>("AdjustmentNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("adjustment_note");
+
+                    b.Property<DateTime?>("ClockInAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("clock_in_at_utc");
+
+                    b.Property<DateTime?>("ClockOutAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("clock_out_at_utc");
+
+                    b.Property<decimal?>("HandoverCashAmount")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("handover_cash_amount");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasDefaultValue("ASSIGNED")
+                        .HasColumnName("status");
+
+                    b.Property<decimal?>("SystemCashAmount")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("system_cash_amount");
+
+                    b.Property<DateTime?>("VerifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("verified_at");
+
+                    b.Property<long?>("VerifiedBy")
+                        .HasColumnType("bigint")
+                        .HasColumnName("verified_by");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("version");
+
                     b.Property<long>("StaffId")
                         .HasColumnType("bigint")
                         .HasColumnName("staff_id");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("StaffId")
+                        .HasDatabaseName("ix_shift_assignments_staff");
 
                     b.HasIndex("ShiftId", "StaffId")
                         .IsUnique()
