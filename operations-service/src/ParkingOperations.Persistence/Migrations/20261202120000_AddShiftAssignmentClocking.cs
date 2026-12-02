@@ -6,40 +6,36 @@ using ParkingOperations.Persistence.Data;
 
 namespace ParkingOperations.Persistence.Migrations;
 
+// Idempotent on purpose: the shared Neon database may already have some of these columns from a manually applied script.
 [DbContext(typeof(OperationsDbContext))]
 [Migration("20261202120000_AddShiftAssignmentClocking")]
 public sealed class AddShiftAssignmentClocking : Migration
 {
+    private static readonly (string Name, string Definition)[] Columns =
+    [
+        ("status", "character varying(32) NOT NULL DEFAULT 'ASSIGNED'"),
+        ("clock_in_at_utc", "timestamp with time zone NULL"),
+        ("clock_out_at_utc", "timestamp with time zone NULL"),
+        ("system_cash_amount", "numeric(14,2) NULL"),
+        ("handover_cash_amount", "numeric(14,2) NULL"),
+        ("adjustment_amount", "numeric(14,2) NULL"),
+        ("adjustment_note", "character varying(500) NULL"),
+        ("verified_by", "bigint NULL"),
+        ("verified_at", "timestamp with time zone NULL"),
+        ("version", "integer NOT NULL DEFAULT 1"),
+    ];
+
     protected override void Up(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.AddColumn<string>(name: "status", schema: "operations", table: "shift_assignments",
-            type: "character varying(32)", maxLength: 32, nullable: false, defaultValue: "ASSIGNED");
-        migrationBuilder.AddColumn<DateTime>(name: "clock_in_at_utc", schema: "operations", table: "shift_assignments",
-            type: "timestamp with time zone", nullable: true);
-        migrationBuilder.AddColumn<DateTime>(name: "clock_out_at_utc", schema: "operations", table: "shift_assignments",
-            type: "timestamp with time zone", nullable: true);
-        migrationBuilder.AddColumn<decimal>(name: "system_cash_amount", schema: "operations", table: "shift_assignments",
-            type: "numeric(14,2)", precision: 14, scale: 2, nullable: true);
-        migrationBuilder.AddColumn<decimal>(name: "handover_cash_amount", schema: "operations", table: "shift_assignments",
-            type: "numeric(14,2)", precision: 14, scale: 2, nullable: true);
-        migrationBuilder.AddColumn<decimal>(name: "adjustment_amount", schema: "operations", table: "shift_assignments",
-            type: "numeric(14,2)", precision: 14, scale: 2, nullable: true);
-        migrationBuilder.AddColumn<string>(name: "adjustment_note", schema: "operations", table: "shift_assignments",
-            type: "character varying(500)", maxLength: 500, nullable: true);
-        migrationBuilder.AddColumn<long>(name: "verified_by", schema: "operations", table: "shift_assignments",
-            type: "bigint", nullable: true);
-        migrationBuilder.AddColumn<DateTime>(name: "verified_at", schema: "operations", table: "shift_assignments",
-            type: "timestamp with time zone", nullable: true);
-        migrationBuilder.AddColumn<int>(name: "version", schema: "operations", table: "shift_assignments",
-            type: "integer", nullable: false, defaultValue: 1);
-        migrationBuilder.CreateIndex(name: "ix_shift_assignments_staff", schema: "operations", table: "shift_assignments", column: "staff_id");
+        foreach (var (name, definition) in Columns)
+            migrationBuilder.Sql($"ALTER TABLE operations.shift_assignments ADD COLUMN IF NOT EXISTS {name} {definition};");
+        migrationBuilder.Sql("CREATE INDEX IF NOT EXISTS ix_shift_assignments_staff ON operations.shift_assignments (staff_id);");
     }
 
     protected override void Down(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.DropIndex(name: "ix_shift_assignments_staff", schema: "operations", table: "shift_assignments");
-        foreach (var column in new[] { "status", "clock_in_at_utc", "clock_out_at_utc", "system_cash_amount", "handover_cash_amount",
-                     "adjustment_amount", "adjustment_note", "verified_by", "verified_at", "version" })
-            migrationBuilder.DropColumn(name: column, schema: "operations", table: "shift_assignments");
+        migrationBuilder.Sql("DROP INDEX IF EXISTS operations.ix_shift_assignments_staff;");
+        foreach (var (name, _) in Columns)
+            migrationBuilder.Sql($"ALTER TABLE operations.shift_assignments DROP COLUMN IF EXISTS {name};");
     }
 }
