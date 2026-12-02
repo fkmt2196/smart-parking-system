@@ -18,6 +18,7 @@ public interface IParkingSessionService
     Task<ParkingSessionDto?> GetActiveSessionByPlateAsync(string plateNumber, long? currentUserId, string currentUserRole, CancellationToken ct = default);
     Task<IReadOnlyList<UnmatchedSessionDto>> GetUnmatchedSessionsAsync(int lotId, long? actorId, string actorRole, CancellationToken ct = default);
     Task<IReadOnlyList<UnmatchedSlotDto>> GetUnmatchedOccupiedSlotsAsync(int lotId, long? actorId, string actorRole, CancellationToken ct = default);
+    Task<(bool Success, string Message, ParkingSessionDto? Data)> ConfirmSensorOccupiedSlotAsync(long slotId, string plateNumber, long? actorId, string actorRole, string? ipAddress, CancellationToken ct = default);
     Task<(bool Success, string Message, ParkingSessionDto? Data)> VerifySessionSlotAsync(long sessionId, VerifySessionSlotRequestDto request, long? actorId, string actorRole, string? ipAddress, CancellationToken ct = default);
     Task<(bool Success, string Message, ParkingSessionDto? Data)> ReportSessionWrongSlotAsync(long sessionId, ReportWrongSlotSessionRequestDto request, long? actorId, string actorRole, string? ipAddress, CancellationToken ct = default);
     Task<MonthlyTrafficStatsDto> GetMonthlyTrafficStatsAsync(int year, int month, int? lotId, IReadOnlyList<int>? allowedLotIds = null, CancellationToken ct = default);
