@@ -4,7 +4,7 @@ Subscription purchases use monthly manual payment links. A user pays each billin
 
 ## Client API
 
-`POST /api/payments/payos/subscriptions` is routed by YARP to the Payment Service. It requires a `USER` access token and an `Idempotency-Key` header (1–100 characters).
+`POST /api/payments/payos/subscriptions` is exposed by Core as a pass-through to the Payment Service, which owns the payment use case. Core forwards the original path, query, request body, Bearer token, and `Idempotency-Key` header. It requires a `USER` access token and an `Idempotency-Key` header (1–100 characters).
 
 ```json
 {
@@ -16,6 +16,8 @@ Subscription purchases use monthly manual payment links. A user pays each billin
 The authenticated user, plan price, currency, term, vehicle ownership, lot scope, and billing period are obtained or validated server-side. The response contains `orderCode`, `checkoutUrl`, `amount`, `currency`, billing period, and payment status. Do not accept a user ID, amount, or entitlement dates from the client.
 
 `GET /api/payments/payos/subscriptions/{orderCode}` returns the caller's attempt status. Attempts belonging to another user return 404.
+
+Configure Core's `PAYMENT_SERVICE_URL` environment variable as the Payment Service origin (without `/api`), for example `https://payment-service-production-a78a767c.up.railway.app`. The Core endpoint returns `503 PAYMENT_SERVICE_NOT_CONFIGURED` if the value is missing and `502 PAYMENT_SERVICE_UNAVAILABLE` if the upstream cannot be reached. The Payment Service validates the forwarded JWT; Core does not replace its authorization decision.
 
 PayOS sends webhooks to `POST /api/payments/payos/webhook`. This endpoint is public and verifies the raw body with the official PayOS SDK. Repeated successful webhooks are idempotent. A verified payment that cannot reach Core remains `PAID_PENDING_CORE_CONFIRMATION`; a background worker retries Core confirmation. Core separately checks pass `ends_at_utc` each minute and marks passes whose period has ended as `EXPIRED`.
 
