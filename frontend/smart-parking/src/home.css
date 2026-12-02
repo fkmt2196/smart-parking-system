@@ -1317,3 +1317,64 @@ body.app-frame--landing .footer-resources__content { width: 100%; margin-inline:
 @media (max-width: 900px) {
   body.app-frame--landing .footer-resources__content { width: 100%; }
 }
+
+/* Route transitions, section anchors and constrained public grids. */
+body.app-frame--landing section[id] {
+  scroll-margin-top: calc(var(--site-header-height, 72px) + 16px);
+}
+body.app-frame--landing .home.hero > .wrap {
+  align-items: center;
+}
+body.app-frame--landing .home.hero {
+  padding-top: calc(var(--site-header-height, 72px) + 32px);
+}
+body.app-frame--landing .footer-resources,
+body.app-frame--landing .footer-resources__content,
+body.app-frame--landing .footer-resources__grid,
+body.app-frame--landing .footer-transparency,
+body.app-frame--landing .footer-resource-links,
+body.app-frame--landing .footer-resource-links a,
+body.app-frame--landing .footer-resource-links a > span:first-child {
+  min-width: 0;
+  max-width: 100%;
+}
+body.app-frame--landing .footer-resources__grid {
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.65fr);
+}
+body.app-frame--landing .footer-transparency :is(h2, p, a),
+body.app-frame--landing .footer-resource-links :is(strong, small) {
+  overflow-wrap: anywhere;
+}
+:root[data-theme="dark"] body.app-frame--landing #cach-hoat-dong .home-app-frame__nav > span,
+:root[data-theme="dark"] body.app-frame--landing #cach-hoat-dong .home-app-frame__brand,
+:root[data-theme="dark"] body.app-frame--landing #cach-hoat-dong .home-app-frame__nav > small {
+  color: #dce5f1;
+}
+/* Keep all public-page secondary copy readable on the dark canvas. */
+:root[data-theme="dark"] body.app-frame--landing .home :is(.home-app-frame__nav > a, .home-app-frame__nav > span, .home-app-frame__nav > small, .home-app-frame__brand, .home-app-frame__service, .home-app-frame__state, .home-app-frame__topline, .home-app-frame__status p, .footer-resource-links small, .footer-transparency p, .footer-eyebrow, .footer-bottom) {
+  color: #b8c5d7;
+}
+:root[data-theme="dark"] body.app-frame--landing .home .home-app-frame__nav > a:hover,
+:root[data-theme="dark"] body.app-frame--landing .home .home-app-frame__nav > a:focus-visible {
+  color: #f3f6fb;
+}
+:root[data-theme="dark"] body.app-frame--landing .footer-transparency > a,
+:root[data-theme="dark"] body.app-frame--landing .footer-resource-links a {
+  color: #dce5f1;
+}
+/* Reveal content in place; scroll-linked opacity made section titles appear clipped. */
+body.app-frame--landing .home [data-scroll-reveal],
+body.app-frame--landing .home [data-reveal="pending"],
+body.app-frame--landing .home [data-reveal="visible"] {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+@media (min-width: 901px) {
+  body.app-frame--landing .home.hero > .wrap { align-items: center; }
+  body.app-frame--landing .home.hero .hero__text { align-items: center; }
+}
+@media (max-width: 900px) {
+  body.app-frame--landing .home.hero { padding-top: calc(var(--site-header-height, 72px) + 28px); }
+  body.app-frame--landing .footer-resources__grid { grid-template-columns: minmax(0, 1fr); }
+}

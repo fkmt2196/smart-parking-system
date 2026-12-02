@@ -84,7 +84,7 @@ export default function GoogleLoginButton({ onCredential, disabled }) {
   return (
     <div className="auth-google">
       <div className="auth-google__divider"><span>hoặc</span></div>
-      <div className="auth-google__button" ref={target} inert={disabled ? "" : undefined} />
+      <div className={`auth-google__button${state === "ready" ? " is-ready" : ""}`} ref={target} inert={disabled ? "" : undefined} />
       {state !== "ready" && (
         <button type="button" className="auth-google__placeholder" disabled={state !== "unavailable" || disabled}
           onClick={() => retry(value => value + 1)}>
