@@ -38,7 +38,7 @@ function statusText(shift) {
 }
 
 // Ca của chính Staff dạng thời khóa biểu theo tuần: Clock-in khi ca đã bắt đầu, Clock-out kèm tiền bàn giao.
-export default function StaffMyShifts({ onBusyChange }) {
+export default function StaffMyShifts({ onBusyChange, lots = [] }) {
   const [monday, setMonday] = useState(() => mondayOf(new Date()));
   const query = weekQuery(monday);
   const load = useCallback(
@@ -60,7 +60,17 @@ export default function StaffMyShifts({ onBusyChange }) {
   const items = useMemo(() => shifts.data ?? [], [shifts.data]);
   const days = useMemo(() => Array.from({ length: 7 }, (_, index) => addDays(monday, index)), [monday]);
   const todayKey = dateKey(now);
-  const byCell = useMemo(() => new Map(items.map((item) => [`${item.businessDate}|${item.shiftCode}`, item])), [items]);
+  const lotName = (lotId) => lots.find((lot) => String(lot.lotId) === String(lotId))?.lotName || `Bãi #${lotId}`;
+  // Một Staff có thể có nhiều ca cùng khung giờ (dữ liệu xếp ở nhiều bãi): giữ hết, ca đang chạy lên trước.
+  const byCell = useMemo(() => {
+    const rank = (item) => (item.status === "CLOCKED_IN" ? 0 : item.shiftStatus === "IN_PROGRESS" ? 1 : 2);
+    const map = new Map();
+    for (const item of items) {
+      const key = `${item.businessDate}|${item.shiftCode}`;
+      map.set(key, [...(map.get(key) ?? []), item].sort((a, b) => rank(a) - rank(b)));
+    }
+    return map;
+  }, [items]);
 
   // Mở sẵn ca cần thao tác nhất: đang làm > chờ Clock-in > ca đầu tiên của tuần.
   const selected = useMemo(() => {
@@ -139,20 +149,26 @@ export default function StaffMyShifts({ onBusyChange }) {
                   </th>
                   {days.map((day) => {
                     const key = dateKey(day);
-                    const shift = byCell.get(`${key}|${code}`);
+                    const cellShifts = byCell.get(`${key}|${code}`) ?? [];
                     return (
                       <td key={key} className={key === todayKey ? "is-today" : ""}>
-                        {shift ? (
-                          <button
-                            type="button"
-                            className={`my-timetable__cell my-timetable__cell--${cellTone(shift)}${shift.assignmentId === selected?.assignmentId ? " is-selected" : ""}`}
-                            aria-label={`${SHIFT_LABELS[code]} ${shortDate(day)}: ${DUTY_LABELS[shift.dutyCode] || shift.dutyCode}, ${statusText(shift)}`}
-                            aria-pressed={shift.assignmentId === selected?.assignmentId}
-                            onClick={() => setSelectedId(shift.assignmentId)}
-                          >
-                            <strong>{DUTY_SHORT[shift.dutyCode] || shift.dutyCode}</strong>
-                            <span>{statusText(shift)}</span>
-                          </button>
+                        {cellShifts.length ? (
+                          <div className="my-timetable__stack">
+                            {cellShifts.map((shift) => (
+                              <button
+                                key={shift.assignmentId}
+                                type="button"
+                                className={`my-timetable__cell my-timetable__cell--${cellTone(shift)}${shift.assignmentId === selected?.assignmentId ? " is-selected" : ""}`}
+                                aria-label={`${SHIFT_LABELS[code]} ${shortDate(day)}${cellShifts.length > 1 ? ` ${lotName(shift.lotId)}` : ""}: ${DUTY_LABELS[shift.dutyCode] || shift.dutyCode}, ${statusText(shift)}`}
+                                aria-pressed={shift.assignmentId === selected?.assignmentId}
+                                onClick={() => setSelectedId(shift.assignmentId)}
+                              >
+                                <strong>{DUTY_SHORT[shift.dutyCode] || shift.dutyCode}</strong>
+                                {cellShifts.length > 1 && <em>{lotName(shift.lotId)}</em>}
+                                <span>{statusText(shift)}</span>
+                              </button>
+                            ))}
+                          </div>
                         ) : (
                           <span className="my-timetable__off" aria-hidden="true">—</span>
                         )}
@@ -184,6 +200,7 @@ export default function StaffMyShifts({ onBusyChange }) {
           </header>
           <dl>
             <div><dt>Giờ ca</dt><dd>{selectedWindow ? `${time(selectedWindow.startsAt)} – ${time(selectedWindow.endsAt)}` : "—"}</dd></div>
+            <div><dt>Bãi</dt><dd>{lotName(selected.lotId)}</dd></div>
             <div><dt>Nhiệm vụ</dt><dd>{DUTY_LABELS[selected.dutyCode] || selected.dutyCode}</dd></div>
             <div><dt>Vào ca</dt><dd>{time(selected.clockInAtUtc)}</dd></div>
             <div><dt>Ra ca</dt><dd>{time(selected.clockOutAtUtc)}</dd></div>

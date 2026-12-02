@@ -1382,3 +1382,5 @@
 .my-timetable__detail dd { margin: 2px 0 0; font-weight: 700; }
 .my-timetable__chip { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1px solid transparent; }
 .my-timetable__hint { margin: 0; color: #55677a; font-size: 13px; }
+.my-timetable__stack { display: grid; gap: 4px; }
+.my-timetable__cell em { font-style: normal; font-size: 11px; opacity: 0.85; }

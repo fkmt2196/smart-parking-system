@@ -220,7 +220,7 @@ function StaffContent() {
                 onOpen={open}
               />
             )}
-            {view.id === "shifts" && <StaffMyShifts onBusyChange={setBusy} />}
+            {view.id === "shifts" && <StaffMyShifts onBusyChange={setBusy} lots={lots.data ?? []} />}
             {view.id === "verify" && (
               <TicketVerification
                 {...props}
