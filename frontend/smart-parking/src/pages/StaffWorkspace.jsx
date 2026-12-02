@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import RequireRole from "../components/RequireRole.jsx";
 import StaffBookings from "../components/staff/StaffBookings.jsx";
 import GateOperations from "../components/staff/GateOperations.jsx";
+import StaffMyShifts from "../components/staff/StaffMyShifts.jsx";
 import { TicketVerification } from "../components/staff/TicketOperations.jsx";
 import "../operations.css";
 import {
@@ -12,6 +13,8 @@ import {
   useStaffQuery,
 } from "../components/staff/StaffUI.jsx";
 import { staffApi } from "../services/staffApi.js";
+import { operationsRequest } from "../services/operationsApi.js";
+import { DUTY_LABELS, activeShiftDuty } from "../services/shiftSchedule.js";
 import "../staff.css";
 
 const views = [
@@ -22,6 +25,7 @@ const views = [
     name: "Xác nhận chỗ đậu",
     description: "Kiểm tra ô cảm biến báo có xe, đối chiếu biển số và xác nhận vào hệ thống",
   },
+  { id: "shifts", name: "Ca của tôi", description: "Xem ca được phân công, Clock-in và Clock-out" },
 ];
 
 function StaffContent() {
@@ -48,12 +52,15 @@ function StaffContent() {
   const lotId = lot?.lotId;
   // Tài khoản Staff luôn thấy đầy đủ workspace. Backend sẽ chặn thao tác nếu
   // chưa được Manager đưa vào một ca đang chạy với nhiệm vụ phù hợp.
+  const loadMyShifts = useCallback((signal) => operationsRequest("/staff/my-shifts", { signal }).then((r) => r.data ?? []), []);
+  const myShifts = useStaffQuery(loadMyShifts);
+  const activeDuty = activeShiftDuty(myShifts.data, lotId) ?? lot?.duty;
   const visibleViews = views;
-  const defaultView = lot?.duty === "SLOT_VERIFIER"
+  const defaultView = activeDuty === "SLOT_VERIFIER"
     ? views.find((item) => item.id === "verify")
     : views.find((item) => item.id === "entry");
   // "Xe đặt qua web" mở từ sidebar/thông báo, không có tab riêng trong dãy tab.
-  const view = lot?.duty === "SLOT_VERIFIER" && selectedView === "entry"
+  const view = activeDuty === "SLOT_VERIFIER" && selectedView === "entry"
     ? defaultView
     : visibleViews.find((item) => item.id === selectedView) ||
       defaultView ||
@@ -132,7 +139,7 @@ function StaffContent() {
                   {lots.data.map((item) => (
                     <option key={item.lotId} value={item.lotId}>
                       {item.lotName}
-                      {item.duty ? ` (${item.duty === "GATE" || item.duty === "GATE_IN" || item.duty === "GATE_OUT" ? "Trực cổng" : item.duty === "SLOT_VERIFIER" ? "Trực khu vực" : "Toàn quyền"})` : ""}
+                      {activeShiftDuty(myShifts.data, item.lotId) ? ` (Ca đang trực: ${DUTY_LABELS[activeShiftDuty(myShifts.data, item.lotId)] ?? ""})` : ""}
                       {!item.isActive ? " · Đóng nhận xe" : ""}
                     </option>
                   ))}
@@ -213,6 +220,7 @@ function StaffContent() {
                 onOpen={open}
               />
             )}
+            {view.id === "shifts" && <StaffMyShifts onBusyChange={setBusy} lots={lots.data ?? []} />}
             {view.id === "verify" && (
               <TicketVerification
                 {...props}

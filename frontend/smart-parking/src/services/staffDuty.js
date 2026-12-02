@@ -40,6 +40,7 @@ export const dutyKinds = (duties) => {
 const staffNavItems = [
   ["entry", "/staff?view=entry", "Cổng: xe vào / xe ra"],
   ["verify", "/staff?view=verify", "Xác nhận chỗ đậu"],
+  ["shifts", "/staff?view=shifts", "Ca của tôi"],
 ];
 
 // Staff luôn thấy đầy đủ workspace để tài khoản mới có giao diện làm việc thống nhất.
