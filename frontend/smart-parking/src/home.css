@@ -1220,9 +1220,13 @@ body.app-frame--landing .hero-parking-metrics__api > strong > i.is-online { back
 body.app-frame--landing #he-thong.home-section { padding-block: 60px; background: #fff; }
 body.app-frame--landing #he-thong.home-section > .wrap { gap: 14px; }
 body.app-frame--landing #he-thong .grid-2 > .card.card--dark {
-  width: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none;
+  width: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: #16242b;
 }
-body.app-frame--landing #he-thong .grid-2 > .card.card--dark h3 { margin-top: 8px; }
+body.app-frame--landing #he-thong .grid-2 > .card.card--dark h3 { margin-top: 8px; color: #122026; }
+body.app-frame--landing #he-thong .grid-2 > .card.card--dark p { color: #475861; }
+body.app-frame--landing #he-thong .grid-2 > .card.card--dark .chip-box { background: #f3f7f8; border-color: #dbe4e8; }
+body.app-frame--landing #he-thong .grid-2 > .card.card--dark .chip-box small { color: #5b6d75; }
+body.app-frame--landing #he-thong .grid-2 > .card.card--dark .chip-box strong { color: #15262e; }
 body.app-frame--landing #he-thong .chips-row { width: 100%; margin-inline: 0; }
 body.app-frame--landing .home.home-section > .wrap { gap: 14px; }
 body.app-frame--landing #he-thong .recognition-flow {
@@ -1311,6 +1315,13 @@ body.app-frame--landing .footer-resources__content { width: 100%; margin-inline:
 :root[data-theme="dark"] body.app-frame--landing #he-thong .section-head .tag,
 :root[data-theme="dark"] body.app-frame--landing #he-thong .card--dark .chip-box small {
   color: #a4b0c1;
+}
+:root[data-theme="dark"] body.app-frame--landing #he-thong .grid-2 > .card.card--dark .chip-box {
+  background: #132029;
+  border-color: #253844;
+}
+:root[data-theme="dark"] body.app-frame--landing #he-thong .grid-2 > .card.card--dark .chip-box strong {
+  color: #dce5f1;
 }
 :root[data-theme="dark"] body.app-frame--landing .home :is(a, button):focus-visible,
 :root[data-theme="dark"] body.app-frame--landing .header--anonymous .header__nav a:focus-visible { outline-color: #9bbcff; }
