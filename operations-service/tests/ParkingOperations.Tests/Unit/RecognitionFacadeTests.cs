@@ -4,6 +4,7 @@ using ParkingOperations.Application.Common.Exceptions;
 using ParkingOperations.Application.Common.Interfaces;
 using ParkingOperations.Application.DTOs.Recognition;
 using ParkingOperations.Application.Services;
+using ParkingOperations.Domain.Enums;
 using Xunit;
 
 namespace ParkingOperations.Tests.Unit;
@@ -26,7 +27,7 @@ public class RecognitionFacadeTests
     {
         using var stream = new MemoryStream();
         await Assert.ThrowsAsync<ImageValidationException>(() =>
-            _facade.DetectAsync(stream, "image/jpeg", 100, staffUserId: 1, lotId: 0, purpose: "ENTRY", null, null, null, null, null));
+            _facade.DetectAsync(stream, "image/jpeg", 100, staffUserId: 1, lotId: 0, purpose: RecognitionPurpose.ENTRY, null, null, null, null, null));
     }
 
     [Fact]
@@ -34,7 +35,7 @@ public class RecognitionFacadeTests
     {
         using var stream = new MemoryStream();
         await Assert.ThrowsAsync<ImageValidationException>(() =>
-            _facade.DetectAsync(stream, "image/jpeg", 100, staffUserId: 1, lotId: 1, purpose: "UNKNOWN", null, null, null, null, null));
+            _facade.DetectAsync(stream, "image/jpeg", 100, staffUserId: 1, lotId: 1, purpose: (RecognitionPurpose)999, null, null, null, null, null));
     }
 
     [Fact]
@@ -46,7 +47,7 @@ public class RecognitionFacadeTests
             .Returns(new FileValidationResult(false, "Corrupt file."));
 
         await Assert.ThrowsAsync<ImageValidationException>(() =>
-            _facade.DetectAsync(stream, "image/jpeg", 100, staffUserId: 1, lotId: 1, purpose: "ENTRY", null, null, null, null, null));
+            _facade.DetectAsync(stream, "image/jpeg", 100, staffUserId: 1, lotId: 1, purpose: RecognitionPurpose.ENTRY, null, null, null, null, null));
     }
 
     [Fact]
