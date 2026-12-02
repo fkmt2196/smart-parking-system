@@ -89,3 +89,16 @@ export const activeShiftDuty = (myShifts, lotId) =>
   (myShifts || []).find(
     (s) => String(s.lotId) === String(lotId) && s.shiftStatus === "IN_PROGRESS" && s.status === "CLOCKED_IN",
   )?.dutyCode ?? null;
+
+// Thứ Hai (giờ máy) của tuần chứa ngày `date`.
+export function mondayOf(date) {
+  const result = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  result.setDate(result.getDate() - ((result.getDay() + 6) % 7));
+  return result;
+}
+
+export const addDays = (date, count) => {
+  const result = new Date(date);
+  result.setDate(result.getDate() + count);
+  return result;
+};

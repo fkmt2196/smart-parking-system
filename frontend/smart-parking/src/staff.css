@@ -1352,3 +1352,33 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Ca của tôi: thời khóa biểu theo tuần */
+.my-timetable__nav { display: flex; gap: 8px; }
+.my-timetable__scroll { overflow-x: auto; margin-top: 12px; }
+.my-timetable__grid { width: 100%; min-width: 640px; border-collapse: separate; border-spacing: 6px; table-layout: fixed; }
+.my-timetable__grid th { font-size: 12px; font-weight: 700; color: #3f566e; text-align: center; padding: 6px 4px; }
+.my-timetable__grid th small { display: block; font-weight: 500; color: #7a8ea3; margin-top: 2px; }
+.my-timetable__grid tbody th { text-align: left; width: 96px; }
+.my-timetable__grid .is-today { background: #eef6ff; border-radius: 10px; }
+.my-timetable__grid th.is-today { color: #14578f; }
+.my-timetable__grid td { height: 64px; vertical-align: middle; padding: 0; }
+.my-timetable__off { display: block; text-align: center; color: #c3ced9; }
+.my-timetable__cell { width: 100%; min-height: 56px; padding: 6px 8px; border-radius: 10px; border: 1.5px solid transparent; text-align: left; cursor: pointer; display: grid; gap: 2px; font: inherit; }
+.my-timetable__cell strong { font-size: 13px; }
+.my-timetable__cell span { font-size: 11px; }
+.my-timetable__cell.is-selected { box-shadow: 0 0 0 3px rgba(20, 87, 143, 0.25); }
+.my-timetable__cell--upcoming, .my-timetable__legend .upcoming, .my-timetable__chip--upcoming { background: #e6f0fb; color: #174e86; border-color: #b9d3ee; }
+.my-timetable__cell--working, .my-timetable__legend .working, .my-timetable__chip--working { background: #e0f4ea; color: #146142; border-color: #a8dcc2; }
+.my-timetable__cell--done, .my-timetable__legend .done, .my-timetable__chip--done { background: #eef1f4; color: #55677a; border-color: #d3dae1; }
+.my-timetable__cell--missed, .my-timetable__legend .missed, .my-timetable__chip--missed { background: #fdeaea; color: #9c2f2f; border-color: #f0bcbc; }
+.my-timetable__legend { display: flex; gap: 10px; flex-wrap: wrap; list-style: none; padding: 0; margin: 8px 0 0; font-size: 12px; }
+.my-timetable__legend li { padding: 2px 10px; border-radius: 999px; border: 1px solid transparent; }
+.my-timetable__detail { margin-top: 16px; padding: 16px; border: 1px solid #dfe6ee; border-radius: 12px; background: #fff; display: grid; gap: 12px; }
+.my-timetable__detail header { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.my-timetable__detail h3 { margin: 0; font-size: 16px; }
+.my-timetable__detail dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 0; }
+.my-timetable__detail dt { font-size: 11px; color: #7a8ea3; }
+.my-timetable__detail dd { margin: 2px 0 0; font-weight: 700; }
+.my-timetable__chip { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1px solid transparent; }
+.my-timetable__hint { margin: 0; color: #55677a; font-size: 13px; }

@@ -1,36 +1,79 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { operationsRequest } from "../../services/operationsApi.js";
 import {
   ASSIGNMENT_STATUS_LABELS,
   DUTY_LABELS,
   SHIFT_LABELS,
+  addDays,
   canClockIn,
   canClockOut,
+  dateKey,
+  mondayOf,
   parseCash,
   shiftWindow,
+  weekQuery,
 } from "../../services/shiftSchedule.js";
 import { Notice, StaffError, useStaffAction, useStaffQuery } from "./StaffUI.jsx";
 
 const time = (value) => (value ? new Date(value).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) : "—");
 const money = (value) => (value == null ? "—" : `${new Intl.NumberFormat("vi-VN").format(value)} đ`);
-const dayLabel = (dateStr) => {
-  const [year, month, day] = dateStr.split("-");
-  return `${day}/${month}/${year}`;
-};
+const shortDate = (date) => `${String(date.getDate()).padStart(2, "0")}/${String(date.getMonth() + 1).padStart(2, "0")}`;
+const DAY_NAMES = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật"];
+const ROWS = ["MORNING", "AFTERNOON", "NIGHT"];
+const DUTY_SHORT = { GATE: "Cổng", SLOT_VERIFIER: "Khu vực", BOTH: "Cổng & khu vực" };
 
-// Ca của chính Staff: xem lịch, Clock-in khi ca đã bắt đầu, Clock-out kèm tiền bàn giao.
+// Màu ô theo trạng thái để nhìn lướt là biết: xanh dương = sắp làm, xanh lá = đang làm,
+// xám = đã xong, đỏ = bỏ lỡ.
+function cellTone(shift) {
+  if (shift.status === "CLOCKED_IN") return "working";
+  if (shift.status === "PENDING_RECONCILIATION" || shift.status === "VERIFIED") return "done";
+  if (shift.shiftStatus === "COMPLETED") return "missed";
+  return "upcoming";
+}
+
+function statusText(shift) {
+  if (shift.status === "ASSIGNED" && shift.shiftStatus === "COMPLETED") return "Không Clock-in";
+  if (shift.status === "ASSIGNED" && shift.shiftStatus === "IN_PROGRESS") return "Chờ Clock-in";
+  return ASSIGNMENT_STATUS_LABELS[shift.status] || shift.status;
+}
+
+// Ca của chính Staff dạng thời khóa biểu theo tuần: Clock-in khi ca đã bắt đầu, Clock-out kèm tiền bàn giao.
 export default function StaffMyShifts({ onBusyChange }) {
-  const load = useCallback((signal) => operationsRequest("/staff/my-shifts", { signal }).then((r) => r.data ?? []), []);
+  const [monday, setMonday] = useState(() => mondayOf(new Date()));
+  const query = weekQuery(monday);
+  const load = useCallback(
+    (signal) => operationsRequest(`/staff/my-shifts?${query}`, { signal }).then((r) => r.data ?? []),
+    [query],
+  );
   const shifts = useStaffQuery(load);
   const action = useStaffAction(onBusyChange);
   const [notice, setNotice] = useState("");
   const [now, setNow] = useState(() => new Date());
   const [cash, setCash] = useState({});
+  const [selectedId, setSelectedId] = useState(null);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 60_000);
     return () => clearInterval(timer);
   }, []);
+
+  const items = useMemo(() => shifts.data ?? [], [shifts.data]);
+  const days = useMemo(() => Array.from({ length: 7 }, (_, index) => addDays(monday, index)), [monday]);
+  const todayKey = dateKey(now);
+  const byCell = useMemo(() => new Map(items.map((item) => [`${item.businessDate}|${item.shiftCode}`, item])), [items]);
+
+  // Mở sẵn ca cần thao tác nhất: đang làm > chờ Clock-in > ca đầu tiên của tuần.
+  const selected = useMemo(() => {
+    const picked = items.find((item) => item.assignmentId === selectedId);
+    if (picked) return picked;
+    return (
+      items.find((item) => item.status === "CLOCKED_IN") ||
+      items.find((item) => canClockIn(item, now)) ||
+      items.find((item) => item.businessDate === todayKey) ||
+      items[0] ||
+      null
+    );
+  }, [items, selectedId, now, todayKey]);
 
   const send = (shift, kind, body) =>
     action.run(async () => {
@@ -52,65 +95,123 @@ export default function StaffMyShifts({ onBusyChange }) {
     return send(shift, "clock-out", { handoverCashAmount: parsed.amount });
   };
 
-  const items = shifts.data ?? [];
+  const thisMonday = dateKey(mondayOf(now));
+  const selectedWindow = selected ? shiftWindow(selected.businessDate, selected.shiftCode) : null;
+
   return (
-    <section className="staff-panel" aria-label="Ca của tôi">
+    <section className="staff-panel my-timetable" aria-label="Ca của tôi">
       <div className="staff-panel-heading">
         <div>
           <h2>Ca của tôi</h2>
-          <p>Ca được Manager phân công từ 7 ngày trước đến 14 ngày tới. Clock-in khi ca đã bắt đầu, Clock-out khi kết thúc và ghi số tiền bàn giao.</p>
+          <p>Thời khóa biểu tuần {shortDate(days[0])} – {shortDate(days[6])}. Bấm vào một ca để xem chi tiết, Clock-in hoặc Clock-out.</p>
+        </div>
+        <div className="my-timetable__nav">
+          <button type="button" className="staff-button staff-button--secondary" aria-label="Tuần trước" onClick={() => setMonday(addDays(monday, -7))}>◀</button>
+          <button type="button" className="staff-button staff-button--secondary" disabled={dateKey(monday) === thisMonday} onClick={() => setMonday(mondayOf(new Date()))}>Tuần này</button>
+          <button type="button" className="staff-button staff-button--secondary" aria-label="Tuần sau" onClick={() => setMonday(addDays(monday, 7))}>▶</button>
         </div>
       </div>
       <StaffError error={shifts.error || action.error} />
       {notice && <Notice kind="success">{notice}</Notice>}
       {shifts.loading && <p>Đang tải ca của bạn…</p>}
-      {!shifts.loading && !shifts.error && items.length === 0 && (
-        <div className="staff-empty"><p>Bạn chưa được phân công ca nào trong khoảng này.</p></div>
-      )}
-      <div className="staff-list">
-        {items.map((shift) => {
-          const window = shiftWindow(shift.businessDate, shift.shiftCode);
-          // Ca đã chốt mà Staff chưa từng Clock-in.
-          const missedClockIn = shift.status === "ASSIGNED" && shift.shiftStatus === "COMPLETED";
-          const waitingManager = shift.status === "ASSIGNED" && shift.shiftStatus === "PLANNED";
-          return (
-            <article key={shift.assignmentId} className="staff-list-item" aria-label={`${SHIFT_LABELS[shift.shiftCode] || shift.shiftCode} ${dayLabel(shift.businessDate)}`}>
-              <div>
-                <strong>{SHIFT_LABELS[shift.shiftCode] || shift.shiftCode} · {dayLabel(shift.businessDate)}</strong>
-                <span> {window ? `${time(window.startsAt)} – ${time(window.endsAt)}` : ""} · {DUTY_LABELS[shift.dutyCode] || shift.dutyCode}</span>
-              </div>
-              <div>
-                <span className="staff-badge">{missedClockIn ? "Không Clock-in" : ASSIGNMENT_STATUS_LABELS[shift.status] || shift.status}</span>
-                {waitingManager && <small> Chờ quản lý bắt đầu ca.</small>}
-              </div>
-              <div>
-                Vào ca: {time(shift.clockInAtUtc)} · Ra ca: {time(shift.clockOutAtUtc)}
-                {shift.handoverCashAmount != null && <> · Bàn giao: {money(shift.handoverCashAmount)}</>}
-              </div>
-              {canClockIn(shift, now) && (
-                <button type="button" className="staff-button staff-button--primary" disabled={action.busy} onClick={() => send(shift, "clock-in")}>
-                  Clock-in
-                </button>
-              )}
-              {canClockOut(shift) && (
-                <form onSubmit={(event) => { event.preventDefault(); clockOut(shift); }}>
-                  <label className="staff-field">
-                    Tiền bàn giao (VNĐ, không bắt buộc)
-                    <input
-                      inputMode="numeric"
-                      autoComplete="off"
-                      value={cash[shift.shiftId] ?? ""}
-                      disabled={action.busy}
-                      onChange={(event) => setCash((current) => ({ ...current, [shift.shiftId]: event.target.value }))}
-                    />
-                  </label>
-                  <button type="submit" className="staff-button staff-button--primary" disabled={action.busy}>Clock-out</button>
-                </form>
-              )}
-            </article>
-          );
-        })}
+
+      <div className="my-timetable__scroll">
+        <table className="my-timetable__grid">
+          <thead>
+            <tr>
+              <th scope="col">Ca</th>
+              {days.map((day, index) => (
+                <th key={dateKey(day)} scope="col" className={dateKey(day) === todayKey ? "is-today" : ""}>
+                  <span>{DAY_NAMES[index]}</span>
+                  <small>{shortDate(day)}</small>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {ROWS.map((code) => {
+              const sample = shiftWindow(dateKey(monday), code);
+              return (
+                <tr key={code}>
+                  <th scope="row">
+                    <span>{SHIFT_LABELS[code]}</span>
+                    <small>{time(sample?.startsAt)} – {time(sample?.endsAt)}</small>
+                  </th>
+                  {days.map((day) => {
+                    const key = dateKey(day);
+                    const shift = byCell.get(`${key}|${code}`);
+                    return (
+                      <td key={key} className={key === todayKey ? "is-today" : ""}>
+                        {shift ? (
+                          <button
+                            type="button"
+                            className={`my-timetable__cell my-timetable__cell--${cellTone(shift)}${shift.assignmentId === selected?.assignmentId ? " is-selected" : ""}`}
+                            aria-label={`${SHIFT_LABELS[code]} ${shortDate(day)}: ${DUTY_LABELS[shift.dutyCode] || shift.dutyCode}, ${statusText(shift)}`}
+                            aria-pressed={shift.assignmentId === selected?.assignmentId}
+                            onClick={() => setSelectedId(shift.assignmentId)}
+                          >
+                            <strong>{DUTY_SHORT[shift.dutyCode] || shift.dutyCode}</strong>
+                            <span>{statusText(shift)}</span>
+                          </button>
+                        ) : (
+                          <span className="my-timetable__off" aria-hidden="true">—</span>
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
+      <ul className="my-timetable__legend" aria-hidden="true">
+        <li className="upcoming">Sắp làm</li>
+        <li className="working">Đang làm</li>
+        <li className="done">Đã xong</li>
+        <li className="missed">Bỏ lỡ</li>
+      </ul>
+
+      {!shifts.loading && !shifts.error && items.length === 0 && (
+        <div className="staff-empty"><p>Tuần này bạn chưa được phân công ca nào.</p></div>
+      )}
+
+      {selected && (
+        <article className="my-timetable__detail" aria-label={`Chi tiết ${SHIFT_LABELS[selected.shiftCode] || selected.shiftCode}`}>
+          <header>
+            <h3>{SHIFT_LABELS[selected.shiftCode] || selected.shiftCode} · {selected.businessDate.split("-").reverse().join("/")}</h3>
+            <span className={`my-timetable__chip my-timetable__chip--${cellTone(selected)}`}>{statusText(selected)}</span>
+          </header>
+          <dl>
+            <div><dt>Giờ ca</dt><dd>{selectedWindow ? `${time(selectedWindow.startsAt)} – ${time(selectedWindow.endsAt)}` : "—"}</dd></div>
+            <div><dt>Nhiệm vụ</dt><dd>{DUTY_LABELS[selected.dutyCode] || selected.dutyCode}</dd></div>
+            <div><dt>Vào ca</dt><dd>{time(selected.clockInAtUtc)}</dd></div>
+            <div><dt>Ra ca</dt><dd>{time(selected.clockOutAtUtc)}</dd></div>
+            {selected.handoverCashAmount != null && <div><dt>Bàn giao</dt><dd>{money(selected.handoverCashAmount)}</dd></div>}
+          </dl>
+          {selected.status === "ASSIGNED" && selected.shiftStatus === "PLANNED" && <p className="my-timetable__hint">Chờ quản lý bắt đầu ca.</p>}
+          {canClockIn(selected, now) && (
+            <button type="button" className="staff-button staff-button--primary" disabled={action.busy} onClick={() => send(selected, "clock-in")}>
+              Clock-in
+            </button>
+          )}
+          {canClockOut(selected) && (
+            <form onSubmit={(event) => { event.preventDefault(); clockOut(selected); }}>
+              <label className="staff-field">
+                Tiền bàn giao (VNĐ, không bắt buộc)
+                <input
+                  inputMode="numeric"
+                  autoComplete="off"
+                  value={cash[selected.shiftId] ?? ""}
+                  disabled={action.busy}
+                  onChange={(event) => setCash((current) => ({ ...current, [selected.shiftId]: event.target.value }))}
+                />
+              </label>
+              <button type="submit" className="staff-button staff-button--primary" disabled={action.busy}>Clock-out</button>
+            </form>
+          )}
+        </article>
+      )}
     </section>
   );
 }
