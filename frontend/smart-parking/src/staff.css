@@ -1386,3 +1386,4 @@
 .my-timetable__cell em { font-style: normal; font-size: 11px; opacity: 0.85; }
 .my-timetable__overlap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; }
 .my-timetable__overlap .is-active { border-color: #14578f; background: #e6f0fb; }
+.my-timetable .shift-slot.is-selected { box-shadow: 0 0 0 3px rgba(20, 87, 143, 0.3); }

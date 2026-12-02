@@ -20,6 +20,9 @@ const money = (value) => (value == null ? "—" : `${new Intl.NumberFormat("vi-V
 const shortDate = (date) => `${String(date.getDate()).padStart(2, "0")}/${String(date.getMonth() + 1).padStart(2, "0")}`;
 const DAY_NAMES = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật"];
 const ROWS = ["MORNING", "AFTERNOON", "NIGHT"];
+const ICONS = { MORNING: "S", AFTERNOON: "C", NIGHT: "Đ" };
+// Dùng lại màu ô của màn Quản lý ca: vàng = sắp làm, xanh = đang làm, hồng = đã qua.
+const SLOT_CLASS = { upcoming: "shift-slot--upcoming", working: "shift-slot--empty", done: "shift-slot--ended", missed: "shift-slot--ended" };
 const DUTY_SHORT = { GATE: "Cổng", SLOT_VERIFIER: "Khu vực", BOTH: "Cổng & khu vực" };
 
 // Màu ô theo trạng thái để nhìn lướt là biết: xanh dương = sắp làm, xanh lá = đang làm,
@@ -126,15 +129,16 @@ export default function StaffMyShifts({ onBusyChange, lots = [] }) {
       {notice && <Notice kind="success">{notice}</Notice>}
       {shifts.loading && <p>Đang tải ca của bạn…</p>}
 
-      <div className="my-timetable__scroll">
-        <table className="my-timetable__grid">
+      {/* Cùng kiểu bảng với màn Quản lý ca của Manager. */}
+      <div className="timetable-wrapper">
+        <table className="timetable-grid">
           <thead>
             <tr>
-              <th scope="col">Ca</th>
+              <th className="shift-header-col">Khung ca</th>
               {days.map((day, index) => (
-                <th key={dateKey(day)} scope="col" className={dateKey(day) === todayKey ? "is-today" : ""}>
-                  <span>{DAY_NAMES[index]}</span>
-                  <small>{shortDate(day)}</small>
+                <th key={dateKey(day)} className={dateKey(day) === todayKey ? "is-today" : ""}>
+                  <div>{DAY_NAMES[index]}</div>
+                  <small style={{ fontWeight: "normal", color: "#64748b" }}>{day.getDate()}/{day.getMonth() + 1}</small>
                 </th>
               ))}
             </tr>
@@ -144,35 +148,40 @@ export default function StaffMyShifts({ onBusyChange, lots = [] }) {
               const sample = shiftWindow(dateKey(monday), code);
               return (
                 <tr key={code}>
-                  <th scope="row">
-                    <span>{SHIFT_LABELS[code]}</span>
-                    <small>{time(sample?.startsAt)} – {time(sample?.endsAt)}</small>
-                  </th>
+                  <td className="shift-header-col">
+                    <div style={{ fontSize: "14px" }}>{ICONS[code]}</div>
+                    <strong>{SHIFT_LABELS[code]}</strong>
+                    <div style={{ fontSize: "11px", color: "#64748b" }}>{time(sample?.startsAt)} – {time(sample?.endsAt)}</div>
+                  </td>
                   {days.map((day) => {
                     const key = dateKey(day);
                     const cellShifts = byCell.get(`${key}|${code}`) ?? [];
+                    const shift = cellShifts[0];
+                    if (!shift) return <td key={key} />;
+                    const tone = cellTone(shift);
                     return (
-                      <td key={key} className={key === todayKey ? "is-today" : ""}>
-                        {cellShifts.length ? (
-                          <div className="my-timetable__stack">
-                            {cellShifts.slice(0, 1).map((shift) => (
-                              <button
-                                key={shift.assignmentId}
-                                type="button"
-                                className={`my-timetable__cell my-timetable__cell--${cellTone(shift)}${shift.assignmentId === selected?.assignmentId ? " is-selected" : ""}`}
-                                aria-label={`${SHIFT_LABELS[code]} ${shortDate(day)}${cellShifts.length > 1 ? `, còn ${cellShifts.length - 1} ca trùng giờ` : ""}: ${DUTY_LABELS[shift.dutyCode] || shift.dutyCode}, ${statusText(shift)}`}
-                                aria-pressed={shift.assignmentId === selected?.assignmentId}
-                                onClick={() => setSelectedId(shift.assignmentId)}
-                              >
-                                <strong>{DUTY_SHORT[shift.dutyCode] || shift.dutyCode}</strong>
-                                {cellShifts.length > 1 && <em>+{cellShifts.length - 1} ca trùng giờ</em>}
-                                <span>{statusText(shift)}</span>
-                              </button>
-                            ))}
+                      <td key={key}>
+                        <button
+                          type="button"
+                          className={`shift-slot ${SLOT_CLASS[tone]}${shift.assignmentId === selected?.assignmentId ? " is-selected" : ""}`}
+                          style={{ width: "100%", textAlign: "left", font: "inherit" }}
+                          aria-label={`${SHIFT_LABELS[code]} ${shortDate(day)}: ${DUTY_LABELS[shift.dutyCode] || shift.dutyCode}, ${statusText(shift)}${cellShifts.length > 1 ? `, còn ${cellShifts.length - 1} ca trùng giờ` : ""}`}
+                          aria-pressed={shift.assignmentId === selected?.assignmentId}
+                          onClick={() => setSelectedId(shift.assignmentId)}
+                        >
+                          <div className="shift-slot__top">
+                            <span>{SHIFT_LABELS[code]}</span>
+                            <span className="shift-slot__badge">{statusText(shift)}</span>
                           </div>
-                        ) : (
-                          <span className="my-timetable__off" aria-hidden="true">—</span>
-                        )}
+                          <div className="shift-slot__roster">
+                            <div className="shift-slot__person">
+                              <span>{DUTY_LABELS[shift.dutyCode] || shift.dutyCode}</span>
+                            </div>
+                          </div>
+                          <div className="shift-slot__bottom">
+                            {cellShifts.length > 1 ? `+${cellShifts.length - 1} ca trùng giờ` : lotName(shift.lotId)}
+                          </div>
+                        </button>
                       </td>
                     );
                   })}
@@ -182,12 +191,6 @@ export default function StaffMyShifts({ onBusyChange, lots = [] }) {
           </tbody>
         </table>
       </div>
-      <ul className="my-timetable__legend" aria-hidden="true">
-        <li className="upcoming">Sắp làm</li>
-        <li className="working">Đang làm</li>
-        <li className="done">Đã xong</li>
-        <li className="missed">Bỏ lỡ</li>
-      </ul>
 
       {!shifts.loading && !shifts.error && items.length === 0 && (
         <div className="staff-empty"><p>Tuần này bạn chưa được phân công ca nào.</p></div>
