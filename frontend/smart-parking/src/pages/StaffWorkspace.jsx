@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import RequireRole from "../components/RequireRole.jsx";
 import StaffBookings from "../components/staff/StaffBookings.jsx";
 import GateOperations from "../components/staff/GateOperations.jsx";
+import StaffMyShifts from "../components/staff/StaffMyShifts.jsx";
 import { TicketVerification } from "../components/staff/TicketOperations.jsx";
 import "../operations.css";
 import {
@@ -22,6 +23,7 @@ const views = [
     name: "Xác nhận chỗ đậu",
     description: "Kiểm tra ô cảm biến báo có xe, đối chiếu biển số và xác nhận vào hệ thống",
   },
+  { id: "shifts", name: "Ca của tôi", description: "Xem ca được phân công, Clock-in và Clock-out" },
 ];
 
 function StaffContent() {
@@ -213,6 +215,7 @@ function StaffContent() {
                 onOpen={open}
               />
             )}
+            {view.id === "shifts" && <StaffMyShifts onBusyChange={setBusy} />}
             {view.id === "verify" && (
               <TicketVerification
                 {...props}

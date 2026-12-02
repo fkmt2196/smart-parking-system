@@ -599,6 +599,13 @@ export default function ShiftManagement() {
                           <span style={{ color: "#64748b", marginLeft: "8px" }}>
                             {DUTY_LABELS[a.dutyCode] || a.dutyCode}
                           </span>
+                          {a.clockInAtUtc && (
+                            <small style={{ display: "block", color: "#64748b" }}>
+                              Vào ca {new Date(a.clockInAtUtc).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}
+                              {a.clockOutAtUtc && ` · Ra ca ${new Date(a.clockOutAtUtc).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}`}
+                              {a.handoverCashAmount != null && ` · Bàn giao ${new Intl.NumberFormat("vi-VN").format(a.handoverCashAmount)} đ`}
+                            </small>
+                          )}
                         </div>
                         {rosterEditable ? (
                           <button

@@ -60,3 +60,25 @@ export function weekQuery(monday) {
   sunday.setDate(sunday.getDate() + 6);
   return `from=${dateKey(monday)}&to=${dateKey(sunday)}`;
 }
+
+export const SHIFT_LABELS = { MORNING: "Ca sáng", AFTERNOON: "Ca chiều", NIGHT: "Ca đêm" };
+export const ASSIGNMENT_STATUS_LABELS = {
+  ASSIGNED: "Chưa vào ca",
+  CLOCKED_IN: "Đang làm việc",
+  PENDING_RECONCILIATION: "Chờ đối soát",
+  VERIFIED: "Đã đối soát",
+};
+
+// Staff chỉ Clock-in khi Manager đã bắt đầu ca và ca chưa hết giờ.
+export const canClockIn = (shift, now = new Date()) =>
+  shift.status === "ASSIGNED" && shift.shiftStatus === "IN_PROGRESS" && shiftTiming(shift.businessDate, shift.shiftCode, now) !== "ended";
+
+export const canClockOut = (shift) => shift.status === "CLOCKED_IN";
+
+// Chuyển chuỗi người dùng nhập thành số tiền không âm; chuỗi rỗng nghĩa là không nhập.
+export function parseCash(text) {
+  const value = String(text ?? "").trim().replace(/[.,\s]/g, "");
+  if (value === "") return { ok: true, amount: null };
+  if (!/^\d{1,12}$/.test(value)) return { ok: false, amount: null };
+  return { ok: true, amount: Number(value) };
+}
