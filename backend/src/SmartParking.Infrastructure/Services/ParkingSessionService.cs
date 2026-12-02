@@ -1108,6 +1108,59 @@ public class ParkingSessionService : IParkingSessionService
         return slots;
     }
 
+    public async Task<(bool Success, string Message, ParkingSessionDto? Data)> ConfirmSensorOccupiedSlotAsync(
+        long slotId, string plateNumber, long? actorId, string actorRole, string? ipAddress, CancellationToken ct = default)
+    {
+        var plate = PlateNumberHelper.Normalize(plateNumber);
+        if (!PlateNumberHelper.IsValidPlateFormat(plate))
+            return (false, "Biển số ô tô không đúng định dạng. Ví dụ hợp lệ: 51F-123.45.", null);
+        var slot = await _context.ParkingSlots.Include(s => s.Floor).ThenInclude(f => f.Lot)
+            .FirstOrDefaultAsync(s => s.Id == slotId && s.IsActive, ct);
+        if (slot == null) return (false, "Không tìm thấy ô đỗ đang hoạt động.", null);
+        if (actorId == null || !await _authService.CanOperateAreaAsync(actorId.Value, actorRole,
+                slot.Floor.LotId, StaffDuties.SlotVerifier, slot.FloorId, slot.ZoneId, ct))
+            return (false, "Bạn không được phân công xác nhận ô tại khu vực này.", null);
+        if (slot.PhysicalStatus != SlotPhysicalStatuses.Occupied)
+            return (false, "Cảm biến hiện chưa báo có xe tại ô này. Làm mới sơ đồ rồi kiểm tra lại.", null);
+        if (await _context.ParkingSessions.AnyAsync(s => s.PlateNumber == plate
+                && (s.Status == SessionStatuses.Active || s.Status == SessionStatuses.Paid), ct))
+            return (false, "Biển số này đã có phiên gửi xe đang hoạt động.", null);
+        if (await _context.ParkingSessions.AnyAsync(s => s.CurrentSlotId == slotId
+                && (s.Status == SessionStatuses.Active || s.Status == SessionStatuses.Paid), ct))
+            return (false, "Ô này đã được liên kết với một phiên gửi xe khác.", null);
+
+        var now = DateTime.UtcNow;
+        var session = new ParkingSession
+        {
+            LotId = slot.Floor.LotId, CurrentSlotId = slot.Id, ZoneId = slot.ZoneId,
+            PlateNumber = plate, CheckInTime = now, Status = SessionStatuses.Active,
+            VerificationStatus = "VERIFIED", VerifiedBy = actorId, VerifiedAt = now,
+            Revision = 1, CreatedAt = now, UpdatedAt = now
+        };
+        await using var transaction = await _context.BeginTransactionAsync(ct);
+        _context.ParkingSessions.Add(session);
+        try
+        {
+            await _context.SaveChangesAsync(ct);
+            _context.AuditLogs.Add(new AuditLog
+            {
+                ActorId = actorId, Action = "CONFIRM_SENSOR_OCCUPIED_SLOT", TargetEntity = "parking_sessions",
+                TargetId = session.Id.ToString(),
+                NewValues = JsonSerializer.Serialize(new { SlotId = slot.Id, slot.SlotCode, PlateNumber = plate, session.CheckInTime }),
+                IpAddress = ipAddress, CreatedAt = now
+            });
+            await _context.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+        }
+        catch (DbUpdateException)
+        {
+            await transaction.RollbackAsync(ct);
+            return (false, "Ô hoặc biển số vừa được xác nhận ở thao tác khác. Làm mới danh sách rồi thử lại.", null);
+        }
+        return (true, "Đã xác nhận biển số và ghi nhận phiên gửi xe tại ô cảm biến báo có xe.",
+            MapToDto(session, slot.Floor.Lot.Name, slot.SlotCode, slot.Floor.FloorNumber));
+    }
+
     public async Task<(bool Success, string Message, ParkingSessionDto? Data)> ConfirmBookingParkedAsync(
         long bookingId,
         ConfirmBookingParkedRequestDto request,

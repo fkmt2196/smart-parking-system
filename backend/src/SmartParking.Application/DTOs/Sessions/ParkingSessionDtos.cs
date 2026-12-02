@@ -2,6 +2,11 @@ using System.ComponentModel.DataAnnotations;
 
 namespace SmartParking.Application.DTOs.Sessions;
 
+public sealed class ConfirmSensorOccupiedSlotRequestDto
+{
+    public string PlateNumber { get; set; } = string.Empty;
+}
+
 public class ParkingSessionDto
 {
     public long Id { get; set; }

@@ -482,6 +482,22 @@ public class ParkingSessionsController : ControllerBase
         });
     }
 
+    [HttpPost("sensor-occupied-slots/{slotId:long}/confirm")]
+    [Authorize(Roles = $"{Roles.Admin},{Roles.Manager},{Roles.Staff}")]
+    public async Task<IActionResult> ConfirmSensorOccupiedSlot(long slotId, [FromBody] ConfirmSensorOccupiedSlotRequestDto request, CancellationToken ct)
+    {
+        if (!ModelState.IsValid) return BadRequest(ModelState);
+        var actorId = GetCurrentUserId();
+        var actorRole = User.FindFirst(ClaimTypes.Role)?.Value ?? string.Empty;
+        var result = await _sessionService.ConfirmSensorOccupiedSlotAsync(slotId, request.PlateNumber,
+            actorId, actorRole, HttpContext.Connection.RemoteIpAddress?.ToString(), ct);
+        if (!result.Success)
+            return result.Message.Contains("không được phân công", StringComparison.OrdinalIgnoreCase)
+                ? StatusCode(StatusCodes.Status403Forbidden, new { message = result.Message })
+                : BadRequest(new { message = result.Message });
+        return Ok(new { message = result.Message, data = result.Data });
+    }
+
     /// <summary>
     /// Nhân viên xác minh và liên kết phiên gửi xe vào ô đỗ thực tế.
     /// Cập nhật ô đỗ sang OCCUPIED và hoàn tất lệnh điều phối.
