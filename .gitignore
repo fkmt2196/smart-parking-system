@@ -52,6 +52,7 @@ desktop.ini
 node_modules/
 dist/
 build/
+**/.taste-skill/
 
 ## =====================================
 ## 6. AI Service (Python / Cache / Checkpoints)
