@@ -2,25 +2,21 @@ import { useEffect, useMemo, useState } from "react";
 import { apiRequest } from "../services/api.js";
 import { operationsRequest } from "../services/operationsApi.js";
 import { Feedback, itemsOf } from "../components/WorkspaceUI.jsx";
+import {
+  DUTY_LABELS,
+  DUTY_SHORT,
+  canEditRoster,
+  canStartShift,
+  shiftTiming,
+  staffLabel,
+  weekQuery,
+} from "../services/shiftSchedule.js";
 import "../operations.css";
 
 const SHIFT_CONFIGS = [
   { code: "MORNING", label: "Ca sáng", time: "05:00 – 13:00", icon: "S" },
   { code: "AFTERNOON", label: "Ca chiều", time: "13:00 – 21:00", icon: "C" },
   { code: "NIGHT", label: "Ca đêm", time: "21:00 – 05:00", icon: "Đ" },
-];
-
-const DUTY_LABELS = {
-  GATE: "Trực cổng",
-  SLOT_VERIFIER: "Trực khu vực",
-  BOTH: "Cổng & Khu vực",
-};
-
-const DEFAULT_FLOORS = [
-  { id: 1, name: "Tầng 1" },
-  { id: 2, name: "Tầng 2" },
-  { id: 3, name: "Tầng 3" },
-  { id: 4, name: "Tầng hầm B1" },
 ];
 
 function toDateString(d) {
@@ -68,7 +64,6 @@ export default function ShiftManagement() {
   const [lotId, setLotId] = useState("");
   const [staff, setStaff] = useState([]);
   const [records, setRecords] = useState([]);
-  const [floors, setFloors] = useState(DEFAULT_FLOORS);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -77,6 +72,12 @@ export default function ShiftManagement() {
 
   // Bộ lọc Thời gian: Năm, Tháng, Tuần
   const today = useMemo(() => new Date(), []);
+  // Đồng hồ cập nhật mỗi phút để ca tự chuyển trạng thái (hết giờ, tới giờ bắt đầu).
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
   const [currentYear, setCurrentYear] = useState(today.getFullYear());
   const [currentMonth, setCurrentMonth] = useState(today.getMonth() + 1);
   const [selectedMonday, setSelectedMonday] = useState(() => getMonday(today));
@@ -85,7 +86,6 @@ export default function ShiftManagement() {
   const [activeModal, setActiveModal] = useState(null); // { dateStr, config, shift }
   const [selectedStaffId, setSelectedStaffId] = useState("");
   const [selectedDuty, setSelectedDuty] = useState("GATE");
-  const [selectedFloor, setSelectedFloor] = useState("Tầng 1");
 
   // Load danh sách bãi xe
   useEffect(() => {
@@ -102,24 +102,12 @@ export default function ShiftManagement() {
     return () => { active = false; };
   }, []);
 
-  // Load layout bãi để lấy danh sách tầng
-  useEffect(() => {
-    if (!lotId) return;
-    apiRequest(`/v1/parking-lots/${lotId}/operations/layout`)
-      .then((res) => {
-        const floorItems = itemsOf(res?.data?.floors);
-        if (floorItems.length > 0) setFloors(floorItems);
-        else setFloors(DEFAULT_FLOORS);
-      })
-      .catch(() => setFloors(DEFAULT_FLOORS));
-  }, [lotId]);
-
   // Load ca trực từ Operations Service
   useEffect(() => {
     if (!lotId) return;
     let active = true;
     setError("");
-    operationsRequest(`/shifts/workspace?lotId=${lotId}`)
+    operationsRequest(`/shifts/workspace?lotId=${lotId}&${weekQuery(selectedMonday)}`)
       .then((result) => {
         if (!active) return;
         setRecords(itemsOf(result?.data?.shifts));
@@ -127,7 +115,7 @@ export default function ShiftManagement() {
       })
       .catch((e) => { if (active) setError(e.message); });
     return () => { active = false; };
-  }, [lotId, revision]);
+  }, [lotId, revision, selectedMonday]);
 
   // Tính 7 ngày trong tuần từ selectedMonday
   const weekDays = useMemo(() => {
@@ -186,18 +174,21 @@ export default function ShiftManagement() {
   // Tính màu sắc ca:
   // - Ngày đã qua (< 17/11): 🔴 Màu đỏ (dù có hay chưa phân công)
   // - Từ hôm nay trở đi (>= 17/11): 🟢 Xanh lá cây nếu Ca trống | 🟡 Vàng nếu đã phân công (chưa tới giờ / đang trực)
-  function getShiftStatusStyle(shift, dateStr) {
-    const todayStr = toDateString(today);
-    const isPast = dateStr < todayStr;
+  function getShiftStatusStyle(shift, dateStr, code) {
     const assignments = shift?.assignments || [];
     const hasAssignments = assignments.length > 0;
+    const timing = shiftTiming(dateStr, code, now);
 
-    // 1. Ngày đã qua trong quá khứ (< hôm nay): ĐÁNH MÀU ĐỎ HẾT
-    if (isPast) {
+    // Ca quá giờ mà Manager chưa chốt: vẫn hiện để còn xử lý.
+    if (timing === "ended" && shift?.status === "IN_PROGRESS") {
+      return { type: "upcoming", className: "shift-slot--upcoming", badge: "Hết giờ, chưa chốt" };
+    }
+    // 1. Ca đã hết giờ (so theo giờ kết thúc thật, kể cả ca đêm qua ngày): đánh dấu đã qua
+    if (timing === "ended") {
       return {
         type: "ended",
         className: "shift-slot--ended",
-        badge: hasAssignments ? "Đã kết thúc" : "Đã qua (Trống)",
+        badge: shift?.status === "COMPLETED" ? "Đã chốt" : hasAssignments ? "Đã kết thúc" : "Đã qua (Trống)",
       };
     }
 
@@ -233,7 +224,6 @@ export default function ShiftManagement() {
     setActiveModal({ dateStr, config, shift });
     setSelectedStaffId("");
     setSelectedDuty("GATE");
-    setSelectedFloor(floors[0]?.name || "Tầng 1");
   }
 
   // Đồng bộ lại modal khi records cập nhật
@@ -289,6 +279,23 @@ export default function ShiftManagement() {
     }
   }
 
+  // Gỡ nhân viên khỏi ca (chỉ khi ca còn đang lên lịch)
+  async function handleRemoveStaff(staffId) {
+    if (!activeModal?.shift?.id) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await operationsRequest(`/shifts/${activeModal.shift.id}/assignments/${staffId}`, { method: "DELETE" });
+      setNotice("Đã gỡ nhân viên khỏi ca.");
+      setRevision((n) => n + 1);
+    } catch (err) {
+      setError(err.message || "Không thể gỡ nhân viên khỏi ca.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   // Bắt đầu / Chốt ca
   async function handleShiftAction(action) {
     if (!activeModal?.shift?.id) return;
@@ -305,6 +312,11 @@ export default function ShiftManagement() {
       setBusy(false);
     }
   }
+
+  const modalCode = activeModal?.config.code;
+  const modalTiming = activeModal ? shiftTiming(activeModal.dateStr, modalCode, now) : null;
+  const rosterEditable = activeModal ? canEditRoster(activeModal.shift, activeModal.dateStr, modalCode, now) : false;
+  const startable = activeModal ? canStartShift(activeModal.shift, activeModal.dateStr, modalCode, now) : false;
 
   return (
     <div className="ops-page-container">
@@ -467,7 +479,7 @@ export default function ShiftManagement() {
                 </td>
                 {weekDays.map((d) => {
                   const shift = shiftMap.get(`${d.dateStr}_${cfg.code}`);
-                  const statusInfo = getShiftStatusStyle(shift, d.dateStr);
+                  const statusInfo = getShiftStatusStyle(shift, d.dateStr, cfg.code);
                   const assignments = shift?.assignments || [];
 
                   return (
@@ -490,9 +502,9 @@ export default function ShiftManagement() {
                           ) : (
                             assignments.slice(0, 2).map((a) => (
                               <div key={a.id} className="shift-slot__person">
-                                <span>👤 NV #{a.staffId}</span>
+                                <span>👤 {staffLabel(a, staff)}</span>
                                 <span className="shift-slot__person-role">
-                                  ({a.dutyCode === "GATE" ? "Cổng" : "Khu vực"})
+                                  ({DUTY_SHORT[a.dutyCode] || a.dutyCode})
                                 </span>
                               </div>
                             ))
@@ -583,20 +595,42 @@ export default function ShiftManagement() {
                         }}
                       >
                         <div>
-                          <strong>Nhân viên #{a.staffId}</strong>
+                          <strong>{staffLabel(a, staff)}</strong>
                           <span style={{ color: "#64748b", marginLeft: "8px" }}>
                             {DUTY_LABELS[a.dutyCode] || a.dutyCode}
                           </span>
                         </div>
-                        <span className="ops-badge ops-badge--success">Đang trực</span>
+                        {rosterEditable ? (
+                          <button
+                            type="button"
+                            className="ops-btn-sm ops-btn-sm--outline"
+                            disabled={busy}
+                            aria-label={`Gỡ ${staffLabel(a, staff)} khỏi ca`}
+                            onClick={() => handleRemoveStaff(a.staffId)}
+                          >
+                            Gỡ
+                          </button>
+                        ) : (
+                          <span className="ops-badge ops-badge--success">
+                            {activeModal.shift?.status === "IN_PROGRESS" ? "Đang trực" : activeModal.shift?.status === "COMPLETED" ? "Đã trực" : "Đã xếp"}
+                          </span>
+                        )}
                       </div>
                     ))}
                   </div>
                 )}
               </div>
 
+              {!rosterEditable && (
+                <p className="workspace-note" style={{ margin: 0 }}>
+                  {modalTiming === "ended"
+                    ? "Ca này đã kết thúc, chỉ xem thông tin."
+                    : "Ca đã bắt đầu, không thể thay đổi danh sách nhân viên."}
+                </p>
+              )}
+
               {/* Form thêm nhân viên vào ca */}
-              <form
+              {rosterEditable && <form
                 onSubmit={handleAssignStaff}
                 style={{
                   display: "flex",
@@ -608,7 +642,7 @@ export default function ShiftManagement() {
                 }}
               >
                 <div style={{ fontWeight: 600, fontSize: "13px", color: "#1e293b" }}>
-                  + Thêm nhân viên vào ca này (cho phép tương lai):
+                  + Thêm nhân viên vào ca này:
                 </div>
 
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
@@ -643,24 +677,6 @@ export default function ShiftManagement() {
                   </label>
                 </div>
 
-                {/* Nếu chọn trực khu vực -> Hiện chọn Tầng của bãi */}
-                {selectedDuty !== "GATE" && (
-                  <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "12px" }}>
-                    <span>Phân công tại Tầng (Khu vực bãi xe)</span>
-                    <select
-                      value={selectedFloor}
-                      onChange={(e) => setSelectedFloor(e.target.value)}
-                      style={{ padding: "6px 8px", borderRadius: "6px", border: "1px solid #cbd5e1" }}
-                    >
-                      {floors.map((fl) => (
-                        <option key={fl.id || fl.name} value={fl.name}>
-                          {fl.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-
                 <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "4px" }}>
                   <button
                     type="submit"
@@ -670,20 +686,21 @@ export default function ShiftManagement() {
                     {busy ? "Đang lưu…" : "Xác nhận phân công"}
                   </button>
                 </div>
-              </form>
+              </form>}
 
               {/* Các thao tác ca nếu cần */}
               {activeModal.shift && (
                 <div style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}>
                   {activeModal.shift.status === "PLANNED" &&
-                    activeModal.shift.assignments?.length > 0 && (
+                    activeModal.shift.assignments?.length > 0 && modalTiming !== "ended" && (
                       <button
                         type="button"
                         className="ops-btn-sm ops-btn-sm--primary"
-                        disabled={busy}
+                        disabled={busy || !startable}
+                        title={startable ? undefined : "Chỉ bắt đầu được trong giờ của ca."}
                         onClick={() => handleShiftAction("start")}
                       >
-                        Bắt đầu ca
+                        {modalTiming === "before" ? "Bắt đầu ca (chưa đến giờ)" : "Bắt đầu ca"}
                       </button>
                     )}
                   {activeModal.shift.status === "IN_PROGRESS" && (
