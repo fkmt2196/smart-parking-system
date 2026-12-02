@@ -2,12 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import RequireRole from "../components/RequireRole.jsx";
 import StaffBookings from "../components/staff/StaffBookings.jsx";
-import BookingDispatchQueue from "../components/staff/BookingDispatchQueue.jsx";
 import GateOperations from "../components/staff/GateOperations.jsx";
-import {
-  StaffDispatches,
-  StaffSessions,
-} from "../components/staff/StaffLists.jsx";
 import { TicketVerification } from "../components/staff/TicketOperations.jsx";
 import "../operations.css";
 import {
@@ -20,19 +15,12 @@ import { staffApi } from "../services/staffApi.js";
 import "../staff.css";
 
 const views = [
-  { id: "booking-dispatch", name: "Điều phối vị trí", description: "Xác nhận xe đã đỗ vào ô nào và gán ô cho xe đã qua cổng" },
   { id: "bookings", name: "Xe đặt qua web", description: "Xác nhận xe đặt trước đến cổng" },
   { id: "entry", name: "Cổng: xe vào / xe ra", description: "Quét biển số cho xe vào hoặc ra bãi" },
   {
     id: "verify",
-    name: "Sơ đồ 2D & xác minh ô",
-    description: "Xem bãi, cập nhật biển số và xác minh ô xe",
-  },
-  { id: "sessions", name: "Xe đang gửi", description: "Tra cứu phiên tại bãi" },
-  {
-    id: "dispatches",
-    name: "Điều phối",
-    description: "Theo dõi kết quả xử lý",
+    name: "Xác nhận chỗ đậu",
+    description: "Kiểm tra ô cảm biến báo có xe, đối chiếu biển số và xác nhận vào hệ thống",
   },
 ];
 
@@ -225,20 +213,11 @@ function StaffContent() {
                 onOpen={open}
               />
             )}
-            {view.id === "booking-dispatch" && (
-              <BookingDispatchQueue {...props} />
-            )}
             {view.id === "verify" && (
               <TicketVerification
                 {...props}
                 initialSessionId={params.get("sessionId")}
               />
-            )}
-            {view.id === "sessions" && (
-              <StaffSessions {...props} onOpen={open} />
-            )}
-            {view.id === "dispatches" && (
-              <StaffDispatches {...props} onOpen={open} />
             )}
           </section>}
           <p className="staff-permission-note">

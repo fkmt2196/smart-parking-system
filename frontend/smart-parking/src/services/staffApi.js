@@ -179,6 +179,10 @@ export const staffApi = {
     data(`/v1/parking-sessions/unmatched-occupied-slots?${query({ lotId })}`, {
       signal,
     }),
+  confirmSensorOccupiedSlot: (slotId, plateNumber) =>
+    post(`/v1/parking-sessions/sensor-occupied-slots/${Number(slotId)}/confirm`, {
+      plateNumber: validatePlate(plateNumber),
+    }),
   slot: (id, signal) => data(`/v1/parking-slots/${id}`, { signal }),
   async lotSlots(lotId, signal) {
     const floors = await data(
