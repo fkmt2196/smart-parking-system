@@ -1,0 +1,7 @@
+[
+  {
+    "check": "container-edges",
+    "target": "div#root",
+    "reason": "ReactDOM.createRoot requires this mount node; the app renders its semantic header, main, and footer inside it."
+  }
+]
