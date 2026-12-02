@@ -48,6 +48,8 @@ export default function StaffVerification({
   const [notes, setNotes] = useState("");
   const [observedPlate, setObservedPlate] = useState("");
   const [checked, setChecked] = useState(false);
+  const [sensorSlotId, setSensorSlotId] = useState("");
+  const [sensorPlate, setSensorPlate] = useState("");
   const [message, setMessage] = useState("");
   const panelRef = useRef(null);
   const action = useStaffAction(onBusyChange);
@@ -118,6 +120,18 @@ export default function StaffVerification({
       setNotes("");
       setObservedPlate("");
       setChecked(false);
+      onChanged();
+    });
+  };
+
+  const confirmSensorSlot = (event, item) => {
+    event.preventDefault();
+    action.run(async () => {
+      const result = await staffApi.confirmSensorOccupiedSlot(item.slotId, sensorPlate);
+      setMessage(result.message || `Đã xác nhận xe tại ${item.slotCode}.`);
+      setSensorSlotId("");
+      setSensorPlate("");
+      resource.reload();
       onChanged();
     });
   };
@@ -434,8 +448,8 @@ export default function StaffVerification({
           <section className="staff-panel">
             <div className="staff-panel-heading">
               <div>
-                <h2>Ô có xe chưa ghép phiên</h2>
-                <p>Đối chiếu xe tại ô với một phiên đang gửi trước khi ghép.</p>
+                <h2>Cảm biến báo có xe</h2>
+                <p>Kiểm tra biển số thực tế tại ô rồi xác nhận tạo phiên gửi xe.</p>
               </div>
               <span className="staff-count">
                 {data.unmatchedSlots?.length || 0}
@@ -451,22 +465,17 @@ export default function StaffVerification({
                   <article key={item.slotId}>
                     <strong>{item.slotCode}</strong>
                     <span>Tầng {item.floorNumber} · Cảm biến báo có xe</span>
-                    <button
-                      className="staff-button staff-button--quiet"
-                      disabled={action.busy || !session}
-                      onClick={() => {
-                        setSlotId(String(item.slotId));
-                        setFloorId("");
-                        setMode("verify");
-                        setChecked(false);
-                        panelRef.current?.scrollIntoView({
-                          behavior: "smooth",
-                          block: "start",
-                        });
-                      }}
-                    >
-                      {session ? "Đối soát ô này" : "Chọn xe ở hàng chờ trước"}
-                    </button>
+                    {sensorSlotId === String(item.slotId) ? (
+                      <form onSubmit={(event) => confirmSensorSlot(event, item)}>
+                        <label className="staff-field">Biển số xe thực tế
+                          <input value={sensorPlate} onChange={(event) => setSensorPlate(formatVietnameseCarPlateInput(event.target.value))} maxLength={12} required disabled={action.busy} placeholder="Ví dụ: 51F-123.45" />
+                        </label>
+                        <label className="staff-check"><input type="checkbox" required disabled={action.busy} /><span>Đã trực tiếp kiểm tra xe tại ô này.</span></label>
+                        <button className="staff-button staff-button--primary" disabled={action.busy}>{action.busy ? "Đang xác nhận…" : "Xác nhận xe và tạo phiên"}</button>
+                      </form>
+                    ) : (
+                      <button type="button" className="staff-button staff-button--quiet" disabled={action.busy} onClick={() => { setSensorSlotId(String(item.slotId)); setSensorPlate(""); }}>Kiểm tra và xác nhận xe</button>
+                    )}
                   </article>
                 ))}
               </div>

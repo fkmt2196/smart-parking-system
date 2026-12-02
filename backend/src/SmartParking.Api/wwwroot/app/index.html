@@ -6,6 +6,19 @@
     <meta name="page-type" content="software" />
     <meta name="site-kind" content="software" />
     <meta name="theme-color" content="#f7f9fa" />
+    <script>
+      (() => {
+        try {
+          const saved = localStorage.getItem("smart-parking-theme");
+          const theme = saved === "light" || saved === "dark"
+            ? saved
+            : (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+          document.documentElement.dataset.theme = theme;
+          document.documentElement.style.colorScheme = theme;
+          document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#0c1119" : "#f7f9fa");
+        } catch {}
+      })();
+    </script>
     <meta
       name="description"
       content="Smart-Parking quản lý bãi đỗ, phiên gửi xe, đặt chỗ và quy trình vận hành theo từng vai trò."
@@ -18,13 +31,17 @@
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
     <title>Smart-Parking: hệ thống quản lý bãi đỗ xe</title>
+    <link rel="stylesheet" href="assets/motion/motion.css" />
+    <link rel="modulepreload" href="assets/moments/moments.js" />
+    <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+    <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link
       href="https://fonts.googleapis.com/css2?family=Chivo:wght@400..700&family=Chivo+Mono:wght@400..500&display=swap"
       rel="stylesheet"
     />
-    <script type="module" crossorigin src="/app/assets/index-BI1cew-y.js"></script>
-    <link rel="stylesheet" crossorigin href="/app/assets/index-3-nIM2aN.css">
+    <script type="module" crossorigin src="/app/assets/index-DT4IyiiM.js"></script>
+    <link rel="stylesheet" crossorigin href="/app/assets/index-BtKEWxzH.css">
   </head>
   <body>
     <div id="root"></div>

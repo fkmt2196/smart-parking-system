@@ -46,7 +46,64 @@
   --sp-7: 48px;
   --sp-8: 64px;
   --sp-9: 96px;
+  --bg: var(--sp-canvas);
+  --surface: var(--sp-surface);
+  --ink: var(--sp-ink-strong);
+  --muted: var(--sp-muted);
+  --accent: var(--sp-action);
+  --accent-ink: #fff;
+  --line: var(--sp-line);
+  --line-strong: var(--sp-line-strong);
+  --action: var(--sp-action);
+  --action-ink: #fff;
+  --card: var(--sp-surface);
+  --r-sm: var(--sp-radius-sm);
+  --r-btn: var(--sp-radius-sm);
+  --font-display: "Chivo", ui-sans-serif, system-ui, sans-serif;
+  --t-lead: 1.125rem;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
   font-family: "Be Vietnam Pro", ui-sans-serif, system-ui, sans-serif;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --sp-ink: #dce5f1;
+  --sp-ink-strong: #f3f6fb;
+  --sp-muted: #a4b0c1;
+  --sp-subtle: #8795a9;
+  --sp-canvas: #0c1119;
+  --sp-surface: #131b27;
+  --sp-surface-raised: #192332;
+  --sp-surface-soft: #202c3b;
+  --sp-line: #2c3a4c;
+  --sp-line-strong: #40516a;
+  --sp-action: #1458d4;
+  --sp-action-hover: #0e47ad;
+  --sp-action-soft: #1c3151;
+  --blue: #1458d4;
+  --blue-dark: #0e47ad;
+  --sp-nav: #0a111b;
+  --sp-nav-hover: #172537;
+  --sp-success: #67d5a6;
+  --sp-success-soft: #163629;
+  --sp-warning: #f2bd72;
+  --sp-warning-soft: #392b19;
+  --sp-danger: #ff8993;
+  --sp-danger-soft: #3a2027;
+  --sp-info: #79c6f5;
+  --sp-info-soft: #192e3c;
+  --sp-shadow: 0 18px 48px rgba(0, 0, 0, .38);
+  --bg: var(--sp-canvas);
+  --surface: var(--sp-surface);
+  --ink: var(--sp-ink-strong);
+  --muted: var(--sp-muted);
+  --line: var(--sp-line);
+  --line-strong: var(--sp-line-strong);
+  --card: var(--sp-surface);
+  --accent: var(--sp-action);
+  --action: var(--sp-action);
 }
 
 *,
@@ -140,6 +197,157 @@ h3 { font-size: clamp(1.05rem, 1.4vw, 1.25rem); }
   width: min(calc(100% - 64px), var(--sp-content));
   margin-inline: auto;
 }
+
+.theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 1px solid var(--sp-line);
+  border-radius: 999px;
+  color: var(--sp-ink);
+  background: var(--sp-surface);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease, transform .15s ease;
+}
+.theme-toggle:hover { background: var(--sp-surface-soft); border-color: var(--sp-line-strong); transform: translateY(-1px); }
+
+:root[data-theme="dark"] body,
+:root[data-theme="dark"] .app-frame--workspace,
+:root[data-theme="dark"] .app-frame--workspace .header,
+:root[data-theme="dark"] .app-frame--workspace > main { background-color: var(--sp-canvas); color: var(--sp-ink); }
+:root[data-theme="dark"] .app-frame--workspace .header,
+:root[data-theme="dark"] .app-frame--workspace .workspace-panel,
+:root[data-theme="dark"] .app-frame--workspace .staff-panel,
+:root[data-theme="dark"] .app-frame--workspace .customer-card,
+:root[data-theme="dark"] .app-frame--workspace .admin-dashboard__panel,
+:root[data-theme="dark"] .app-frame--workspace .parking-toolbar,
+:root[data-theme="dark"] .app-frame--workspace .parking-stat,
+:root[data-theme="dark"] .app-frame--workspace .parking-inspector,
+:root[data-theme="dark"] .app-frame--workspace .parking-viewport-panel,
+:root[data-theme="dark"] .app-frame--workspace .parking-quick-actions,
+:root[data-theme="dark"] .app-frame--workspace .staff-tabs,
+:root[data-theme="dark"] .app-frame--workspace .workspace-tabs,
+:root[data-theme="dark"] .app-frame--workspace table,
+:root[data-theme="dark"] .app-frame--workspace .modal,
+:root[data-theme="dark"] .app-frame--workspace [role="dialog"] {
+  color: var(--sp-ink);
+  background-color: var(--sp-surface);
+  border-color: var(--sp-line);
+}
+:root[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]),
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] textarea {
+  color: var(--sp-ink);
+  background-color: var(--sp-surface-raised);
+  border-color: var(--sp-line-strong);
+}
+:root[data-theme="dark"] input::placeholder,
+:root[data-theme="dark"] textarea::placeholder { color: var(--sp-subtle); }
+:root[data-theme="dark"] th,
+:root[data-theme="dark"] td,
+:root[data-theme="dark"] .workspace-panel,
+:root[data-theme="dark"] .staff-panel,
+:root[data-theme="dark"] .customer-card,
+:root[data-theme="dark"] .admin-dashboard__panel { border-color: var(--sp-line); }
+:root[data-theme="dark"] tr:nth-child(even) { background-color: rgba(255,255,255,.025); }
+:root[data-theme="dark"] .header__profile-popup,
+:root[data-theme="dark"] .header__notification-popup,
+:root[data-theme="dark"] .header__notification-item,
+:root[data-theme="dark"] .header__profile-item { background-color: var(--sp-surface-raised); color: var(--sp-ink); border-color: var(--sp-line); }
+:root[data-theme="dark"] .app-frame--workspace .header__brand,
+:root[data-theme="dark"] .app-frame--workspace .header__context strong { color: var(--sp-ink-strong); }
+
+/* Dark theme coverage for legacy route styles that still use fixed light colors. */
+:root[data-theme="dark"] {
+  --blue: #1458d4;
+  --blue-dark: #0e47ad;
+  --ink: var(--sp-ink-strong);
+  --muted: var(--sp-muted);
+  --bg: var(--sp-canvas);
+  --white: var(--sp-surface);
+  --line: var(--sp-line);
+  --surface: var(--sp-surface);
+  --card: var(--sp-surface);
+  --accent: var(--sp-action);
+  --action: var(--sp-action);
+}
+:root[data-theme="dark"] body,
+:root[data-theme="dark"] #root { background: var(--sp-canvas); color: var(--sp-ink); }
+:root[data-theme="dark"] :is(.workspace-panel,.staff-panel,.customer-card,.admin-dashboard__panel,.ops-dashboard-card,.booking-demo__panel,.auth-modal,.card,.modal,.modal-content,.operations-settings-view,.staff-tabs,.workspace-tabs,.auth-tabs,.api-status-card,.api-status-card__details > div,.mp-pass,.mp-plan,.ops-toolbar,.ops-table-container,.timetable-wrapper,.customer-map__canvas-wrap) {
+  background-color: var(--sp-surface);
+  color: var(--sp-ink);
+  border-color: var(--sp-line);
+  box-shadow: 0 12px 32px rgba(0,0,0,.18);
+}
+:root[data-theme="dark"] :is(.app-frame--workspace > main,.workspace,.customer-page,.staff-workspace,.parking-scene-page,.ops-page-container,.booking-demo__container,.auth-page,.home.home-section,.footer,.footer__shell) {
+  background-color: var(--sp-canvas);
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] :is(.workspace-panel,.staff-panel,.customer-card,.admin-dashboard__panel,.ops-dashboard-card,.booking-demo__panel,.auth-modal,.card,.modal,.modal-content,.api-status-card) :is(h1,h2,h3,h4,p,li,label,small,dt,dd,strong,span) { color: inherit; }
+:root[data-theme="dark"] :is(.workspace-panel,.staff-panel,.customer-card,.admin-dashboard__panel,.ops-dashboard-card,.booking-demo__panel,.auth-modal,.card,.modal,.modal-content) :is(.muted,.workspace-note,.operations-settings-hint,.auth-content__description,.muted-text) { color: var(--sp-muted); }
+:root[data-theme="dark"] :is(.app-frame--workspace, .auth-page) :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea,.auth-form__input,.auth-form input,.auth-form select) {
+  color: var(--sp-ink);
+  background-color: var(--sp-surface-raised);
+  border-color: var(--sp-line-strong);
+}
+:root[data-theme="dark"] :is(.app-frame--workspace, .auth-page) :is(input,textarea)::placeholder { color: var(--sp-subtle); }
+:root[data-theme="dark"] :is(table,.ops-table,.timetable-grid) { color: var(--sp-ink); background: var(--sp-surface); }
+:root[data-theme="dark"] :is(th,.timetable-grid th,.ops-table th) { background: var(--sp-surface-soft); color: var(--sp-ink); }
+:root[data-theme="dark"] :is(td,.timetable-grid td,.ops-table td) { border-color: var(--sp-line); }
+:root[data-theme="dark"] :is(.auth-tabs,.auth-tabs__item.active) { background: var(--sp-surface-raised); color: var(--sp-ink); }
+:root[data-theme="dark"] .app-frame--landing :is(.hero-live-strip,.workflow-visual,.workflow-visual__node,.recognition-flow,.recognition-flow__stage,.api-status-card__details > div,.home-app-frame,.home-app-frame__nav,.home-app-frame__status,.footer-resources) {
+  background-color: var(--sp-surface);
+  color: var(--sp-ink);
+  border-color: var(--sp-line);
+}
+:root[data-theme="dark"] .app-frame--landing :is(.home .section-head h2,.home .section-head p,.home .section-head .tag,.workflow-visual__node,.recognition-flow__stage,.home-app-frame__nav > span,.footer-transparency h2,.footer-transparency p,.footer-resource-links a,.footer-resource-links strong,.footer-resource-links small,.footer__inner > span,.footer .logo__text) { color: var(--sp-ink); }
+:root[data-theme="dark"] .app-frame--landing .home-closing { background: #080e17; }
+:root[data-theme="dark"] .app-frame--landing .home-closing .closing-visual span { background: #131f2e; border-color: #40516a; }
+:root[data-theme="dark"] .app-frame--landing .footer-resource-links a { border-color: var(--sp-line); }
+:root[data-theme="dark"] .app-frame--workspace :is(.shift-slot--empty,.ops-badge--success) { background: #163629; color: #a7edcc; }
+:root[data-theme="dark"] .app-frame--workspace :is(.shift-slot--upcoming,.ops-badge--warning) { background: #392b19; color: #f2bd72; }
+:root[data-theme="dark"] .app-frame--workspace :is(.shift-slot--ended,.ops-badge--danger) { background: #3a2027; color: #ffabb2; }
+:root[data-theme="dark"] .app-frame--workspace .ops-badge--neutral { background: var(--sp-surface-soft); color: var(--sp-ink); }
+
+.parking-lot-modal-backdrop { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px; background: rgba(16,36,59,.62); }
+.parking-lot-modal { width: min(100%, 920px); max-height: min(92vh, 920px); overflow-y: auto; padding: clamp(18px, 3vw, 30px); border: 1px solid var(--sp-line); border-radius: var(--sp-radius-lg); background: var(--sp-surface); color: var(--sp-ink); box-shadow: var(--sp-shadow); }
+.parking-lot-modal__form { display: grid; gap: 16px; border: 0; padding: 0; margin: 0; }
+.parking-lot-modal__section { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--sp-line); border-radius: var(--sp-radius-md); background: var(--sp-surface-raised); }
+.parking-lot-modal__grid { grid-template-columns: repeat(auto-fit,minmax(min(100%, 240px),1fr)); }
+.parking-lot-modal--edit { max-width: 640px; }
+.parking-lot-manager-note { align-self: end; padding: 12px 14px; border-radius: 10px; background: var(--sp-surface-soft); color: var(--sp-ink); }
+.parking-lot-address-status { margin: 0; color: var(--sp-muted); }
+.parking-lot-modal__suggestions-wrap { display: grid; gap: 6px; }
+.parking-lot-modal__suggestions { display: grid; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); gap: 8px; }
+.parking-lot-modal__actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.lot-layout-preview { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--sp-line); border-radius: var(--sp-radius-md); background: var(--sp-action-soft); color: var(--sp-ink); }
+.lot-layout-preview span,.lot-layout-preview small { color: var(--sp-muted); }
+@media (max-width: 640px) {
+  .container { width: min(calc(100% - 32px), var(--sp-content)); }
+  .operations-form-grid--lot-size { grid-template-columns: minmax(0, 1fr) !important; }
+  .parking-lot-modal-backdrop { padding: 8px; }
+  .parking-lot-modal { max-height: 96svh; padding: 16px; }
+  .parking-lot-modal__section { padding: 12px; }
+}
+
+:root[data-theme="dark"] .app-frame--workspace .header__nav { background-color: #080e17; }
+:root[data-theme="dark"] .app-frame--workspace .parking-lot-modal__section,
+:root[data-theme="dark"] .app-frame--workspace .parking-lot-manager-note { background: var(--sp-surface-raised); }
+:root[data-theme="dark"] .app-frame--workspace .operations-floor,
+:root[data-theme="dark"] .app-frame--workspace .operations-slot-grid > div { color: var(--sp-ink); background: var(--sp-surface-raised) !important; border-color: var(--sp-line) !important; }
+:root[data-theme="dark"] .app-frame--workspace .operations-session { color: var(--sp-ink); background: var(--sp-surface-raised); border-color: var(--sp-line); }
+:root[data-theme="dark"] .app-frame--workspace .operations-session.is-selected { background: var(--sp-action-soft); }
+:root[data-theme="dark"] :is(.public-parking-card,.parking-lot-card,.parking-card,.session-card,.ticket-card,.profile-card,.information-card,.content-card,.revenue-card,.shift-card,.notification-panel,.profile-menu,.dropdown-menu,.toast,.feedback) {
+  color: var(--sp-ink);
+  background-color: var(--sp-surface);
+  border-color: var(--sp-line);
+}
+:root[data-theme="dark"] :is(.page-header,.page-title,.page-section,.dashboard-section,.parking-page,.parking-list,.session-list,.ticket-list) { color: var(--sp-ink); }
+:root[data-theme="dark"] .app-frame--workspace .workspace-panel :is(button:not(.btn--primary):not(.staff-button--primary),.btn--outline,.staff-button--secondary) { color: var(--sp-ink); }
 
 .muted,
 .workspace-note {
@@ -1524,4 +1732,735 @@ tbody tr:hover { background: #edf7f7; }
   .home .hero__cta .btn { width: 100%; }
   .control-room__live { max-width: 130px; overflow: hidden; white-space: nowrap; }
   .logo__text { display: none; }
+}
+
+/* Final product pass: one consistent visual language across every role and S5 demo flow. */
+.app-frame--workspace {
+  --sidebar-width: 264px;
+  --shell-header: 72px;
+  background: #f1f4f4;
+  color: #24363b;
+}
+.app-frame--workspace .header {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 100;
+  height: var(--shell-header);
+  min-height: var(--shell-header);
+  border-bottom: 1px solid #d9e0e2;
+  background: #f7f9fa;
+}
+.app-frame--workspace .header__inner {
+  height: var(--shell-header);
+  min-height: var(--shell-header);
+  padding: 0 32px 0 18px;
+  gap: 20px;
+}
+.app-frame--workspace .header__brand {
+  width: calc(var(--sidebar-width) - 18px);
+  color: #f7f9fa;
+}
+.app-frame--workspace .header__brand::before { width: var(--sidebar-width); background: #14252c; }
+.app-frame--workspace .header__context { min-width: 0; gap: 2px; }
+.app-frame--workspace .header__context small {
+  color: #0d7480;
+  font: 11px "Chivo Mono", monospace;
+  letter-spacing: .01em;
+}
+.app-frame--workspace .header__context strong { font-size: 16px; font-weight: 400; }
+.app-frame--workspace .header__nav {
+  position: fixed;
+  inset: var(--shell-header) auto 0 0;
+  z-index: 99;
+  width: var(--sidebar-width);
+  padding: 30px 16px 20px;
+  gap: 6px;
+  background: #14252c;
+}
+.app-frame--workspace .header__nav::before {
+  content: "Không gian làm việc";
+  padding: 0 13px 13px;
+  color: #80969d;
+  font: 10px "Chivo Mono", monospace;
+  letter-spacing: .03em;
+  text-transform: none;
+}
+.app-frame--workspace .header__nav a {
+  min-height: 46px;
+  padding: 10px 13px;
+  gap: 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: #b6c5ca;
+  font-size: 13px;
+  font-weight: 400;
+}
+.app-frame--workspace .header__nav a svg { width: 17px; height: 17px; flex: 0 0 17px; }
+.app-frame--workspace .header__nav a:hover { background: #20383f; color: #fff; }
+.app-frame--workspace .header__nav a.is-active,
+.app-frame--workspace .header__nav a[aria-current="page"] {
+  border-color: #29444b;
+  background: #20383f;
+  color: #fff;
+}
+.app-frame--workspace .header__nav a.is-active svg,
+.app-frame--workspace .header__nav a[aria-current="page"] svg { color: #7fd1d7; }
+.app-frame--workspace .header__nav a.nav-3d {
+  order: 99;
+  justify-content: flex-start;
+  margin: auto 0 4px;
+  border: 1px solid #38676b;
+  background: #1b373d;
+  box-shadow: none;
+  color: #d7f2ed;
+}
+.app-frame--workspace .header__nav a.nav-3d::before { content: none; display: none; }
+.app-frame--workspace .header__nav a.nav-3d:hover { transform: translateY(-1px); background: #24464b; }
+.app-frame--workspace > main {
+  min-width: 0;
+  min-height: 100vh;
+  margin: 0 0 0 var(--sidebar-width);
+  padding: var(--shell-header) 0 0;
+  background: #f1f4f4;
+}
+.app-frame--workspace .container {
+  width: min(calc(100% - 64px), 1440px);
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: 0;
+}
+.app-frame--workspace > main > section,
+.app-frame--workspace > main > div { padding-top: 38px; padding-bottom: 56px; }
+.app-frame--workspace .workspace,
+.app-frame--workspace .customer-page,
+.app-frame--workspace .staff-workspace,
+.app-frame--workspace .parking-scene-page,
+.app-frame--workspace .ops-page-container,
+.app-frame--workspace .booking-demo__container { padding-top: 42px; padding-bottom: 64px; }
+
+/* Page headings and actions */
+.app-frame--workspace .workspace-heading,
+.app-frame--workspace .customer-page__actions,
+.app-frame--workspace .ops-overview-heading,
+.app-frame--workspace .booking-demo__dashboard-heading { margin-bottom: 28px; }
+.app-frame--workspace .workspace-heading h1,
+.app-frame--workspace .customer-page h1,
+.app-frame--workspace .staff-workspace h1,
+.app-frame--workspace .parking-scene-page h1,
+.app-frame--workspace .ops-page-container h1 {
+  max-width: 24ch;
+  margin: 0;
+  color: #16282d;
+  font-size: clamp(30px, 3vw, 42px);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -.045em;
+}
+.app-frame--workspace .workspace-heading p { margin-top: 9px; color: #63747a; font-size: 14px; }
+.app-frame--workspace .workspace-heading > a[href="/admin"],
+.app-frame--workspace .workspace-heading > a[href="/manager"] { display: inline-flex; }
+.app-frame--workspace .btn,
+.app-frame--workspace .staff-button,
+.app-frame--workspace .staff-submit,
+.app-frame--workspace .ops-btn-sm,
+.app-frame--workspace .booking-demo__button {
+  min-height: 42px;
+  border-radius: 8px;
+  padding: 9px 15px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.app-frame--workspace .btn--outline,
+.app-frame--workspace .staff-button--secondary,
+.app-frame--workspace .staff-button--quiet,
+.app-frame--workspace .ops-btn-sm--outline {
+  border-color: #c8d3d6;
+  background: #f7f9fa;
+  color: #32464c;
+}
+.app-frame--workspace .btn--outline:hover:not(:disabled),
+.app-frame--workspace .staff-button--secondary:hover:not(:disabled),
+.app-frame--workspace .staff-button--quiet:hover:not(:disabled),
+.app-frame--workspace .ops-btn-sm--outline:hover:not(:disabled) {
+  border-color: #8ca5aa;
+  background: #edf4f4;
+  color: #1f4146;
+}
+
+/* Content surfaces */
+.app-frame--workspace .workspace-panel,
+.app-frame--workspace .customer-card,
+.app-frame--workspace .staff-panel,
+.app-frame--workspace .admin-dashboard__panel,
+.app-frame--workspace .ops-dashboard-card,
+.app-frame--workspace .parking-toolbar,
+.app-frame--workspace .parking-stat,
+.app-frame--workspace .parking-inspector,
+.app-frame--workspace .parking-viewport-panel,
+.app-frame--workspace .parking-quick-actions,
+.app-frame--workspace .booking-demo__panel,
+.app-frame--workspace .booking-demo__hero {
+  border: 1px solid #d6dfe1;
+  border-radius: 12px;
+  background: #fbfcfc;
+  box-shadow: 0 1px 2px rgba(18, 39, 44, .025);
+}
+.app-frame--workspace .workspace-panel,
+.app-frame--workspace .customer-card,
+.app-frame--workspace .staff-panel,
+.app-frame--workspace .admin-dashboard__panel,
+.app-frame--workspace .ops-dashboard-card,
+.app-frame--workspace .booking-demo__panel { padding: 24px; }
+.app-frame--workspace .workspace-panel:hover,
+.app-frame--workspace .customer-card:hover,
+.app-frame--workspace .staff-panel:hover,
+.app-frame--workspace .admin-dashboard__panel:hover,
+.app-frame--workspace .ops-dashboard-card:hover { box-shadow: 0 5px 20px rgba(18, 39, 44, .045); }
+.app-frame--workspace .workspace-heading h2,
+.app-frame--workspace .customer-card__heading h2,
+.app-frame--workspace .staff-panel-heading h2,
+.app-frame--workspace .admin-dashboard__panel-heading h2,
+.app-frame--workspace .ops-overview-heading h2 { color: #1c3035; font-size: 20px; font-weight: 400; letter-spacing: -.03em; }
+.app-frame--workspace .workspace-heading p,
+.app-frame--workspace .customer-card__heading p,
+.app-frame--workspace .staff-panel-heading p,
+.app-frame--workspace .admin-dashboard__panel-heading p { max-width: 70ch; line-height: 1.55; }
+
+/* Data views: shared tables, tabs, metric cards, status markers */
+.app-frame--workspace .admin-dashboard__metrics,
+.app-frame--workspace .staff-metrics,
+.app-frame--workspace .manager-metrics,
+.app-frame--workspace .customer-stat-grid,
+.app-frame--workspace .role-dashboard__stats { gap: 14px; margin-block: 22px; }
+.app-frame--workspace .admin-dashboard__metric,
+.app-frame--workspace .manager-metrics > *,
+.app-frame--workspace .customer-stat-grid > *,
+.app-frame--workspace .role-dashboard__stats > *,
+.app-frame--workspace .staff-metrics > article {
+  min-width: 0;
+  min-height: 118px;
+  padding: 20px;
+  border: 1px solid #d6dfe1;
+  border-top: 2px solid #91a5aa;
+  border-radius: 10px;
+  background: #fbfcfc;
+  box-shadow: none;
+}
+.app-frame--workspace .admin-dashboard__metric span,
+.app-frame--workspace .staff-metrics span,
+.app-frame--workspace .customer-stat-grid span { color: #65767c; font-size: 12px; }
+.app-frame--workspace .admin-dashboard__metric strong,
+.app-frame--workspace .manager-metrics strong,
+.app-frame--workspace .customer-stat-grid strong,
+.app-frame--workspace .role-dashboard__stats strong,
+.app-frame--workspace .staff-metrics strong {
+  display: block;
+  margin-block: 10px 5px;
+  color: #1a2c31;
+  font: 400 clamp(26px, 2.7vw, 36px)/1 "Chivo Mono", monospace;
+  letter-spacing: -.055em;
+  font-variant-numeric: tabular-nums;
+}
+.app-frame--workspace .admin-dashboard__metric small { color: #78878c; font-size: 12px; }
+.app-frame--workspace .workspace-tabs,
+.app-frame--workspace .staff-tabs,
+.app-frame--workspace .manager-operations-tabs,
+.app-frame--workspace .booking-demo__tabs {
+  min-height: 48px;
+  width: fit-content;
+  max-width: 100%;
+  margin-block: 20px;
+  padding: 0;
+  gap: 20px;
+  overflow-x: auto;
+  border: 0;
+  border-bottom: 1px solid #d4dddf;
+  border-radius: 0;
+  background: transparent;
+}
+.app-frame--workspace .workspace-tabs a,
+.app-frame--workspace .workspace-tabs button,
+.app-frame--workspace .staff-tabs button,
+.app-frame--workspace .manager-operations-tabs a,
+.app-frame--workspace .booking-demo__tabs button {
+  min-height: 48px;
+  padding: 0 3px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #65767c;
+  font-size: 13px;
+  font-weight: 400;
+}
+.app-frame--workspace .workspace-tabs a.active,
+.app-frame--workspace .workspace-tabs a[aria-current="page"],
+.app-frame--workspace .workspace-tabs button[aria-pressed="true"],
+.app-frame--workspace .staff-tabs button[aria-selected="true"],
+.app-frame--workspace .manager-operations-tabs a.active,
+.app-frame--workspace .booking-demo__tabs button[aria-selected="true"] {
+  border-bottom: 2px solid #0d7480;
+  background: transparent;
+  color: #1d353a;
+  box-shadow: none;
+}
+.app-frame--workspace .workspace-table-wrap,
+.app-frame--workspace .admin-dashboard__table-wrap,
+.app-frame--workspace .role-dashboard__table-wrap,
+.app-frame--workspace .staff-table-wrap,
+.app-frame--workspace .ops-table-container {
+  border-color: #d6dfe1;
+  border-radius: 10px;
+  background: #fbfcfc;
+}
+.app-frame--workspace .workspace-table th,
+.app-frame--workspace .admin-dashboard__table th,
+.app-frame--workspace .role-dashboard__table th,
+.app-frame--workspace .staff-table th,
+.app-frame--workspace .ops-table th {
+  height: 46px;
+  padding: 12px 14px;
+  border-bottom: 1px solid #d6dfe1;
+  background: #f0f4f4;
+  color: #5b6d73;
+  font: 500 11px "Chivo Mono", monospace;
+  letter-spacing: .01em;
+  text-transform: none;
+}
+.app-frame--workspace .workspace-table td,
+.app-frame--workspace .admin-dashboard__table td,
+.app-frame--workspace .role-dashboard__table td,
+.app-frame--workspace .staff-table td,
+.app-frame--workspace .ops-table td {
+  padding: 14px;
+  border-bottom-color: #e6ebec;
+  color: #33464c;
+  font-size: 13px;
+}
+.app-frame--workspace tbody tr:nth-child(even) { background: #f7f9f9; }
+.app-frame--workspace tbody tr:hover { background: #eef6f5; }
+.app-frame--workspace .workspace-badge,
+.app-frame--workspace .ops-badge,
+.app-frame--workspace .slot-status,
+.app-frame--workspace .booking-demo__status,
+.app-frame--workspace .role-dashboard__feature-status,
+.app-frame--workspace .mp-badge,
+.app-frame--workspace .staff-badge {
+  min-height: 22px;
+  padding: 4px 9px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+.app-frame--workspace .slot-status--empty,
+.app-frame--workspace .mp-pass--active .mp-badge,
+.app-frame--workspace .ops-badge--success,
+.app-frame--workspace .workspace-badge--success,
+.app-frame--workspace .staff-badge--success { background: #e3f2ed; color: #21684f; }
+.app-frame--workspace .slot-status--occupied,
+.app-frame--workspace .staff-badge--occupied { background: #edf0f1; color: #49595e; }
+.app-frame--workspace .slot-status--reserved,
+.app-frame--workspace .mp-pass--pending .mp-badge,
+.app-frame--workspace .mp-pass--scheduled .mp-badge { background: #f8efdf; color: #855d22; }
+.app-frame--workspace .slot-status--maintenance,
+.app-frame--workspace .slot-status--unavailable,
+.app-frame--workspace .mp-pass--expired .mp-badge,
+.app-frame--workspace .mp-pass--cancelled .mp-badge { background: #f5e9e9; color: #874e51; }
+
+/* Admin dashboard and parking lot capacity */
+.admin-dashboard__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 20px; color: #6d7c81; font-size: 12px; }
+.admin-dashboard__meta .btn { margin-left: auto; }
+.admin-dashboard__columns { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(240px, .8fr); gap: 18px; margin-top: 20px; }
+.admin-dashboard__panel-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; margin-bottom: 20px; }
+.admin-dashboard__panel-heading p { margin: 8px 0 0; color: #697a80; font-size: 13px; }
+.admin-dashboard__lot-list { display: grid; }
+.admin-dashboard__lot { padding: 17px 0; border-bottom: 1px solid #e3e9ea; }
+.admin-dashboard__lot:first-child { padding-top: 0; }
+.admin-dashboard__lot:last-child { padding-bottom: 0; border-bottom: 0; }
+.admin-dashboard__lot-heading h3 { font-size: 15px; font-weight: 500; }
+.admin-dashboard__lot-heading p { margin-top: 4px; color: #78878c; font-size: 12px; }
+.admin-dashboard__status { border: 1px solid #d8e0e1; border-radius: 999px; background: #f1f4f4; color: #65747a; font-size: 11px; }
+.admin-dashboard__status.is-open { border-color: #bddbd0; background: #e5f2ed; color: #21684f; }
+.admin-dashboard__progress { height: 5px; margin-block: 13px 9px; border-radius: 99px; background: #e7eded; }
+.admin-dashboard__progress span { border-radius: inherit; background: #0d7480; }
+.admin-dashboard__lot-meta { color: #697a80; font-size: 11px; }
+.admin-shortcuts { gap: 0; }
+.admin-shortcuts > p { margin: 6px 0 14px; color: #738187; font-size: 13px; }
+.admin-shortcuts a { padding: 15px 0; border-color: #e3e9ea; }
+.admin-shortcuts a strong { color: #21373c; font-size: 13px; font-weight: 500; }
+.admin-shortcuts a span { color: #76858a; font-size: 12px; line-height: 1.5; }
+
+/* Customer parking selection and genuine map/slot visuals */
+.app-frame--workspace .customer-page { max-width: 1420px; }
+.customer-card__heading,
+.customer-map__heading,
+.customer-booking-form__heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+.customer-select-grid { gap: 16px; }
+.customer-select-grid label,
+.customer-booking-form label,
+.app-frame--workspace .staff-field,
+.app-frame--workspace .ops-toolbar__item { color: #5d6f75; font-size: 12px; font-weight: 400; }
+.customer-select-grid select,
+.customer-booking-form input,
+.customer-booking-form select,
+.customer-booking-form textarea,
+.app-frame--workspace .staff-field input,
+.app-frame--workspace .staff-field select,
+.app-frame--workspace .staff-field textarea,
+.app-frame--workspace .mp-form select,
+.app-frame--workspace .header__account-field input {
+  min-height: 42px;
+  border-color: #cbd6d9;
+  border-radius: 8px;
+  background: #fff;
+  color: #263b40;
+  font-size: 14px;
+}
+.customer-map { overflow: hidden; border: 1px solid #d6dfe1; border-radius: 12px; background: #fbfcfc; }
+.customer-map__heading { padding: 18px 20px; border-bottom: 1px solid #e1e7e8; }
+.customer-map__canvas { min-height: 360px; }
+.customer-map__route-summary { margin: 12px 18px; color: #50636a; font-size: 13px; }
+.customer-slot-grid { gap: 8px; }
+.customer-slot,
+.customer-slot-button { border-color: #cbd8d9; border-radius: 8px; background: #fbfcfc; }
+.customer-slot--empty,
+.customer-slot-button.is-available { border-color: #a8cfc2; background: #eaf5f1; color: #285e50; }
+.customer-slot--occupied,
+.customer-slot-button.is-occupied { background: #eef1f2; color: #536267; }
+.customer-slot--reserved,
+.customer-slot-button.is-reserved { border-color: #e4cda9; background: #fbf4e8; color: #7d5b2e; }
+.customer-slot-button:hover:not(:disabled) { border-color: #0d7480; box-shadow: 0 0 0 2px #0d74801c; }
+.customer-booking-form { margin-top: 22px; border-top: 1px solid #e0e7e8; padding-top: 24px; }
+.customer-booking-form__actions { gap: 10px; }
+.customer-booking-vehicle,
+.customer-booking-profile { border: 1px solid #d9e1e3; border-radius: 10px; background: #f3f6f6; }
+.customer-booking-item { border: 1px solid #d9e1e3; border-radius: 10px; background: #fbfcfc; }
+.customer-lot-summary { border-left: 3px solid #0d7480; }
+
+/* Staff gate, automatic admission, verification and monthly pass operations */
+.app-frame--workspace .staff-context-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 24px;
+  margin: 0 0 20px;
+  padding: 15px 18px;
+  border: 1px solid #d6dfe1;
+  border-left: 3px solid #0d7480;
+  border-radius: 10px;
+  background: #fbfcfc;
+}
+.staff-context-select label { color: #62747a; font-size: 11px; }
+.staff-context-meta { color: #52656b; font-size: 12px; }
+.staff-lot-state { border-radius: 999px; font-size: 11px; }
+.staff-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.staff-metrics article { display: flex; flex-direction: column; gap: 3px; }
+.staff-workspace-meta { color: #718086; font-size: 12px; }
+.staff-view { margin-top: 18px; }
+.staff-work-grid,
+.staff-verification-grid { gap: 18px; align-items: start; }
+.staff-side-stack { display: grid; gap: 18px; }
+.staff-panel-heading { padding-bottom: 15px; border-bottom: 1px solid #e2e8e9; }
+.staff-panel-heading h2 { font-size: 17px; font-weight: 400; }
+.staff-eyebrow { color: #6e8186; font: 10px "Chivo Mono", monospace; letter-spacing: .015em; text-transform: none; }
+.staff-icon-tile { border-radius: 8px; background: #e0efef; color: #0d7480; }
+.staff-check,
+.staff-capture,
+.staff-queue-item,
+.staff-booking-checkin,
+.staff-queue-item { border-color: #d8e1e3; border-radius: 9px; background: #f7f9f9; }
+.staff-button--danger { border-color: #ab555a; background: #ab555a; color: #fff; }
+.staff-button--danger:hover:not(:disabled) { border-color: #91464b; background: #91464b; color: #fff; }
+.staff-file-button { border-radius: 8px; background: #f8fafa; color: #24545a; }
+.staff-plate,
+.staff-plate-input,
+.booking-demo__plate { font-family: "Chivo Mono", monospace; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.staff-count { border: 1px solid #d6e0e1; background: #eef3f3; color: #51656b; }
+.staff-booking-item,
+.staff-queue-item { border-radius: 9px; transition: background-color 150ms ease, border-color 150ms ease; }
+.staff-booking-item:hover,
+.staff-queue-item:hover { border-color: #9db5b8; background: #f1f7f6; }
+.staff-booking-item.is-new { border-left: 3px solid #0d7480; }
+.staff-map-floor,
+.staff-map-bank { border-color: #d9e2e3; border-radius: 9px; background: #f8fafa; }
+.staff-map-slot { border-radius: 6px; }
+.staff-map-slot--EMPTY { background: #e3f2ed; color: #286a54; }
+.staff-map-slot--OCCUPIED { background: #e8edef; color: #526267; }
+.staff-map-slot--RESERVED { background: #f8efdf; color: #855d22; }
+.staff-map-slot.is-selected { outline: 2px solid #0d7480; outline-offset: 1px; }
+.operations-session-list { gap: 8px; }
+.operations-session { border: 1px solid #d8e1e3; border-radius: 9px; background: #f8fafa; }
+.operations-session.is-selected { border-color: #0d7480; background: #eef7f5; box-shadow: inset 3px 0 #0d7480; }
+.staff-photo,
+.staff-photo-empty { border-radius: 8px; }
+.app-frame--workspace .staff-table-wrap { overflow-x: auto; }
+.staff-notice { border-radius: 9px; }
+
+/* Monthly pass purchase and PayOS result screens */
+.mp-page { max-width: 1040px; }
+.mp-page > .workspace-heading { margin-bottom: 28px; }
+.mp-page > .workspace-panel { margin-top: 18px; }
+.mp-page .workspace-panel[aria-labelledby="mp-mine"] { background: #f8fafa; }
+.mp-passes { gap: 12px; }
+.mp-pass {
+  padding: 18px;
+  border-color: #d8e1e3;
+  border-radius: 10px;
+  background: #fff;
+}
+.mp-pass--active { border-color: #9bc8b7; background: #f4faf7; }
+.mp-pass__head strong { font-size: 15px; font-weight: 500; letter-spacing: -.02em; }
+.mp-pass dl div { padding-block: 5px; border-bottom: 1px solid #edf0f1; font-size: 12px; }
+.mp-pass dl div:last-child { border-bottom: 0; }
+.mp-pass dt { color: #697a80; }
+.mp-pass dd { color: #273d42; font-weight: 500; }
+.mp-pass__left { color: #286a54; font: 12px "Chivo Mono", monospace; }
+.mp-pass__note { color: #815b28; font-size: 12px; }
+.mp-plans { gap: 8px; }
+.mp-plan {
+  min-height: 62px;
+  padding: 14px 16px;
+  border-color: #d2dcde;
+  border-radius: 9px;
+  background: #fff;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+.mp-plan:hover { border-color: #91adaf; background: #f8fbfb; }
+.mp-plan--on { border-color: #0d7480; background: #eef7f5; box-shadow: inset 3px 0 #0d7480; }
+.mp-plan__name { color: #263a3f; font-weight: 500; }
+.mp-plan__term { color: #6a7a80; font-size: 12px; }
+.mp-plan__price { color: #1c3c41; font: 500 14px "Chivo Mono", monospace; }
+.mp-hint { border-color: #e6d7bb; border-radius: 8px; background: #f9f4e9; color: #70552e; font-size: 13px; }
+.mp-summary { color: #31464b; font-size: 14px; }
+.mp-fine { color: #748187; font-size: 12px; }
+.mp-result { width: min(100%, 680px); padding: 30px !important; }
+.mp-result__state { gap: 12px; font-size: 18px; font-weight: 400; }
+.mp-result__state--ok { color: #286a54; }
+.mp-result__state--bad { color: #a35458; }
+.mp-result__facts { width: 100%; padding-block: 14px; border-top: 1px solid #e1e8e9; border-bottom: 1px solid #e1e8e9; }
+.mp-result__facts div { justify-content: space-between; padding-block: 5px; }
+.mp-result__facts dt { color: #67787e; }
+.mp-result__facts dd { color: #24383d; font: 13px "Chivo Mono", monospace; }
+
+/* 3D parking viewer: keep the parking model visually dominant and controls quiet. */
+.parking-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; padding: 16px; }
+.parking-summary { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.parking-stat { min-height: 92px; padding: 16px; }
+.parking-stat span { color: #66777d; font-size: 11px; }
+.parking-stat strong { margin-top: 8px; font: 400 27px "Chivo Mono", monospace; letter-spacing: -.06em; }
+.parking-stat--empty { border-top: 2px solid #65a995; }
+.parking-stat--occupied { border-top: 2px solid #839196; }
+.parking-stat--reserved { border-top: 2px solid #c7954e; }
+.parking-stat--maintenance { border-top: 2px solid #ac7175; }
+.parking-workbench { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 14px; align-items: stretch; }
+.parking-viewport-panel { min-height: 560px; background: #e9eff0; }
+.parking-panel-title { border-bottom: 1px solid #d7e0e1; background: #f9fbfb; }
+.parking-panel-title strong { color: #22383d; font-weight: 500; }
+.parking-panel-title small { color: #66777d; }
+.parking-live-badge { border-color: #bad8cd; border-radius: 999px; background: #e4f2ed; color: #286a54; font-size: 11px; }
+.parking-canvas-wrap { background: #e8eff0; }
+.parking-view-note { color: #66777d; }
+.parking-inspector { min-width: 0; padding: 18px; }
+.parking-inspector-title { padding-bottom: 14px; border-bottom: 1px solid #e1e7e8; }
+.parking-inspector-title h2 { font-size: 17px; font-weight: 400; }
+.parking-slot-row { min-height: 52px; border-bottom: 1px solid #e6ebec; border-radius: 0; }
+.parking-slot-row:hover { background: #f0f7f5; }
+.parking-slot-row.is-selected { border-color: #c0dcd5; background: #edf7f4; }
+.parking-sync { border-color: #d7e0e1; border-radius: 8px; background: #fbfcfc; }
+.parking-assistant { border-radius: 10px; }
+
+/* Shared dialogs, notices, empty states and feedback */
+.app-frame--workspace .header__notification-popup,
+.app-frame--workspace .header__profile-popup,
+.app-frame--workspace .ops-modal,
+.app-frame--workspace .policy-modal,
+.app-frame--workspace .header__account-modal {
+  border-color: #d4dddf;
+  border-radius: 12px;
+  background: #fbfcfc;
+  box-shadow: 0 18px 50px rgba(21, 43, 49, .14);
+}
+.app-frame--workspace .header__profile-trigger { border-color: #d4dddf; border-radius: 9px; background: #fbfcfc; }
+.app-frame--workspace .header__profile-avatar { border-radius: 8px; background: #1d353a; }
+.app-frame--workspace .header__profile-role { border: 1px solid #d6e0e1; border-radius: 999px; background: #eef3f3; color: #51656b; }
+.app-frame--workspace .header__profile-logout { border-color: #ab555a; border-radius: 8px; background: #ab555a; }
+.app-frame--workspace .workspace-error,
+.app-frame--workspace .customer-message--error { border-color: #e6c8ca; background: #f8eeee; color: #874e51; }
+.app-frame--workspace .workspace-success,
+.app-frame--workspace .customer-message--success { border-color: #c2ddd2; background: #edf6f2; color: #286a54; }
+.app-frame--workspace .workspace-note,
+.app-frame--workspace .workspace-empty,
+.app-frame--workspace .staff-empty,
+.app-frame--workspace .staff-empty-small { color: #718086; }
+
+@media (max-width: 1100px) {
+  .app-frame--workspace { --sidebar-width: 232px; }
+  .app-frame--workspace .container { width: min(calc(100% - 48px), 1440px); }
+  .parking-workbench { grid-template-columns: minmax(0, 1fr) 290px; }
+  .app-frame--workspace .admin-dashboard__metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .app-frame--workspace { --sidebar-width: 0px; --shell-header: 112px; }
+  .app-frame--workspace .header { height: var(--shell-header); }
+  .app-frame--workspace .header__inner { height: 60px; min-height: 60px; padding: 0 16px; gap: 10px; }
+  .app-frame--workspace .header__brand { width: auto; color: #1f3038; }
+  .app-frame--workspace .header__brand::before { display: none; }
+  .app-frame--workspace .header__context { display: flex; padding-left: 8px; }
+  .app-frame--workspace .header__context strong { font-size: 13px; }
+  .app-frame--workspace .header__nav {
+    position: absolute;
+    inset: 60px 0 auto;
+    width: 100%;
+    height: 52px;
+    padding: 4px 10px;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 5px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-top: 1px solid #2b4148;
+  }
+  .app-frame--workspace .header__nav::before { display: none; }
+  .app-frame--workspace .header__nav a { min-width: max-content; min-height: 42px; padding: 8px 11px; font-size: 11px; }
+  .app-frame--workspace .header__nav a.nav-3d { order: 0; margin: 0; }
+  .app-frame--workspace > main { margin-left: 0; padding-top: var(--shell-header); }
+  .app-frame--workspace .container,
+  .app-frame--workspace .workspace,
+  .app-frame--workspace .customer-page,
+  .app-frame--workspace .staff-workspace,
+  .app-frame--workspace .parking-scene-page,
+  .app-frame--workspace .ops-page-container,
+  .app-frame--workspace .booking-demo__container { width: min(calc(100% - 28px), 1440px); }
+  .app-frame--workspace .workspace,
+  .app-frame--workspace .customer-page,
+  .app-frame--workspace .staff-workspace,
+  .app-frame--workspace .parking-scene-page,
+  .app-frame--workspace .ops-page-container,
+  .app-frame--workspace .booking-demo__container { padding-top: 26px; padding-bottom: 40px; }
+  .app-frame--workspace .admin-dashboard__metrics,
+  .app-frame--workspace .staff-metrics,
+  .app-frame--workspace .manager-metrics,
+  .app-frame--workspace .customer-stat-grid,
+  .app-frame--workspace .role-dashboard__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .app-frame--workspace .admin-dashboard__columns,
+  .app-frame--workspace .customer-select-grid,
+  .app-frame--workspace .parking-workbench { grid-template-columns: 1fr; }
+  .app-frame--workspace .workspace-panel,
+  .app-frame--workspace .customer-card,
+  .app-frame--workspace .staff-panel,
+  .app-frame--workspace .admin-dashboard__panel,
+  .app-frame--workspace .ops-dashboard-card,
+  .app-frame--workspace .booking-demo__panel { padding: 18px; }
+  .parking-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .parking-viewport-panel { min-height: 440px; }
+  .parking-inspector { min-height: 300px; }
+  .customer-map__canvas { min-height: 290px; }
+  .staff-metrics article { min-height: 96px; }
+  .mp-result { padding: 22px !important; }
+  .app-frame--workspace .header__profile-text { display: none; }
+}
+@media (max-width: 480px) {
+  .app-frame--workspace .header__context { display: none; }
+  .app-frame--workspace .logo__text { display: inline; font-size: 13px; }
+  .app-frame--workspace .header__actions { margin-left: auto; }
+  .app-frame--workspace .admin-dashboard__metrics,
+  .app-frame--workspace .staff-metrics { gap: 9px; }
+  .app-frame--workspace .admin-dashboard__metric,
+  .app-frame--workspace .staff-metrics > article,
+  .app-frame--workspace .manager-metrics > *,
+  .app-frame--workspace .customer-stat-grid > *,
+  .app-frame--workspace .role-dashboard__stats > * { min-height: 94px; padding: 13px; }
+  .app-frame--workspace .admin-dashboard__metric strong,
+  .app-frame--workspace .staff-metrics strong { font-size: 25px; }
+  .app-frame--workspace .admin-dashboard__columns { gap: 12px; }
+  .app-frame--workspace .admin-dashboard__panel-heading { flex-direction: column; }
+  .app-frame--workspace .customer-card__heading,
+  .app-frame--workspace .customer-map__heading { flex-direction: column; }
+  .app-frame--workspace .customer-page__actions { width: 100%; }
+  .app-frame--workspace .parking-toolbar { align-items: stretch; }
+  .parking-summary { gap: 8px; }
+  .parking-stat { min-height: 78px; padding: 12px; }
+  .parking-stat strong { font-size: 23px; }
+  .parking-viewport-panel { min-height: 360px; }
+  .staff-context-bar { align-items: stretch; }
+  .app-frame--workspace .staff-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mp-plan { grid-template-columns: auto minmax(0, 1fr); }
+  .mp-plan__term,
+  .mp-plan__price { grid-column: 2; }
+}
+
+/* Bring route-level stylesheets into the same quiet visual system. */
+.app-frame--workspace .ops-page-container { gap: 18px; padding: 28px 0 56px; }
+.app-frame--workspace .ops-toolbar,
+.app-frame--workspace .ops-table-container,
+.app-frame--workspace .timetable-wrapper {
+  border: 1px solid #d8e1e3;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: none;
+}
+.app-frame--workspace .ops-toolbar { padding: 14px 16px; }
+.app-frame--workspace .ops-toolbar__item { color: #53666c; font-size: 12px; }
+.app-frame--workspace .ops-toolbar__item select,
+.app-frame--workspace .ops-toolbar__item input {
+  border-color: #d4dddf;
+  border-radius: 7px;
+  color: #263b40;
+}
+.app-frame--workspace .ops-toolbar__item select:focus,
+.app-frame--workspace .ops-toolbar__item input:focus { border-color: #0d7480; box-shadow: 0 0 0 3px rgba(13,116,128,.12); }
+.app-frame--workspace .ops-btn-sm { border-radius: 7px; font-weight: 500; transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease; }
+.app-frame--workspace .ops-btn-sm--primary { background: #0d7480; }
+.app-frame--workspace .ops-btn-sm--primary:hover { background: #0a616b; }
+.app-frame--workspace .ops-btn-sm--outline { border-color: #d4dddf; color: #40565c; }
+.app-frame--workspace .ops-btn-sm--outline:hover { border-color: #aebfc1; background: #f4f8f8; }
+.app-frame--workspace .shift-legend { color: #65767b; font-weight: 400; }
+.app-frame--workspace .shift-legend__dot { width: 9px; height: 9px; border: 0; border-radius: 50%; }
+.app-frame--workspace .shift-legend__dot--empty { background: #64a88c; }
+.app-frame--workspace .shift-legend__dot--upcoming { background: #c99a50; }
+.app-frame--workspace .shift-legend__dot--ended { background: #b6767b; }
+.app-frame--workspace .timetable-grid { min-width: 900px; }
+.app-frame--workspace .timetable-grid th,
+.app-frame--workspace .timetable-grid td { border-color: #e5ebec; padding: 10px; }
+.app-frame--workspace .timetable-grid th { background: #f7f9f9; color: #52656a; font-size: 11px; font-weight: 500; }
+.app-frame--workspace .timetable-grid th.is-today { border-bottom: 2px solid #0d7480; background: #eef7f5; color: #0d6871; }
+.app-frame--workspace .timetable-grid td.shift-header-col { background: #f8fafa; color: #65767b; font-weight: 500; }
+.app-frame--workspace .shift-slot { min-height: 90px; border-width: 1px; border-radius: 7px; padding: 9px; transition: background-color 150ms ease, border-color 150ms ease; }
+.app-frame--workspace .shift-slot:hover { transform: none; box-shadow: none; }
+.app-frame--workspace .shift-slot--empty { border-color: #c5e1d5; background: #edf6f2; color: #286a54; }
+.app-frame--workspace .shift-slot--empty:hover { border-color: #8ebdab; background: #e5f2ed; }
+.app-frame--workspace .shift-slot--upcoming { border-color: #ead9b8; background: #f8f2e7; color: #805c2a; }
+.app-frame--workspace .shift-slot--upcoming:hover { border-color: #d5b87f; background: #f5ecd9; }
+.app-frame--workspace .shift-slot--ended { border-color: #e6cacc; background: #f8eeee; color: #8a5155; }
+.app-frame--workspace .shift-slot--ended:hover { border-color: #d5a8ab; background: #f4e7e8; }
+.app-frame--workspace .shift-slot__top { font-weight: 500; }
+.app-frame--workspace .shift-slot__badge { border-radius: 999px; background: rgba(255,255,255,.72); font-weight: 400; }
+.app-frame--workspace .ops-table { font-size: 12px; }
+.app-frame--workspace .ops-table th { background: #f7f9f9; color: #65767b; font-size: 10px; font-weight: 500; letter-spacing: .04em; text-transform: uppercase; }
+.app-frame--workspace .ops-table th,
+.app-frame--workspace .ops-table td { border-color: #e5ebec; padding: 12px 14px; }
+.app-frame--workspace .ops-table tbody tr:nth-child(even) td { background: #fafbfb; }
+.app-frame--workspace .ops-table tbody tr:hover td { background: #f0f7f5; }
+.app-frame--workspace .ops-badge { padding: 3px 8px; font-weight: 500; }
+.app-frame--workspace .ops-badge--success { background: #e4f2ed; color: #286a54; }
+.app-frame--workspace .ops-badge--warning { background: #f8efdf; color: #855d22; }
+.app-frame--workspace .ops-badge--danger { background: #f7e9e9; color: #97565a; }
+.app-frame--workspace .ops-badge--neutral { background: #edf1f2; color: #52656b; }
+.app-frame--workspace .mp-page { max-width: 1040px; }
+.app-frame--workspace .mp-pass,
+.app-frame--workspace .mp-plan { border-radius: 10px; }
+.app-frame--workspace .mp-pass { border-color: #d8e1e3; }
+.app-frame--workspace .mp-plan { border-color: #d2dcde; }
+.app-frame--workspace .mp-plan--on { border-color: #0d7480; }
+.app-frame--workspace .staff-context-bar,
+.app-frame--workspace .staff-panel-heading { color: #263b40; }
+.app-frame--workspace .parking-toolbar,
+.app-frame--workspace .parking-inspector { border-color: #d8e1e3; }
+@media (max-width: 760px) {
+  .app-frame--workspace .ops-page-container { padding-top: 24px; }
+  .app-frame--workspace .ops-toolbar { align-items: stretch; }
+  .app-frame--workspace .ops-toolbar__filters { align-items: stretch; }
+  .app-frame--workspace .ops-toolbar__actions { flex-wrap: wrap; }
+  .app-frame--workspace .shift-legend { flex-wrap: wrap; }
 }

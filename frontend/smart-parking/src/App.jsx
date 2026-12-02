@@ -1,5 +1,5 @@
 import { Link, Navigate, Routes, Route, useLocation } from "react-router-dom";
-import { lazy, Suspense, useEffect, useSyncExternalStore } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useSyncExternalStore } from "react";
 import RequireRole from "./components/RequireRole.jsx";
 import { getAuthSession, subscribeAuthSession } from "./services/authSession.js";
 import "./app-shell.css";
@@ -23,6 +23,7 @@ const AdminPeople = lazy(() => import("./pages/AdminPeople.jsx"));
 const AdminAuditLogs = lazy(() => import("./pages/AdminAuditLogs.jsx"));
 const StaffWorkspace = lazy(() => import("./pages/StaffWorkspace.jsx"));
 const ParkingScene = lazy(() => import("./pages/ParkingScene.jsx"));
+const PublicParkingPage = lazy(() => import("./pages/PublicParkingPage.jsx"));
 const ParkingSlotManagement = lazy(() => import("./pages/ParkingSlotManagement.jsx"));
 const ProjectInformation = lazy(() => import("./pages/ProjectInformation.jsx"));
 const BookingWorkflowDemo = lazy(() => import("./pages/BookingWorkflowDemo.jsx"));
@@ -41,6 +42,16 @@ export default function App() {
   const session = useSyncExternalStore(subscribeAuthSession, getAuthSession, getAuthSession);
   const workspace = ["/admin", "/manager", "/staff", "/customer", "/parking", "/booking-demo", "/payment"].some(p => pathname.startsWith(p));
   const authPage = pathname === "/login" || pathname === "/register";
+  useLayoutEffect(() => {
+    const body = document.body;
+    body.classList.add("app-frame");
+    body.classList.toggle("app-frame--workspace", workspace);
+    body.classList.toggle("app-frame--auth", authPage);
+    body.classList.toggle("app-frame--landing", pathname === "/");
+    return () => {
+      body.classList.remove("app-frame", "app-frame--workspace", "app-frame--auth", "app-frame--landing");
+    };
+  }, [workspace, authPage, pathname]);
   useEffect(() => {
     if (hash)
       document
@@ -50,12 +61,13 @@ export default function App() {
   }, [pathname, hash]);
 
   return (
-    <div className={`app-frame ${workspace ? "app-frame--workspace" : authPage ? "app-frame--auth" : ""}`}>
+    <>
       <Header workspace={workspace} />
       <main id="main-content">
         <Suspense fallback={<RouteLoader />}>
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/bai-do" element={<PublicParkingPage />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/thong-tin/:topic" element={<ProjectInformation />} />
@@ -99,6 +111,6 @@ export default function App() {
       {!workspace && !authPage && (
           <Footer />
         )}
-    </div>
+    </>
   );
 }

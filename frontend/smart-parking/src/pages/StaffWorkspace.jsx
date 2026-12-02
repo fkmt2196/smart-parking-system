@@ -2,12 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import RequireRole from "../components/RequireRole.jsx";
 import StaffBookings from "../components/staff/StaffBookings.jsx";
-import BookingDispatchQueue from "../components/staff/BookingDispatchQueue.jsx";
 import GateOperations from "../components/staff/GateOperations.jsx";
-import {
-  StaffDispatches,
-  StaffSessions,
-} from "../components/staff/StaffLists.jsx";
+import StaffMyShifts from "../components/staff/StaffMyShifts.jsx";
 import { TicketVerification } from "../components/staff/TicketOperations.jsx";
 import "../operations.css";
 import {
@@ -17,23 +13,19 @@ import {
   useStaffQuery,
 } from "../components/staff/StaffUI.jsx";
 import { staffApi } from "../services/staffApi.js";
+import { operationsRequest } from "../services/operationsApi.js";
+import { DUTY_LABELS, activeShiftDuty } from "../services/shiftSchedule.js";
 import "../staff.css";
 
 const views = [
-  { id: "booking-dispatch", name: "Điều phối vị trí", description: "Xác nhận xe đã đỗ vào ô nào và gán ô cho xe đã qua cổng" },
   { id: "bookings", name: "Xe đặt qua web", description: "Xác nhận xe đặt trước đến cổng" },
   { id: "entry", name: "Cổng: xe vào / xe ra", description: "Quét biển số cho xe vào hoặc ra bãi" },
   {
     id: "verify",
-    name: "Sơ đồ 2D & xác minh ô",
-    description: "Xem bãi, cập nhật biển số và xác minh ô xe",
+    name: "Xác nhận chỗ đậu",
+    description: "Kiểm tra ô cảm biến báo có xe, đối chiếu biển số và xác nhận vào hệ thống",
   },
-  { id: "sessions", name: "Xe đang gửi", description: "Tra cứu phiên tại bãi" },
-  {
-    id: "dispatches",
-    name: "Điều phối",
-    description: "Theo dõi kết quả xử lý",
-  },
+  { id: "shifts", name: "Ca của tôi", description: "Xem ca được phân công, Clock-in và Clock-out" },
 ];
 
 function StaffContent() {
@@ -60,12 +52,15 @@ function StaffContent() {
   const lotId = lot?.lotId;
   // Tài khoản Staff luôn thấy đầy đủ workspace. Backend sẽ chặn thao tác nếu
   // chưa được Manager đưa vào một ca đang chạy với nhiệm vụ phù hợp.
+  const loadMyShifts = useCallback((signal) => operationsRequest("/staff/my-shifts", { signal }).then((r) => r.data ?? []), []);
+  const myShifts = useStaffQuery(loadMyShifts);
+  const activeDuty = activeShiftDuty(myShifts.data, lotId) ?? lot?.duty;
   const visibleViews = views;
-  const defaultView = lot?.duty === "SLOT_VERIFIER"
+  const defaultView = activeDuty === "SLOT_VERIFIER"
     ? views.find((item) => item.id === "verify")
     : views.find((item) => item.id === "entry");
   // "Xe đặt qua web" mở từ sidebar/thông báo, không có tab riêng trong dãy tab.
-  const view = lot?.duty === "SLOT_VERIFIER" && selectedView === "entry"
+  const view = activeDuty === "SLOT_VERIFIER" && selectedView === "entry"
     ? defaultView
     : visibleViews.find((item) => item.id === selectedView) ||
       defaultView ||
@@ -144,7 +139,7 @@ function StaffContent() {
                   {lots.data.map((item) => (
                     <option key={item.lotId} value={item.lotId}>
                       {item.lotName}
-                      {item.duty ? ` (${item.duty === "GATE" || item.duty === "GATE_IN" || item.duty === "GATE_OUT" ? "Trực cổng" : item.duty === "SLOT_VERIFIER" ? "Trực khu vực" : "Toàn quyền"})` : ""}
+                      {activeShiftDuty(myShifts.data, item.lotId) ? ` (Ca đang trực: ${DUTY_LABELS[activeShiftDuty(myShifts.data, item.lotId)] ?? ""})` : ""}
                       {!item.isActive ? " · Đóng nhận xe" : ""}
                     </option>
                   ))}
@@ -225,20 +220,12 @@ function StaffContent() {
                 onOpen={open}
               />
             )}
-            {view.id === "booking-dispatch" && (
-              <BookingDispatchQueue {...props} />
-            )}
+            {view.id === "shifts" && <StaffMyShifts onBusyChange={setBusy} lots={lots.data ?? []} />}
             {view.id === "verify" && (
               <TicketVerification
                 {...props}
                 initialSessionId={params.get("sessionId")}
               />
-            )}
-            {view.id === "sessions" && (
-              <StaffSessions {...props} onOpen={open} />
-            )}
-            {view.id === "dispatches" && (
-              <StaffDispatches {...props} onOpen={open} />
             )}
           </section>}
           <p className="staff-permission-note">

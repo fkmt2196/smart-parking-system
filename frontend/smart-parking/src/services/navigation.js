@@ -12,7 +12,6 @@ export const roleNavigation = {
     ["/admin/people", "Tài khoản"],
     ["/admin/audit-logs", "Audit log"],
     ["/parking", "3D"],
-    ["/admin/parking-settings?view=tickets", "Xử lý vé"],
   ],
   MANAGER: [
     ["/manager", "Tổng quan"],
@@ -37,6 +36,12 @@ export const roleNavigation = {
     ["/customer/profile", "Xe của tôi"],
   ],
 };
+
+export function navigationForRole(role) {
+  const normalizedRole = String(role || "").trim().toUpperCase();
+  return roleNavigation[normalizedRole] || [["/parking", "3D"]];
+}
+
 export function staffLocation(view, step) {
   const legacy = {
     verify: { view: "entry", step: "verify" },

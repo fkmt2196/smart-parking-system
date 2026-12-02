@@ -128,7 +128,7 @@ function RevenueDashboard() {
               value={year}
               onChange={(e) => setYear(Number(e.target.value))}
             >
-              {[now.getFullYear() - 2, now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1].map((y) => (
+              {Array.from({ length: now.getFullYear() - 2000 + 1 }, (_, i) => now.getFullYear() - i).map((y) => (
                 <option key={y} value={y}>
                   Năm {y}
                 </option>

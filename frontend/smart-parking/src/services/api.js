@@ -96,7 +96,8 @@ export async function apiRequest(path, options = {}) {
   const session = options.skipAuth ? null : getAuthSession();
   const generation = getAuthGeneration();
   let response = await send(path, options, session?.accessToken);
-  if (response.status === 401 && session && !path.startsWith("/v1/auth/")) {
+  const paymentServiceRoute = path.startsWith("/payments/payos/");
+  if (response.status === 401 && session && !path.startsWith("/v1/auth/") && !paymentServiceRoute) {
     options.signal?.throwIfAborted();
     if (generation !== getAuthGeneration()) throw expired();
     let latest = getAuthSession();

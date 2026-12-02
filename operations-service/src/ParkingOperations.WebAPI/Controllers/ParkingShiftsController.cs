@@ -12,12 +12,16 @@ public sealed class ParkingShiftsController(IParkingShiftService shiftService, I
 {
     [HttpGet("workspace")]
     [Authorize(Roles = "MANAGER")]
-    public async Task<IActionResult> Workspace([FromQuery] int lotId, CancellationToken ct)
+    public async Task<IActionResult> Workspace([FromQuery] int lotId, [FromQuery] DateOnly? from, [FromQuery] DateOnly? to, CancellationToken ct)
     {
         if (lotId <= 0) return BadRequest(new { message = "lotId không hợp lệ." });
         try
         {
-            return Ok(new { data = await shiftService.LoadManagerWorkspaceAsync(lotId, AccessToken(), ct) });
+            return Ok(new { data = await shiftService.LoadManagerWorkspaceAsync(lotId, from, to, AccessToken(), ct) });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
         }
         catch (UnauthorizedAccessException)
         {
@@ -55,6 +59,20 @@ public sealed class ParkingShiftsController(IParkingShiftService shiftService, I
         {
             logger.LogWarning(ex, "Core authorization check failed while assigning staff to shift {ShiftId}", id);
             return StatusCode(StatusCodes.Status503ServiceUnavailable, new { message = "Không xác minh được phân công nhân viên với Core. Hãy thử lại sau." });
+        }
+    }
+
+    [HttpDelete("{id:guid}/assignments/{staffId:long}")]
+    [Authorize(Roles = "MANAGER")]
+    public async Task<IActionResult> RemoveAssignment(Guid id, long staffId, [FromQuery] string? reason, CancellationToken ct)
+    {
+        if (!TryActor(out var actorId))
+            return Unauthorized(new { message = "Không xác định được người dùng từ access token." });
+        try { return ToActionResult(await shiftService.RemoveAssignmentAsync(id, staffId, actorId, reason, AccessToken(), ct)); }
+        catch (HttpRequestException ex)
+        {
+            logger.LogWarning(ex, "Core authorization check failed while removing staff {StaffId} from shift {ShiftId}", staffId, id);
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new { message = "Không xác minh được quyền với Core. Hãy thử lại sau." });
         }
     }
 

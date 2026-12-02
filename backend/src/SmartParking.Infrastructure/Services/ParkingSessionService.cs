@@ -1,4 +1,4 @@
-﻿using SmartParking.Persistence.Data; // ParkingLotLockHelper
+using SmartParking.Persistence.Data; // ParkingLotLockHelper
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -49,6 +49,8 @@ public class ParkingSessionService : IParkingSessionService
         if (session == null) return (false, "Không tìm thấy phiên gửi xe.", null);
         if (actorId == null || !await _authService.CanOperateGateOutAsync(actorId.Value, actorRole, session.LotId, ct))
             return (false, "Bạn không được phân công xử lý thanh toán tại cổng ra của bãi này.", null);
+        if (session.IsMonthlyPass)
+            return (false, "Phiên vé tháng không thu phí tại checkout.", null);
         if (!await _authService.CanOperateAreaAsync(actorId.Value, actorRole, session.LotId, StaffDuties.GateOut,
                 session.CurrentSlot?.FloorId, session.ZoneId ?? session.CurrentSlot?.ZoneId, ct))
             return (false, "Phiên xe nằm ngoài tầng hoặc khu vực được phân công.", null);
@@ -107,7 +109,28 @@ public class ParkingSessionService : IParkingSessionService
             .Where(s => (s.CheckInTime >= startUtc && s.CheckInTime < endUtc)
                      || (s.CheckOutTime != null && s.CheckOutTime >= startUtc && s.CheckOutTime < endUtc)
                      || (s.PaidAt != null && s.PaidAt >= startUtc && s.PaidAt < endUtc))
-            .Select(s => new { s.CheckInTime, s.CheckOutTime, s.PaidAt, s.TotalFee })
+            .Select(s => new
+            {
+                s.CheckInTime,
+                s.CheckOutTime,
+                s.PaidAt,
+                s.TotalFee,
+                PrepaidAmount = s.Booking != null && s.Booking.PaymentStatus == "PAID"
+                    ? s.Booking.PrepaidAmount ?? 0m
+                    : 0m
+            })
+            .ToListAsync(ct);
+
+        // Khoản cọc được ghi nhận lúc thanh toán booking, kể cả khi xe chưa tới bãi.
+        var prepaidPayments = _context.Bookings.AsNoTracking()
+            .Where(b => b.PaymentStatus == "PAID" && b.PaymentPaidAt != null
+                && b.PaymentPaidAt >= startUtc && b.PaymentPaidAt < endUtc);
+        if (lotId.HasValue)
+            prepaidPayments = prepaidPayments.Where(b => b.LotId == lotId.Value);
+        else if (allowedLotIds != null && allowedLotIds.Count > 0)
+            prepaidPayments = prepaidPayments.Where(b => allowedLotIds.Contains(b.LotId));
+        var prepaidRows = await prepaidPayments
+            .Select(b => new { b.PaymentPaidAt, Amount = b.PrepaidAmount ?? 0m })
             .ToListAsync(ct);
 
         var daysInMonth = DateTime.DaysInMonth(year, month);
@@ -128,7 +151,12 @@ public class ParkingSessionService : IParkingSessionService
             if (r.CheckOutTime is { } outTime && InMonth(outTime))
                 days[(outTime + offset).Day - 1].CheckOuts++;
             if (r.PaidAt is { } paid && InMonth(paid))
-                days[(paid + offset).Day - 1].Revenue += r.TotalFee;
+                days[(paid + offset).Day - 1].Revenue += Math.Max(0m, r.TotalFee - r.PrepaidAmount);
+        }
+        foreach (var payment in prepaidRows)
+        {
+            if (payment.PaymentPaidAt is { } paid && InMonth(paid))
+                days[(paid + offset).Day - 1].Revenue += payment.Amount;
         }
 
         // Lấy 50 giao dịch đã thanh toán gần nhất trong tháng
@@ -166,7 +194,7 @@ public class ParkingSessionService : IParkingSessionService
     }
 
     public const string LegacyCheckInRetiredMessage =
-        "Check-in theo biển số đã ngừng. Tiếp nhận xe vãng lai bằng vé tại khu TRANSIENT qua API operations/entries.";
+        "Biển số chưa đăng ký vé tháng còn hiệu lực tại bãi này.";
 
     public async Task<(bool Success, string Message, ParkingSessionDto? Data)> CheckInAsync(
         CheckInRequestDto request,
@@ -193,14 +221,49 @@ public class ParkingSessionService : IParkingSessionService
         }
 
         if (!await _authService.CanOperateGateInAsync(actorId ?? 0, actorRole, request.LotId, ct))
-        {
-            return (false, "Bạn không có quyền thực hiện nghiệp vụ cổng (GATE) tại bãi đỗ xe này.", null);
-        }
+            return (false, "Bạn không có quyền thực hiện nghiệp vụ cổng vào (GATE) tại bãi đỗ xe này.", null);
 
-        // Từ khi ô đỗ bắt buộc thuộc một khu (ParkingSlot.ZoneId), check-in theo biển số kiểu cũ không còn đường hợp lệ:
-        // bãi có khu phải tiếp nhận bằng vé/EventId, bãi chưa có khu thì sức chứa vận hành = 0. Trả lỗi rõ ràng thay vì
-        // báo "hết chỗ" gây hiểu nhầm. Không tạo phiên, không đụng ô.
-        return (false, LegacyCheckInRetiredMessage, null);
+        var now = DateTime.UtcNow;
+        var passCandidates = await _context.ParkingPasses
+            .Include(p => p.Vehicle).ThenInclude(v => v.User)
+            .Where(p => p.LotId == request.LotId && p.Status == "ACTIVE"
+                && p.StartsAtUtc <= now && p.EndsAtUtc > now)
+            .ToListAsync(ct);
+        var matchingPasses = passCandidates.Where(p => PlateNumberHelper.IsMatch(p.Vehicle.PlateNumber, normalizedPlate)).ToList();
+        if (matchingPasses.Count != 1) return (false, LegacyCheckInRetiredMessage, null);
+        var pass = matchingPasses[0];
+
+        var alreadyOpen = await _context.ParkingSessions.AnyAsync(s => s.PlateNumber == normalizedPlate
+            && (s.Status == SessionStatuses.Active || s.Status == SessionStatuses.Paid), ct);
+        if (alreadyOpen) return (false, $"Xe '{normalizedPlate}' đã có phiên gửi đang hoạt động.", null);
+
+        var session = new ParkingSession
+        {
+            LotId = request.LotId,
+            VehicleId = pass.VehicleId,
+            Vehicle = pass.Vehicle,
+            PlateNumber = normalizedPlate,
+            CheckInTime = now,
+            Status = SessionStatuses.Active,
+            IsMonthlyPass = true,
+            VerificationStatus = "VERIFIED",
+            CheckInImageUrl = request.CheckInImageUrl?.Trim(),
+            CreatedAt = now,
+            UpdatedAt = now
+        };
+        _context.ParkingSessions.Add(session);
+        await _context.SaveChangesAsync(ct);
+        await LogAuditAsync(
+            action: "CHECK_IN_MONTHLY_PASS",
+            targetEntity: "parking_sessions",
+            targetId: session.Id.ToString(),
+            oldValues: null,
+            newValues: new { session.Id, session.LotId, session.PlateNumber, ParkingPassId = pass.Id, session.CheckInTime },
+            actorId: actorId,
+            ct: ct);
+        await _context.SaveChangesAsync(ct);
+        return (true, "Vé tháng hợp lệ. Đã ghi nhận xe vào bãi, không yêu cầu thanh toán khi checkout.",
+            MapToDto(session, lot.Name, null, null));
     }
 
     public async Task<(bool Success, string Message, ParkingSessionDto? Data)> CheckInBookingAtGateAsync(
@@ -614,8 +677,7 @@ public class ParkingSessionService : IParkingSessionService
                 // P0: chỉ cho xe ra khi Payment Service đã xác nhận thanh toán (status PAID, đặt qua
                 // RecordPaymentClearanceAsync trusted flow). Kiểm tra lại dưới lock/transaction sau reload.
                 // AllowExitWithoutPayment từ client KHÔNG phải bypass; ngoại lệ phí 0 cần contract được duyệt.
-                // Ngoại lệ duy nhất: xe vào bằng vé tháng (đã được staff đối chiếu vé còn hiệu lực lúc vào) không phát sinh phí.
-                // Giá trị MONTHLY_PASS chỉ được đặt bởi ParkingOperationsService.EnterWithPass.
+                // Vé tháng được xác định từ trạng thái xác minh đã ghi nhận khi xe vào.
                 var isPassSession = session.VerificationStatus == VerificationStatuses.MonthlyPass;
                 if (session.Status != SessionStatuses.Paid && !isPassSession)
                 {
@@ -935,15 +997,25 @@ public class ParkingSessionService : IParkingSessionService
             return null;
         }
 
-        var query = _context.ParkingSessions
+        var openSessions = _context.ParkingSessions
             .AsNoTracking()
             .Include(s => s.Lot)
             .Include(s => s.CurrentSlot)
                 .ThenInclude(sl => sl!.Floor)
             .Include(s => s.Vehicle)
-            .Where(s => s.PlateNumber == normalizedPlate && (s.Status == SessionStatuses.Active || s.Status == SessionStatuses.Paid));
+            .Where(s => s.Status == SessionStatuses.Active || s.Status == SessionStatuses.Paid);
 
-        var session = await query.FirstOrDefaultAsync(ct);
+        var session = await openSessions.Where(s => s.PlateNumber == normalizedPlate).FirstOrDefaultAsync(ct);
+        if (session == null)
+        {
+            // Xe vãng lai vừa vào chưa được đối chiếu tại ô: mới chỉ có biển số tạm do AI đọc (PlateNumber còn trống).
+            // Không tìm theo biển tạm thì cổng sẽ coi xe này là xe mới và cho vào lần hai.
+            var unverified = await openSessions
+                .Where(s => s.PlateNumber == "" && s.TemporaryPlateNumber != null)
+                .ToListAsync(ct);
+            session = unverified.FirstOrDefault(s => PlateNumberHelper.IsMatch(s.TemporaryPlateNumber, normalizedPlate));
+        }
+
         if (session == null)
         {
             return null;
@@ -1044,6 +1116,59 @@ public class ParkingSessionService : IParkingSessionService
             .ToListAsync(ct);
 
         return slots;
+    }
+
+    public async Task<(bool Success, string Message, ParkingSessionDto? Data)> ConfirmSensorOccupiedSlotAsync(
+        long slotId, string plateNumber, long? actorId, string actorRole, string? ipAddress, CancellationToken ct = default)
+    {
+        var plate = PlateNumberHelper.Normalize(plateNumber);
+        if (!PlateNumberHelper.IsValidPlateFormat(plate))
+            return (false, "Biển số ô tô không đúng định dạng. Ví dụ hợp lệ: 51F-123.45.", null);
+        var slot = await _context.ParkingSlots.Include(s => s.Floor).ThenInclude(f => f.Lot)
+            .FirstOrDefaultAsync(s => s.Id == slotId && s.IsActive, ct);
+        if (slot == null) return (false, "Không tìm thấy ô đỗ đang hoạt động.", null);
+        if (actorId == null || !await _authService.CanOperateAreaAsync(actorId.Value, actorRole,
+                slot.Floor.LotId, StaffDuties.SlotVerifier, slot.FloorId, slot.ZoneId, ct))
+            return (false, "Bạn không được phân công xác nhận ô tại khu vực này.", null);
+        if (slot.PhysicalStatus != SlotPhysicalStatuses.Occupied)
+            return (false, "Cảm biến hiện chưa báo có xe tại ô này. Làm mới sơ đồ rồi kiểm tra lại.", null);
+        if (await _context.ParkingSessions.AnyAsync(s => s.PlateNumber == plate
+                && (s.Status == SessionStatuses.Active || s.Status == SessionStatuses.Paid), ct))
+            return (false, "Biển số này đã có phiên gửi xe đang hoạt động.", null);
+        if (await _context.ParkingSessions.AnyAsync(s => s.CurrentSlotId == slotId
+                && (s.Status == SessionStatuses.Active || s.Status == SessionStatuses.Paid), ct))
+            return (false, "Ô này đã được liên kết với một phiên gửi xe khác.", null);
+
+        var now = DateTime.UtcNow;
+        var session = new ParkingSession
+        {
+            LotId = slot.Floor.LotId, CurrentSlotId = slot.Id, ZoneId = slot.ZoneId,
+            PlateNumber = plate, CheckInTime = now, Status = SessionStatuses.Active,
+            VerificationStatus = "VERIFIED", VerifiedBy = actorId, VerifiedAt = now,
+            Revision = 1, CreatedAt = now, UpdatedAt = now
+        };
+        await using var transaction = await _context.BeginTransactionAsync(ct);
+        _context.ParkingSessions.Add(session);
+        try
+        {
+            await _context.SaveChangesAsync(ct);
+            _context.AuditLogs.Add(new AuditLog
+            {
+                ActorId = actorId, Action = "CONFIRM_SENSOR_OCCUPIED_SLOT", TargetEntity = "parking_sessions",
+                TargetId = session.Id.ToString(),
+                NewValues = JsonSerializer.Serialize(new { SlotId = slot.Id, slot.SlotCode, PlateNumber = plate, session.CheckInTime }),
+                IpAddress = ipAddress, CreatedAt = now
+            });
+            await _context.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+        }
+        catch (DbUpdateException)
+        {
+            await transaction.RollbackAsync(ct);
+            return (false, "Ô hoặc biển số vừa được xác nhận ở thao tác khác. Làm mới danh sách rồi thử lại.", null);
+        }
+        return (true, "Đã xác nhận biển số và ghi nhận phiên gửi xe tại ô cảm biến báo có xe.",
+            MapToDto(session, slot.Floor.Lot.Name, slot.SlotCode, slot.Floor.FloorNumber));
     }
 
     public async Task<(bool Success, string Message, ParkingSessionDto? Data)> ConfirmBookingParkedAsync(
@@ -1685,6 +1810,7 @@ public class ParkingSessionService : IParkingSessionService
             SlotPhysicalStatus = session.CurrentSlot?.PhysicalStatus,
             FloorNumber = floorNumber,
             Status = session.Status,
+            IsMonthlyPass = session.IsMonthlyPass,
             TotalFee = session.TotalFee,
             PaidAt = session.PaidAt,
             CheckInImageUrl = session.CheckInImageUrl,

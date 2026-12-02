@@ -22,7 +22,7 @@ public sealed class CashReconciliationService(OperationsDbContext db, ICoreStaff
             .OrderByDescending(x => x.BusinessDate).ThenBy(x => x.StartsAtUtc).Take(100).ToListAsync(ct);
         return new ReconciliationWorkspaceDto(
             entities.Select(CashReconciliationDto.From).ToList(),
-            completedShifts.Select(ParkingShiftDto.From).ToList(), total);
+            completedShifts.Select(x => ParkingShiftDto.From(x)).ToList(), total);
     }
 
     public async Task<CashReconciliationOperationResult> SubmitAsync(SubmitCashReconciliationRequest request, long managerId, string token, CancellationToken ct)

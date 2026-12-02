@@ -35,7 +35,7 @@ public sealed class CoreStaffAccessClient(HttpClient httpClient) : ICoreStaffAcc
     {
         using var request = CreateRequest(
             HttpMethod.Get,
-            $"/api/v1/staff-assignments?LotId={lotId}&UserId={staffId}&IsActive=true&Page=1&PageSize=1",
+            $"/api/v1/staff-assignments?LotId={lotId}&UserId={staffId}&Role=STAFF&IsActive=true&Page=1&PageSize=1",
             bearerToken);
         using var response = await httpClient.SendAsync(request, ct);
         if (response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.NotFound)

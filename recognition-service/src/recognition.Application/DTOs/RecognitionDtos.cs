@@ -82,5 +82,6 @@ public sealed record AiResponseDto(
 public sealed record OpenParkingSessionDto(
     long Id,
     string PlateNumber,
-    string Status
+    string Status,
+    bool IsMonthlyPass = false
 );

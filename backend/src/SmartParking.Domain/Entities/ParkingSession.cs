@@ -18,6 +18,7 @@ public class ParkingSession
     public long? CurrentSlotId { get; set; }
     public ParkingSlot? CurrentSlot { get; set; }
     public string Status { get; set; } = "ACTIVE"; // ACTIVE, PAID, COMPLETED, CANCELLED
+    public bool IsMonthlyPass { get; set; }
     public decimal TotalFee { get; set; } = 0m;
     public DateTime? PaidAt { get; set; }
     public string? CheckInImageUrl { get; set; }

@@ -58,9 +58,7 @@ public class ParkingSessionsController : ControllerBase
         if (!success)
         {
             if (message == SmartParking.Infrastructure.Services.ParkingSessionService.LegacyCheckInRetiredMessage)
-            {
-                return StatusCode(StatusCodes.Status410Gone, new { code = "LEGACY_CHECKIN_RETIRED", message });
-            }
+                return StatusCode(StatusCodes.Status403Forbidden, new { code = "MONTHLY_PASS_REQUIRED", message });
             if (message.Contains("không có quyền"))
             {
                 return StatusCode(StatusCodes.Status403Forbidden, new { message });
@@ -272,10 +270,10 @@ public class ParkingSessionsController : ControllerBase
 
     /// <summary>
     /// Báo cáo lưu lượng và doanh thu tháng.
-    /// Manager chỉ được xem các bãi được phân công quản lý.
+    /// Manager chỉ được xem các bãi được phân công quản lý; Admin xem toàn hệ thống.
     /// </summary>
     [HttpGet("monthly-stats")]
-    [Authorize(Roles = Roles.Manager)]
+    [Authorize(Roles = $"{Roles.Admin},{Roles.Manager}")]
     [ProducesResponseType(typeof(MonthlyTrafficStatsDto), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetMonthlyStats([FromQuery] int? year, [FromQuery] int? month, [FromQuery] int? lotId, CancellationToken ct)
     {
@@ -331,7 +329,6 @@ public class ParkingSessionsController : ControllerBase
                 allowedLotIds = myLotIds;
             }
         }
-
         var data = await _sessionService.GetMonthlyTrafficStatsAsync(y, m, lotId, allowedLotIds, ct);
         return Ok(new
         {
@@ -483,6 +480,22 @@ public class ParkingSessionsController : ControllerBase
             message = "Lấy danh sách ô đỗ có xe chưa đối soát thành công.",
             data = result
         });
+    }
+
+    [HttpPost("sensor-occupied-slots/{slotId:long}/confirm")]
+    [Authorize(Roles = $"{Roles.Admin},{Roles.Manager},{Roles.Staff}")]
+    public async Task<IActionResult> ConfirmSensorOccupiedSlot(long slotId, [FromBody] ConfirmSensorOccupiedSlotRequestDto request, CancellationToken ct)
+    {
+        if (!ModelState.IsValid) return BadRequest(ModelState);
+        var actorId = GetCurrentUserId();
+        var actorRole = User.FindFirst(ClaimTypes.Role)?.Value ?? string.Empty;
+        var result = await _sessionService.ConfirmSensorOccupiedSlotAsync(slotId, request.PlateNumber,
+            actorId, actorRole, HttpContext.Connection.RemoteIpAddress?.ToString(), ct);
+        if (!result.Success)
+            return result.Message.Contains("không được phân công", StringComparison.OrdinalIgnoreCase)
+                ? StatusCode(StatusCodes.Status403Forbidden, new { message = result.Message })
+                : BadRequest(new { message = result.Message });
+        return Ok(new { message = result.Message, data = result.Data });
     }
 
     /// <summary>

@@ -28,7 +28,8 @@ public sealed record StaffDetectionDto(
     long? SessionId = null,
     string? CorrelationId = null,
     string? IdempotencyKey = null,
-    string? ModelVersion = null);
+    string? ModelVersion = null,
+    bool MonthlyPassAdmitted = false);
 
 public sealed record ConfirmStaffDetectionRequestDto(
     string PlateNumber,

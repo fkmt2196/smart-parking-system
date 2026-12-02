@@ -698,6 +698,12 @@ namespace SmartParking.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<bool>("IsMonthlyPass")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_monthly_pass");
+
                     b.Property<int>("LotId")
                         .HasColumnType("integer")
                         .HasColumnName("lot_id");
