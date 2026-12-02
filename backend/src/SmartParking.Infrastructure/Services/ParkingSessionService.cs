@@ -1,4 +1,4 @@
-﻿using SmartParking.Persistence.Data; // ParkingLotLockHelper
+using SmartParking.Persistence.Data; // ParkingLotLockHelper
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -49,6 +49,8 @@ public class ParkingSessionService : IParkingSessionService
         if (session == null) return (false, "Không tìm thấy phiên gửi xe.", null);
         if (actorId == null || !await _authService.CanOperateGateOutAsync(actorId.Value, actorRole, session.LotId, ct))
             return (false, "Bạn không được phân công xử lý thanh toán tại cổng ra của bãi này.", null);
+        if (session.IsMonthlyPass)
+            return (false, "Phiên vé tháng không thu phí tại checkout.", null);
         if (!await _authService.CanOperateAreaAsync(actorId.Value, actorRole, session.LotId, StaffDuties.GateOut,
                 session.CurrentSlot?.FloorId, session.ZoneId ?? session.CurrentSlot?.ZoneId, ct))
             return (false, "Phiên xe nằm ngoài tầng hoặc khu vực được phân công.", null);
@@ -192,7 +194,7 @@ public class ParkingSessionService : IParkingSessionService
     }
 
     public const string LegacyCheckInRetiredMessage =
-        "Check-in theo biển số đã ngừng. Tiếp nhận xe vãng lai bằng vé tại khu TRANSIENT qua API operations/entries.";
+        "Biển số chưa đăng ký vé tháng còn hiệu lực tại bãi này.";
 
     public async Task<(bool Success, string Message, ParkingSessionDto? Data)> CheckInAsync(
         CheckInRequestDto request,
@@ -219,14 +221,49 @@ public class ParkingSessionService : IParkingSessionService
         }
 
         if (!await _authService.CanOperateGateInAsync(actorId ?? 0, actorRole, request.LotId, ct))
-        {
-            return (false, "Bạn không có quyền thực hiện nghiệp vụ cổng (GATE) tại bãi đỗ xe này.", null);
-        }
+            return (false, "Bạn không có quyền thực hiện nghiệp vụ cổng vào (GATE) tại bãi đỗ xe này.", null);
 
-        // Từ khi ô đỗ bắt buộc thuộc một khu (ParkingSlot.ZoneId), check-in theo biển số kiểu cũ không còn đường hợp lệ:
-        // bãi có khu phải tiếp nhận bằng vé/EventId, bãi chưa có khu thì sức chứa vận hành = 0. Trả lỗi rõ ràng thay vì
-        // báo "hết chỗ" gây hiểu nhầm. Không tạo phiên, không đụng ô.
-        return (false, LegacyCheckInRetiredMessage, null);
+        var now = DateTime.UtcNow;
+        var passCandidates = await _context.ParkingPasses
+            .Include(p => p.Vehicle).ThenInclude(v => v.User)
+            .Where(p => p.LotId == request.LotId && p.Status == "ACTIVE"
+                && p.StartsAtUtc <= now && p.EndsAtUtc > now)
+            .ToListAsync(ct);
+        var matchingPasses = passCandidates.Where(p => PlateNumberHelper.IsMatch(p.Vehicle.PlateNumber, normalizedPlate)).ToList();
+        if (matchingPasses.Count != 1) return (false, LegacyCheckInRetiredMessage, null);
+        var pass = matchingPasses[0];
+
+        var alreadyOpen = await _context.ParkingSessions.AnyAsync(s => s.PlateNumber == normalizedPlate
+            && (s.Status == SessionStatuses.Active || s.Status == SessionStatuses.Paid), ct);
+        if (alreadyOpen) return (false, $"Xe '{normalizedPlate}' đã có phiên gửi đang hoạt động.", null);
+
+        var session = new ParkingSession
+        {
+            LotId = request.LotId,
+            VehicleId = pass.VehicleId,
+            Vehicle = pass.Vehicle,
+            PlateNumber = normalizedPlate,
+            CheckInTime = now,
+            Status = SessionStatuses.Active,
+            IsMonthlyPass = true,
+            VerificationStatus = "VERIFIED",
+            CheckInImageUrl = request.CheckInImageUrl?.Trim(),
+            CreatedAt = now,
+            UpdatedAt = now
+        };
+        _context.ParkingSessions.Add(session);
+        await _context.SaveChangesAsync(ct);
+        await LogAuditAsync(
+            action: "CHECK_IN_MONTHLY_PASS",
+            targetEntity: "parking_sessions",
+            targetId: session.Id.ToString(),
+            oldValues: null,
+            newValues: new { session.Id, session.LotId, session.PlateNumber, ParkingPassId = pass.Id, session.CheckInTime },
+            actorId: actorId,
+            ct: ct);
+        await _context.SaveChangesAsync(ct);
+        return (true, "Vé tháng hợp lệ. Đã ghi nhận xe vào bãi, không yêu cầu thanh toán khi checkout.",
+            MapToDto(session, lot.Name, null, null));
     }
 
     public async Task<(bool Success, string Message, ParkingSessionDto? Data)> CheckInBookingAtGateAsync(
@@ -640,8 +677,7 @@ public class ParkingSessionService : IParkingSessionService
                 // P0: chỉ cho xe ra khi Payment Service đã xác nhận thanh toán (status PAID, đặt qua
                 // RecordPaymentClearanceAsync trusted flow). Kiểm tra lại dưới lock/transaction sau reload.
                 // AllowExitWithoutPayment từ client KHÔNG phải bypass; ngoại lệ phí 0 cần contract được duyệt.
-                // Ngoại lệ duy nhất: xe vào bằng vé tháng (đã được staff đối chiếu vé còn hiệu lực lúc vào) không phát sinh phí.
-                // Giá trị MONTHLY_PASS chỉ được đặt bởi ParkingOperationsService.EnterWithPass.
+                // Vé tháng được xác định từ trạng thái xác minh đã ghi nhận khi xe vào.
                 var isPassSession = session.VerificationStatus == VerificationStatuses.MonthlyPass;
                 if (session.Status != SessionStatuses.Paid && !isPassSession)
                 {
@@ -1711,6 +1747,7 @@ public class ParkingSessionService : IParkingSessionService
             SlotPhysicalStatus = session.CurrentSlot?.PhysicalStatus,
             FloorNumber = floorNumber,
             Status = session.Status,
+            IsMonthlyPass = session.IsMonthlyPass,
             TotalFee = session.TotalFee,
             PaidAt = session.PaidAt,
             CheckInImageUrl = session.CheckInImageUrl,

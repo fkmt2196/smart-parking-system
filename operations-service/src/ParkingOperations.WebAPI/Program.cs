@@ -98,9 +98,11 @@ var recognitionKey = builder.Configuration["Recognition:InternalKey"];
 builder.Services.AddHttpClient<IRecognitionClient, RecognitionHttpClient>(client =>
 {
     client.BaseAddress = new Uri(recognitionUrl);
-    client.Timeout = TimeSpan.FromSeconds(60);
+    client.Timeout = TimeSpan.FromSeconds(75);
     if (!string.IsNullOrWhiteSpace(recognitionKey)) client.DefaultRequestHeaders.Add(RecognitionHttpClient.KeyHeader, recognitionKey);
-}).AddDownstreamResilience();
+}).AddDownstreamResilience(
+    totalTimeout: TimeSpan.FromSeconds(75),
+    attemptTimeout: TimeSpan.FromSeconds(70));
 
 var coreUrl = builder.Configuration["CoreService:BaseUrl"] ?? builder.Configuration["CoreApi:BaseUrl"] ?? "http://localhost:5295/";
 builder.Services.AddHttpClient<ICoreHttpClient, CoreHttpClient>(client =>

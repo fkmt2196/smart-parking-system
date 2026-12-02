@@ -7,12 +7,15 @@ namespace ParkingOperations.Infrastructure.Resilience;
 
 public static class ResilienceConfigurationExtensions
 {
-    public static IHttpClientBuilder AddDownstreamResilience(this IHttpClientBuilder builder)
+    public static IHttpClientBuilder AddDownstreamResilience(
+        this IHttpClientBuilder builder,
+        TimeSpan? totalTimeout = null,
+        TimeSpan? attemptTimeout = null)
     {
         builder.AddResilienceHandler("DownstreamPipeline", pipeline =>
         {
             // 1. Total request timeout (bao gồm cả các lần retry)
-            pipeline.AddTimeout(TimeSpan.FromSeconds(30));
+            pipeline.AddTimeout(totalTimeout ?? TimeSpan.FromSeconds(30));
 
             // 2. Retry Policy: chỉ retry với Transient error (502, 503, 504, HttpRequestException), 
             // KHÔNG retry với 400, 403, 404, 409
@@ -77,7 +80,7 @@ public static class ResilienceConfigurationExtensions
             });
 
             // 4. Timeout cho từng lần gửi riêng biệt (Attempt timeout)
-            pipeline.AddTimeout(TimeSpan.FromSeconds(15));
+            pipeline.AddTimeout(attemptTimeout ?? TimeSpan.FromSeconds(15));
         });
 
         return builder;
