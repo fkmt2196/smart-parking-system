@@ -1245,6 +1245,111 @@ tbody tr:hover { background: #f8faff; }
   }
 }
 
+/* Give the Google Identity control a larger, clearer touch target without styling its iframe. */
+.auth-google { gap: 12px; margin-top: 20px; }
+.auth-google__button {
+  width: 100%;
+  min-height: 64px;
+  padding: 9px 12px;
+  border: 1px solid var(--sp-line-strong);
+  border-radius: var(--sp-radius-md);
+  background: var(--sp-surface-raised);
+}
+.auth-google__placeholder { min-height: 52px; border-radius: var(--sp-radius-md); font-size: 15px; }
+:root[data-theme="dark"] .auth-google__button { border-color: var(--sp-line); background: var(--sp-surface-raised); }
+:root[data-theme="dark"] .auth-google__placeholder { border-color: var(--sp-line-strong); background: var(--sp-surface-soft); color: var(--sp-ink); }
+
+/* Keep the anonymous header anchored and the same height across landing/auth routes. */
+body.app-frame--auth .header--anonymous {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 100;
+  height: 72px;
+  min-height: 72px;
+  background: var(--sp-surface);
+  border-bottom: 1px solid var(--sp-line);
+  box-shadow: none;
+}
+body.app-frame--auth .header--anonymous .header__inner {
+  width: min(calc(100% - 160px), 1280px);
+  max-width: 1280px;
+  height: 72px;
+  min-height: 72px;
+  margin-inline: auto;
+  padding: 0;
+  flex-wrap: nowrap;
+  gap: 24px;
+}
+body.app-frame--auth .header--anonymous .header__nav { display: none; }
+body.app-frame--auth .header--anonymous .header__actions { margin-left: auto; }
+body.app-frame--auth #main-content { padding-top: 72px; }
+body.app-frame--auth .auth-page,
+body.app-frame--auth .auth-shell { min-height: calc(100svh - 72px); }
+.auth-google__placeholder:disabled {
+  opacity: 1;
+  color: var(--sp-muted);
+  cursor: not-allowed;
+}
+.auth-google > small {
+  display: block;
+  color: var(--sp-muted);
+  line-height: 1.5;
+  text-align: center;
+}
+@media (max-width: 900px) {
+  body.app-frame--auth .header--anonymous .header__inner {
+    width: min(calc(100% - 48px), 1280px);
+  }
+}
+@media (min-width: 768px) and (max-width: 1100px) {
+  body.app-frame--auth .header--anonymous,
+  body.app-frame--auth .header--anonymous .header__inner {
+    height: 96px;
+    min-height: 96px;
+  }
+  body.app-frame--auth #main-content {
+    padding-top: 96px;
+  }
+  body.app-frame--auth .auth-page,
+  body.app-frame--auth .auth-shell {
+    min-height: calc(100svh - 96px);
+  }
+}
+@media (max-width: 640px) {
+  body.app-frame--auth .header--anonymous .header__inner {
+    width: calc(100% - 32px);
+    gap: 12px;
+  }
+  body.app-frame--auth .header--anonymous .logo__text { font-size: 13px; }
+  body.app-frame--auth .header--anonymous .header__actions { gap: 8px; }
+  body.app-frame--auth .header--anonymous .header__actions .btn { min-height: 40px; padding-inline: 12px; }
+}
+:root[data-theme="dark"] .app-frame--auth .header {
+  border-color: var(--sp-line);
+  background: var(--sp-surface);
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] .app-frame--auth .header__brand,
+:root[data-theme="dark"] .app-frame--auth .header__brand .logo__text { color: var(--sp-ink-strong); }
+:root[data-theme="dark"] .app-frame--auth .header__actions .btn--outline {
+  border-color: var(--sp-line-strong);
+  background: var(--sp-surface-raised);
+  color: var(--sp-ink);
+}
+.auth-google__button:empty:not(.is-ready) {
+  height: 0;
+  min-height: 0;
+  padding-block: 0;
+  border-width: 0;
+  visibility: hidden;
+}
+@media (min-width: 761px) and (max-width: 900px) {
+  .app-frame--auth .auth-shell { grid-template-columns: minmax(250px, .8fr) minmax(360px, 1.2fr); }
+  .app-frame--auth .auth-intro { padding: 42px 30px; }
+  .app-frame--auth .auth-intro h2 { font-size: clamp(32px, 5vw, 44px); }
+  .app-frame--auth .auth-form-wrap { padding: 36px 32px 42px; }
+}
+
 /* --------------------------------------------------------------------------
    2026 art direction — parking control room
    Deal: centred software hero, cool-white-slate, Chivo + Chivo Mono,
@@ -1553,6 +1658,37 @@ input, select, textarea, button { letter-spacing: -.01em; }
 .auth-tabs { background: transparent; }
 .auth-form-wrap { padding: 48px 56px 64px; }
 .auth-form-wrap h1 { font-size: clamp(38px, 4vw, 52px); font-weight: 400; }
+
+/* Make candidate and assignment feedback legible in either workspace theme. */
+:root[data-theme="dark"] body.app-frame--workspace :is(.assignment-search-result, .assignment-selected-staff) {
+  border-color: var(--sp-line-strong);
+  background: var(--sp-surface-raised);
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] body.app-frame--workspace .assignment-search-result:hover,
+:root[data-theme="dark"] body.app-frame--workspace .assignment-search-result:focus-visible {
+  border-color: #78a9ff;
+  background: #202c3b;
+  color: var(--sp-ink-strong);
+}
+:root[data-theme="dark"] body.app-frame--workspace :is(.assignment-search-result span, .assignment-selected-staff small, .workspace-note, .workspace-empty, .workspace-detail dt, .staff-empty, .staff-empty-small) {
+  color: var(--sp-muted);
+}
+:root[data-theme="dark"] body.app-frame--workspace .workspace-error {
+  border: 1px solid #70434a;
+  background: #3a2027;
+  color: #ffb0b8;
+}
+:root[data-theme="dark"] body.app-frame--workspace .workspace-success {
+  border: 1px solid #315d4c;
+  background: #163629;
+  color: #a7edcc;
+}
+:root[data-theme="dark"] body.app-frame--workspace .assignment-cancel {
+  border-color: #a92e3a;
+  background: #a92e3a;
+  color: #fff;
+}
 
 /* Workspace: dark control rail, quiet content plane, sharper operational data */
 .app-frame--workspace { --sidebar-width: 272px; --shell-header: 76px; }
@@ -2464,3 +2600,53 @@ tbody tr:hover { background: #edf7f7; }
   .app-frame--workspace .ops-toolbar__actions { flex-wrap: wrap; }
   .app-frame--workspace .shift-legend { flex-wrap: wrap; }
 }
+
+/* Final dark overrides follow all route-level styles so fixed light paints cannot leak through. */
+:root[data-theme="dark"] .app-frame--workspace :is(
+  .admin-dashboard__metric, .admin-dashboard__lot, .admin-dashboard__unavailable,
+  .admin-dashboard__chart-placeholder, .workspace-table-wrap, .admin-dashboard__table-wrap,
+  .role-dashboard__table-wrap, .staff-table-wrap, .ops-table-container, .ops-toolbar,
+  .timetable-wrapper, .customer-map, .customer-booking-form, .customer-booking-profile,
+  .customer-booking-item, .staff-context-bar, .staff-check, .staff-capture, .staff-queue-item,
+  .staff-booking-checkin, .staff-map-floor, .staff-map-bank, .operations-session,
+  .mp-pass, .mp-plan, .parking-panel-title, .parking-sync, .header__profile-trigger,
+  .header__notification-popup, .header__profile-popup, .header__account-modal
+) {
+  border-color: var(--sp-line);
+  background-color: var(--sp-surface-raised);
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] .app-frame--workspace .header { border-color: var(--sp-line); background-color: var(--sp-surface); }
+:root[data-theme="dark"] .app-frame--workspace > main { background-color: var(--sp-canvas); color: var(--sp-ink); }
+:root[data-theme="dark"] .app-frame--workspace :is(
+  .workspace-heading h1, .workspace-heading h2, .admin-dashboard__panel-heading h2,
+  .admin-dashboard__lot-heading h3, .admin-dashboard__metric strong, .admin-shortcuts a strong,
+  .customer-map__heading h2, .customer-booking-form__heading h2, .staff-panel-heading h2,
+  .parking-panel-title strong
+) { color: var(--sp-ink-strong); }
+:root[data-theme="dark"] .app-frame--workspace :is(
+  .workspace-heading p, .admin-dashboard__meta, .admin-dashboard__panel-heading p,
+  .admin-dashboard__lot-heading p, .admin-dashboard__lot-meta, .admin-dashboard__metric > span,
+  .admin-dashboard__metric small, .admin-shortcuts > p, .admin-shortcuts a span,
+  .customer-map__route-summary, .staff-context-meta, .staff-workspace-meta,
+  .staff-panel-heading p, .staff-eyebrow, .mp-pass dt, .mp-plan__term, .mp-fine,
+  .parking-panel-title small, .parking-view-note, .ops-toolbar__item, .shift-legend
+) { color: var(--sp-muted); }
+:root[data-theme="dark"] .app-frame--workspace :is(.workspace-table,.admin-dashboard__table,.role-dashboard__table,.staff-table,.ops-table) :is(th,td) {
+  border-color: var(--sp-line);
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] .app-frame--workspace :is(.workspace-table,.admin-dashboard__table,.role-dashboard__table,.staff-table,.ops-table) th,
+:root[data-theme="dark"] .app-frame--workspace .timetable-grid th { background-color: var(--sp-surface-soft); color: var(--sp-muted); }
+:root[data-theme="dark"] .app-frame--workspace .ops-table tbody tr:nth-child(even) td { background: #151e2b; }
+:root[data-theme="dark"] .app-frame--workspace .ops-table tbody tr:hover td { background: #1b2a39; }
+:root[data-theme="dark"] .app-frame--workspace :is(.workspace-tabs,.staff-tabs,.manager-operations-tabs,.booking-demo__tabs) { border-color: var(--sp-line); }
+:root[data-theme="dark"] .app-frame--workspace :is(.workspace-tabs,.staff-tabs,.manager-operations-tabs,.booking-demo__tabs) :is(a,button) { color: var(--sp-muted); }
+:root[data-theme="dark"] .app-frame--workspace :is(.workspace-tabs,.staff-tabs,.manager-operations-tabs,.booking-demo__tabs) :is(.active,[aria-current="page"],[aria-selected="true"],[aria-pressed="true"]) { color: var(--sp-ink-strong); }
+:root[data-theme="dark"] .app-frame--workspace .admin-dashboard__status { border-color: #68434a; background: #39252b; color: #ffb5bd; }
+:root[data-theme="dark"] .app-frame--workspace .admin-dashboard__status.is-open { border-color: #285b49; background: #163629; color: #a7edcc; }
+:root[data-theme="dark"] .app-frame--workspace .admin-dashboard__progress { background: var(--sp-surface-soft); }
+:root[data-theme="dark"] .app-frame--workspace .shift-slot__badge { background: #202c3b; color: var(--sp-ink); }
+
+:root[data-theme="dark"] .auth-google__button { border-color: var(--sp-line); background: var(--sp-surface-raised); }
+:root[data-theme="dark"] .auth-google__placeholder { border-color: var(--sp-line-strong); background: var(--sp-surface-soft); color: var(--sp-ink); }

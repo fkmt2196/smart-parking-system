@@ -52,12 +52,20 @@ export default function App() {
       body.classList.remove("app-frame", "app-frame--workspace", "app-frame--auth", "app-frame--landing");
     };
   }, [workspace, authPage, pathname]);
-  useEffect(() => {
-    if (hash)
-      document
-        .getElementById(hash.slice(1))
-        ?.scrollIntoView({ block: "start" });
-    else window.scrollTo?.(0, 0);
+  useLayoutEffect(() => {
+    let frame = 0;
+    const scrollToRoute = () => {
+      if (hash) {
+        document
+          .getElementById(hash.slice(1))
+          ?.scrollIntoView({ block: "start", behavior: "instant" });
+      } else {
+        window.scrollTo?.({ top: 0, left: 0, behavior: "instant" });
+      }
+    };
+    scrollToRoute();
+    frame = window.requestAnimationFrame(scrollToRoute);
+    return () => window.cancelAnimationFrame(frame);
   }, [pathname, hash]);
 
   return (

@@ -160,7 +160,7 @@ export function People({ assignmentsOnly = false }) {
   }
   return (
     <section className="workspace container">
-      <Feedback error={action.error} message={action.message} />
+      {view !== "assignments" && <Feedback error={action.error} message={action.message} />}
       {view === "users" ? (
         <>
           {showCreateUser && <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="create-internal-user-title" style={{ position: "fixed", inset: 0, zIndex: 120, background: "rgba(16,36,59,.55)", display: "grid", placeItems: "center", padding: 16 }}>
@@ -427,6 +427,10 @@ export function People({ assignmentsOnly = false }) {
               </button>
             </fieldset>
           </form>
+          <Feedback
+            error={view === "assignments" ? action.error : ""}
+            message={view === "assignments" ? action.message : ""}
+          />
         </section>
       )}
       {change && (
