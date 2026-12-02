@@ -127,6 +127,19 @@ public class ParkingManagementService : IParkingManagementService
 
     public async Task<(bool Success, string Message, ParkingLotDto? Lot)> CreateLotAsync(CreateParkingLotRequestDto request, long? actorId, CancellationToken ct = default)
     {
+        var layoutValues = new[] { request.FloorCount, request.ZoneCount, request.SlotsPerZone };
+        var hasLayout = layoutValues.Any(value => value.HasValue);
+        if (hasLayout && layoutValues.Any(value => !value.HasValue))
+            return (false, "Cần cung cấp đầy đủ số tầng, số khu mỗi tầng và số chỗ mỗi khu.", null);
+        var configuredCapacity = request.TotalCapacity;
+        if (hasLayout)
+        {
+            var capacity = (long)request.FloorCount!.Value * request.ZoneCount!.Value * request.SlotsPerZone!.Value;
+            if (capacity > 100000)
+                return (false, "Tổng số chỗ không được vượt quá 100.000.", null);
+            configuredCapacity = (int)capacity;
+        }
+
         if (request.Latitude.HasValue != request.Longitude.HasValue)
         {
             return (false, "Vui lòng nhập cả vĩ độ và kinh độ, hoặc để trống cả hai.", null);
@@ -163,11 +176,62 @@ public class ParkingManagementService : IParkingManagementService
             Address = string.IsNullOrWhiteSpace(request.Address) ? null : request.Address.Trim(),
             Latitude = request.Latitude,
             Longitude = request.Longitude,
-            TotalCapacity = request.TotalCapacity,
+            TotalCapacity = configuredCapacity,
             IsActive = request.IsActive,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };
+
+        if (hasLayout)
+        {
+            var now = DateTime.UtcNow;
+            for (var floorNumber = 0; floorNumber < request.FloorCount!.Value; floorNumber++)
+            {
+                var isGround = floorNumber == 0;
+                var floorName = isGround ? "Tầng G" : $"Tầng {floorNumber}";
+                var prefix = isGround ? "G" : floorNumber.ToString();
+                var floor = new ParkingFloor
+                {
+                    Lot = lot,
+                    FloorNumber = floorNumber,
+                    Name = floorName,
+                    TotalSlots = request.ZoneCount!.Value * request.SlotsPerZone!.Value,
+                    IsActive = true,
+                    CreatedAt = now,
+                    UpdatedAt = now
+                };
+                for (var zoneNumber = 1; zoneNumber <= request.ZoneCount.Value; zoneNumber++)
+                {
+                    var letter = ((char)('A' + zoneNumber - 1)).ToString();
+                    var zone = new ParkingZone
+                    {
+                        Lot = lot,
+                        Floor = floor,
+                        Code = $"KHU-{prefix}-{letter}",
+                        Name = $"Khu {letter} - {floorName}",
+                        Type = isGround ? "FIXED" : "TRANSIENT",
+                        Layout = "INSIDE",
+                        IsActive = true,
+                        UpdatedAt = now
+                    };
+                    for (var slotNumber = 1; slotNumber <= request.SlotsPerZone.Value; slotNumber++)
+                    {
+                        zone.Slots.Add(new ParkingSlot
+                        {
+                            Floor = floor,
+                            Zone = zone,
+                            SlotCode = $"{prefix}-{letter}{slotNumber:D3}",
+                            PhysicalStatus = SlotPhysicalStatuses.Empty,
+                            IsActive = true,
+                            CreatedAt = now,
+                            UpdatedAt = now
+                        });
+                    }
+                    floor.Zones.Add(zone);
+                }
+                lot.Floors.Add(floor);
+            }
+        }
 
         _context.ParkingLots.Add(lot);
         await _context.SaveChangesAsync(ct);
@@ -232,15 +296,15 @@ public class ParkingManagementService : IParkingManagementService
             Address = lot.Address,
             Latitude = lot.Latitude,
             Longitude = lot.Longitude,
-            TotalCapacity = 0,
-            TotalFloors = 0,
+            TotalCapacity = hasLayout ? configuredCapacity : 0,
+            TotalFloors = lot.Floors.Count,
             AvailableSlotsCount = 0,
             OccupiedSlotsCount = 0,
             IsActive = lot.IsActive,
             CreatedAt = lot.CreatedAt,
             UpdatedAt = lot.UpdatedAt,
-            PhysicalSlotsCount = 0,
-            ConfiguredCapacity = lot.TotalCapacity,
+            PhysicalSlotsCount = lot.Floors.Sum(floor => floor.Slots.Count),
+            ConfiguredCapacity = request.TotalCapacity,
             ManagerAccount = new CreatedManagerAccountDto
             {
                 Username = manager.Username,

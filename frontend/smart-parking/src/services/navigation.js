@@ -12,7 +12,6 @@ export const roleNavigation = {
     ["/admin/people", "Tài khoản"],
     ["/admin/audit-logs", "Audit log"],
     ["/parking", "3D"],
-    ["/admin/parking-settings?view=tickets", "Xử lý vé"],
   ],
   MANAGER: [
     ["/manager", "Tổng quan"],
