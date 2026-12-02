@@ -207,7 +207,7 @@ export default function Home() {
                 Xem bãi đỗ
               </Link>
             ) : !session ? (
-              <Link to="/parking" className="btn btn--outline btn--lg">
+              <Link to="/bai-do" className="btn btn--dark-outline btn--lg">
                 Xem bãi đỗ
               </Link>
             ) : null}

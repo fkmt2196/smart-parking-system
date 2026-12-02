@@ -457,8 +457,8 @@ export default function Header({ workspace = false }) {
           ) : workspace ? <Link to="/parking" className="is-active" aria-current="page">3D</Link> : (
             <>
               <Link
-                to="/parking"
-                className={pathname === "/parking" ? "is-active" : ""}
+                to="/bai-do"
+                className={pathname === "/bai-do" ? "is-active" : ""}
               >
                 Xem bãi đỗ
               </Link>

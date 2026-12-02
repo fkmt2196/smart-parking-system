@@ -23,6 +23,7 @@ const AdminPeople = lazy(() => import("./pages/AdminPeople.jsx"));
 const AdminAuditLogs = lazy(() => import("./pages/AdminAuditLogs.jsx"));
 const StaffWorkspace = lazy(() => import("./pages/StaffWorkspace.jsx"));
 const ParkingScene = lazy(() => import("./pages/ParkingScene.jsx"));
+const PublicParkingPage = lazy(() => import("./pages/PublicParkingPage.jsx"));
 const ParkingSlotManagement = lazy(() => import("./pages/ParkingSlotManagement.jsx"));
 const ProjectInformation = lazy(() => import("./pages/ProjectInformation.jsx"));
 const BookingWorkflowDemo = lazy(() => import("./pages/BookingWorkflowDemo.jsx"));
@@ -66,6 +67,7 @@ export default function App() {
         <Suspense fallback={<RouteLoader />}>
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/bai-do" element={<PublicParkingPage />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/thong-tin/:topic" element={<ProjectInformation />} />
