@@ -70,6 +70,8 @@ export default function StaffMyShifts({ onBusyChange }) {
       <div className="staff-list">
         {items.map((shift) => {
           const window = shiftWindow(shift.businessDate, shift.shiftCode);
+          // Ca đã chốt mà Staff chưa từng Clock-in.
+          const missedClockIn = shift.status === "ASSIGNED" && shift.shiftStatus === "COMPLETED";
           const waitingManager = shift.status === "ASSIGNED" && shift.shiftStatus === "PLANNED";
           return (
             <article key={shift.assignmentId} className="staff-list-item" aria-label={`${SHIFT_LABELS[shift.shiftCode] || shift.shiftCode} ${dayLabel(shift.businessDate)}`}>
@@ -78,7 +80,7 @@ export default function StaffMyShifts({ onBusyChange }) {
                 <span> {window ? `${time(window.startsAt)} – ${time(window.endsAt)}` : ""} · {DUTY_LABELS[shift.dutyCode] || shift.dutyCode}</span>
               </div>
               <div>
-                <span className="staff-badge">{ASSIGNMENT_STATUS_LABELS[shift.status] || shift.status}</span>
+                <span className="staff-badge">{missedClockIn ? "Không Clock-in" : ASSIGNMENT_STATUS_LABELS[shift.status] || shift.status}</span>
                 {waitingManager && <small> Chờ quản lý bắt đầu ca.</small>}
               </div>
               <div>
