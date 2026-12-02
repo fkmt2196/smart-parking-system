@@ -78,6 +78,13 @@ export default function Header({ workspace = false }) {
     getAuthSession,
   );
   const [busy, setBusy] = useState(false);
+  const [theme, setTheme] = useState(() => {
+    try {
+      const saved = localStorage.getItem("smart-parking-theme");
+      if (saved === "light" || saved === "dark") return saved;
+    } catch {}
+    return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  });
   const [error, setError] = useState("");
   const [profileOpen, setProfileOpen] = useState(false);
   const [notificationOpen, setNotificationOpen] = useState(false);
@@ -105,6 +112,13 @@ export default function Header({ workspace = false }) {
   const canEditProfile = role === "ADMIN" || role === "MANAGER" || role === "USER";
   const displayName = session?.userProfile?.fullName || session?.userProfile?.username || "Tài khoản";
   const avatarInitial = displayName.trim().charAt(0).toUpperCase() || "U";
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#0c1119" : "#f7f9fa");
+    try { localStorage.setItem("smart-parking-theme", theme); } catch {}
+  }, [theme]);
 
   useEffect(() => {
     try { setNotificationReadIds(new Set(JSON.parse(localStorage.getItem(notificationReadStorageKey) || "[]"))); }
@@ -327,6 +341,16 @@ export default function Header({ workspace = false }) {
         </Link>
         {workspace && <div className="header__context"><small>{roleLabel}</small><strong>{activePage}</strong></div>}
         <div className="header__actions">
+          <button
+            type="button"
+            className="theme-toggle"
+            aria-pressed={theme === "dark"}
+            aria-label={theme === "dark" ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
+            title={theme === "dark" ? "Giao diện sáng" : "Giao diện tối"}
+            onClick={() => setTheme((current) => current === "dark" ? "light" : "dark")}
+          >
+            {theme === "dark" ? "☀" : "☾"}
+          </button>
           {session ? (
             <>
               {!workspace && (

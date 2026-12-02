@@ -997,15 +997,25 @@ public class ParkingSessionService : IParkingSessionService
             return null;
         }
 
-        var query = _context.ParkingSessions
+        var openSessions = _context.ParkingSessions
             .AsNoTracking()
             .Include(s => s.Lot)
             .Include(s => s.CurrentSlot)
                 .ThenInclude(sl => sl!.Floor)
             .Include(s => s.Vehicle)
-            .Where(s => s.PlateNumber == normalizedPlate && (s.Status == SessionStatuses.Active || s.Status == SessionStatuses.Paid));
+            .Where(s => s.Status == SessionStatuses.Active || s.Status == SessionStatuses.Paid);
 
-        var session = await query.FirstOrDefaultAsync(ct);
+        var session = await openSessions.Where(s => s.PlateNumber == normalizedPlate).FirstOrDefaultAsync(ct);
+        if (session == null)
+        {
+            // Xe vãng lai vừa vào chưa được đối chiếu tại ô: mới chỉ có biển số tạm do AI đọc (PlateNumber còn trống).
+            // Không tìm theo biển tạm thì cổng sẽ coi xe này là xe mới và cho vào lần hai.
+            var unverified = await openSessions
+                .Where(s => s.PlateNumber == "" && s.TemporaryPlateNumber != null)
+                .ToListAsync(ct);
+            session = unverified.FirstOrDefault(s => PlateNumberHelper.IsMatch(s.TemporaryPlateNumber, normalizedPlate));
+        }
+
         if (session == null)
         {
             return null;

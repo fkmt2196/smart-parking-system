@@ -6,6 +6,19 @@
     <meta name="page-type" content="software" />
     <meta name="site-kind" content="software" />
     <meta name="theme-color" content="#f7f9fa" />
+    <script>
+      (() => {
+        try {
+          const saved = localStorage.getItem("smart-parking-theme");
+          const theme = saved === "light" || saved === "dark"
+            ? saved
+            : (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+          document.documentElement.dataset.theme = theme;
+          document.documentElement.style.colorScheme = theme;
+          document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#0c1119" : "#f7f9fa");
+        } catch {}
+      })();
+    </script>
     <meta
       name="description"
       content="Smart-Parking quản lý bãi đỗ, phiên gửi xe, đặt chỗ và quy trình vận hành theo từng vai trò."

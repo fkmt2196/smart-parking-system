@@ -53,6 +53,45 @@ public class ParkingManagementTests
     }
 
     [Fact]
+    public async Task CreateLot_WithLayout_CreatesFloorsZonesAndSlotsTogether()
+    {
+        var (service, context) = await CreateServiceAsync();
+        var request = new CreateParkingLotRequestDto
+        {
+            Name = "Bãi có cấu hình",
+            FloorCount = 2,
+            ZoneCount = 2,
+            SlotsPerZone = 3
+        };
+
+        var (success, _, lot) = await service.CreateLotAsync(request, 1);
+
+        Assert.True(success);
+        Assert.NotNull(lot);
+        Assert.Equal(2, lot.TotalFloors);
+        Assert.Equal(12, lot.TotalCapacity);
+        Assert.Equal(12, lot.PhysicalSlotsCount);
+        Assert.Equal(2, context.ParkingFloors.Count());
+        Assert.Equal(4, context.ParkingZones.Count());
+        Assert.Equal(12, context.ParkingSlots.Count());
+        Assert.Contains(context.ParkingSlots, slot => slot.SlotCode == "G-A001");
+        Assert.Contains(context.ParkingSlots, slot => slot.SlotCode == "1-B003");
+    }
+
+    [Fact]
+    public async Task CreateLot_WithPartialLayout_ReturnsValidationFailure()
+    {
+        var (service, context) = await CreateServiceAsync();
+        var (success, message, lot) = await service.CreateLotAsync(
+            new CreateParkingLotRequestDto { Name = "Bãi thiếu cấu hình", FloorCount = 2 }, 1);
+
+        Assert.False(success);
+        Assert.Null(lot);
+        Assert.Contains("đầy đủ", message);
+        Assert.Empty(context.ParkingLots);
+    }
+
+    [Fact]
     public async Task CreateLot_DuplicateName_ReturnsFailure()
     {
         var (service, context) = await CreateServiceAsync();

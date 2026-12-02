@@ -5,6 +5,7 @@ using ParkingOperations.Application.Common.Exceptions;
 using ParkingOperations.Application.Common.Interfaces;
 using ParkingOperations.Application.DTOs.Recognition;
 using ParkingOperations.Application.Services;
+using ParkingOperations.Domain.Enums;
 using Xunit;
 
 namespace ParkingOperations.Tests.Unit;
@@ -80,7 +81,7 @@ public class RecognitionIdempotencyTests
 
         using var stream = new MemoryStream([1, 2, 3]);
         var result = await _facade.DetectAsync(
-            stream, "image/jpeg", 3, staffUserId: 1, lotId: 10, purpose: "ENTRY",
+            stream, "image/jpeg", 3, staffUserId: 1, lotId: 10, purpose: RecognitionPurpose.ENTRY,
             captureId: "cap-1", imageId: "img-1", eventId: "evt-1",
             idempotencyKey: "idem-key-1", correlationId: "corr-1");
 
@@ -90,7 +91,7 @@ public class RecognitionIdempotencyTests
 
         _clientMock.Verify(c => c.DetectAsync(
             It.IsAny<Stream>(), It.IsAny<string>(), It.IsAny<long>(),
-            It.IsAny<long>(), It.IsAny<int>(), It.IsAny<string>(),
+            It.IsAny<long>(), It.IsAny<int>(), It.IsAny<RecognitionPurpose>(),
             It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<string?>(),
             It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
     }
@@ -105,7 +106,7 @@ public class RecognitionIdempotencyTests
         using var stream = new MemoryStream([1, 2, 3]);
         await Assert.ThrowsAsync<OperationConflictException>(() =>
             _facade.DetectAsync(
-                stream, "image/jpeg", 3, staffUserId: 1, lotId: 10, purpose: "ENTRY",
+                stream, "image/jpeg", 3, staffUserId: 1, lotId: 10, purpose: RecognitionPurpose.ENTRY,
                 captureId: "cap-1", imageId: "img-1", eventId: "evt-1",
                 idempotencyKey: "concurrent-key", correlationId: "corr-conflict"));
     }
@@ -122,12 +123,12 @@ public class RecognitionIdempotencyTests
         _clientMock
             .Setup(c => c.DetectAsync(
                 It.IsAny<Stream>(), It.IsAny<string>(), It.IsAny<long>(),
-                1L, 10, "ENTRY", "cap-2", "img-2", "evt-2", "idem-key-2", "corr-2", It.IsAny<CancellationToken>()))
+                1L, 10, RecognitionPurpose.ENTRY, "cap-2", "img-2", "evt-2", "idem-key-2", "corr-2", It.IsAny<CancellationToken>()))
             .ReturnsAsync(downstreamDto);
 
         using var stream = new MemoryStream([1, 2, 3]);
         var result = await _facade.DetectAsync(
-            stream, "image/jpeg", 3, staffUserId: 1, lotId: 10, purpose: "ENTRY",
+            stream, "image/jpeg", 3, staffUserId: 1, lotId: 10, purpose: RecognitionPurpose.ENTRY,
             captureId: "cap-2", imageId: "img-2", eventId: "evt-2",
             idempotencyKey: "idem-key-2", correlationId: "corr-2");
 
@@ -135,7 +136,7 @@ public class RecognitionIdempotencyTests
         Assert.Equal(456, result.Id);
         _clientMock.Verify(c => c.DetectAsync(
             It.IsAny<Stream>(), It.IsAny<string>(), It.IsAny<long>(),
-            1L, 10, "ENTRY", "cap-2", "img-2", "evt-2", "idem-key-2", "corr-2", It.IsAny<CancellationToken>()), Times.Once);
+            1L, 10, RecognitionPurpose.ENTRY, "cap-2", "img-2", "evt-2", "idem-key-2", "corr-2", It.IsAny<CancellationToken>()), Times.Once);
 
         _cacheMock.Verify(c => c.SetAsync("detect:idem-key-2", It.IsAny<string>(), It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()), Times.Once);
     }

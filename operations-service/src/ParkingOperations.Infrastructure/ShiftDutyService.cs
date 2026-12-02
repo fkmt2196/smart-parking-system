@@ -16,7 +16,7 @@ public sealed class ShiftDutyService(OperationsDbContext db, ILogger<ShiftDutySe
             .Where(x => x.LotId == request.LotId &&
                         x.Status == ParkingShiftStatuses.InProgress &&
                         x.StartsAtUtc <= atUtc && atUtc < x.EndsAtUtc &&
-                        x.Assignments.Any(a => a.StaffId == request.StaffId && DutyMatches(a.DutyCode, duty)))
+                        x.Assignments.Any(a => a.StaffId == request.StaffId && a.Status != ShiftAssignmentStatuses.Removed && DutyMatches(a.DutyCode, duty)))
             .OrderByDescending(x => x.StartedAtUtc)
             .Select(x => new { x.Id })
             .FirstOrDefaultAsync(ct);

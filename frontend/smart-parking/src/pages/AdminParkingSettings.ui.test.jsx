@@ -1,7 +1,7 @@
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import AdminParkingSettings from "./AdminParkingSettings.jsx";
 import AdminPolicies from "./AdminPolicies.jsx";
 import { setAuthSession, clearAuthSession } from "../services/authSession.js";
@@ -39,7 +39,8 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
 });
 afterEach(() => { clearAuthSession(); vi.unstubAllGlobals(); });
-function mount(path = "/admin/parking-settings") { render(<MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><AdminParkingSettings /></MemoryRouter>); }
+function CurrentSearch() { return <output data-testid="current-search">{useLocation().search}</output>; }
+function mount(path = "/admin/parking-settings") { render(<MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><AdminParkingSettings /><CurrentSearch /></MemoryRouter>); }
 function mountPolicies(path = "/admin/policies") { render(<MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><AdminPolicies /></MemoryRouter>); }
 
 it("pre-populates default parking policies and saves customized values", async () => {
@@ -79,26 +80,27 @@ it("displays server error if saving policy fails", async () => {
 });
 
 it("shows only the selected settings function and retains drafts between tabs", async () => {
-  const user = userEvent.setup(); mount();
+  const user = userEvent.setup(); mount("/admin/parking-settings?view=zones");
   const name = await screen.findByLabelText("Tên khu");
   await waitFor(() => expect(name.closest("fieldset").disabled).toBe(false));
-  expect(screen.getAllByRole("tab").map(tab => tab.textContent)).toEqual(["Khu bãi", "Tầng", "Ô đỗ", "Xử lý vé"]);
+  expect(screen.getAllByRole("tab").map(tab => tab.textContent)).toEqual(["Tầng", "Khu vực", "Ô đỗ"]);
   expect(screen.getAllByRole("tabpanel")).toHaveLength(1);
   expect(screen.queryByLabelText("Bố cục")).toBeNull();
   expect(within(screen.getByLabelText("Loại khu")).getAllByRole("option").map(option => option.textContent)).toEqual(["Bình thường", "Vé tháng"]);
   expect(screen.queryByLabelText("Mã vé")).toBeNull();
   await user.type(name, "Khu vé tháng mới");
-  for (const [tab, heading] of [["Tầng", "Quản lý tầng"], ["Ô đỗ", "Quản lý ô đỗ"], ["Xử lý vé", "Xử lý vé mất hoặc thu hồi"]]) {
+  for (const [tab, heading] of [["Tầng", "Quản lý tầng"], ["Ô đỗ", "Quản lý ô đỗ"]]) {
     await user.click(screen.getByRole("tab", { name: tab, exact: true }));
     expect(screen.getByRole("heading", { name: heading, level: 2 })).toBeTruthy();
     expect(screen.queryByLabelText("Tên khu")).toBeNull();
   }
-  await user.click(screen.getByRole("tab", { name: "Khu bãi" }));
+  await user.click(screen.getByRole("tab", { name: "Khu vực" }));
   expect(screen.getByLabelText("Tên khu").value).toBe("Khu vé tháng mới");
 });
 
 it("saves monthly zones with the compatible API type and preserves hidden layout on edit", async () => {
-  const user = userEvent.setup(); mount();
+  const user = userEvent.setup(); mount("/admin/parking-settings?view=zones");
+  expect(screen.getByTestId("current-search").textContent).toBe("?view=zones");
   const code = await screen.findByLabelText("Mã khu");
   await waitFor(() => expect(code.closest("fieldset").disabled).toBe(false));
   await user.type(code, "VT2");
@@ -122,7 +124,7 @@ it("saves monthly zones with the compatible API type and preserves hidden layout
 });
 
 it("requires a floor and submits a new floor with the zone in one request", async () => {
-  const user = userEvent.setup(); mount();
+  const user = userEvent.setup(); mount("/admin/parking-settings?view=zones");
   const code = await screen.findByLabelText("Mã khu");
   await waitFor(() => expect(code.closest("fieldset").disabled).toBe(false));
   expect(screen.getByRole("button", { name: "Lưu khu" }).disabled).toBe(true);
@@ -142,7 +144,7 @@ it("requires a floor and submits a new floor with the zone in one request", asyn
 
 it("keeps both zone and floor drafts when the server rejects the floor", async () => {
   rejectZone = true;
-  const user = userEvent.setup(); mount();
+  const user = userEvent.setup(); mount("/admin/parking-settings?view=zones");
   const code = await screen.findByLabelText("Mã khu");
   await waitFor(() => expect(code.closest("fieldset").disabled).toBe(false));
   await user.type(code, "VT3");
@@ -164,9 +166,16 @@ it("opens linked tabs and supports keyboard navigation", async () => {
   expect(screen.getByRole("tabpanel").getAttribute("aria-labelledby")).toBe(slotsTab.id);
   slotsTab.focus();
   await user.keyboard("{ArrowRight}");
-  expect(screen.getByRole("tab", { name: "Xử lý vé" })).toBe(document.activeElement);
+  expect(screen.getByRole("tab", { name: "Tầng" })).toBe(document.activeElement);
   await user.keyboard("{Home}");
-  expect(screen.getByRole("tab", { name: "Khu bãi" })).toBe(document.activeElement);
+  expect(screen.getByRole("tab", { name: "Tầng" })).toBe(document.activeElement);
   await user.keyboard("{End}");
-  expect(screen.getByRole("tab", { name: "Xử lý vé" }).getAttribute("aria-selected")).toBe("true");
+  expect(screen.getByRole("tab", { name: "Ô đỗ" }).getAttribute("aria-selected")).toBe("true");
+});
+
+it("redirects the removed ticket settings bookmark to floor settings", async () => {
+  mount("/admin/parking-settings?view=tickets");
+  expect(await screen.findByRole("heading", { name: "Quản lý tầng", level: 2 })).toBeTruthy();
+  await waitFor(() => expect(screen.getByTestId("current-search").textContent).toBe("?view=floors"));
+  expect(screen.queryByRole("tab", { name: "Xử lý vé" })).toBeNull();
 });

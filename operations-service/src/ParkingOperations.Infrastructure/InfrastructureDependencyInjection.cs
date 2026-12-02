@@ -14,6 +14,7 @@ public static class InfrastructureDependencyInjection
         services.AddOperationsPersistence(configuration);
         services.AddScoped<IParkingShiftService, ParkingShiftService>();
         services.AddScoped<IShiftDutyService, ShiftDutyService>();
+        services.AddScoped<IStaffShiftService, StaffShiftService>();
         services.AddScoped<ICashReconciliationService, CashReconciliationService>();
 
         var coreBaseUrl = configuration["CoreApi:BaseUrl"];
