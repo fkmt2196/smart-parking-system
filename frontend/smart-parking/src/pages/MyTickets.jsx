@@ -312,6 +312,7 @@ function Tickets() {
 
               {canCancel(detailData) && (
                 <div
+                  className="theme-danger-surface"
                   style={{
                     marginTop: 16,
                     padding: 16,

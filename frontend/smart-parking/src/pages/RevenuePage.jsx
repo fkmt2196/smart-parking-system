@@ -269,6 +269,7 @@ function RevenueDashboard() {
                     return (
                       <tr
                         key={day.date}
+                        className={isToday ? "revenue-day--today" : undefined}
                         style={isToday ? { background: "#f0f9ff" } : undefined}
                       >
                         <td>
@@ -318,6 +319,7 @@ function RevenueDashboard() {
                         </td>
                         <td>
                           <div
+                            className="revenue-day__track"
                             style={{
                               width: "100%",
                               maxWidth: 240,

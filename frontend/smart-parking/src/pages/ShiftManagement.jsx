@@ -635,6 +635,7 @@ export default function ShiftManagement() {
                     {activeModal.shift.assignments.map((a) => (
                       <div
                         key={a.id}
+                        className="theme-inline-surface"
                         style={{
                           display: "flex",
                           alignItems: "center",
@@ -697,6 +698,7 @@ export default function ShiftManagement() {
 
               {/* Form thêm nhân viên vào ca */}
               {rosterEditable && <form
+                className="theme-inline-surface"
                 onSubmit={handleAssignStaff}
                 style={{
                   display: "flex",
