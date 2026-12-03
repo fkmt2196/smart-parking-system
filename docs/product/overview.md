@@ -38,7 +38,7 @@ flowchart LR
 
 - Backend là một ứng dụng API theo Clean Architecture trên .NET 10, không phải nhiều microservice nghiệp vụ đã triển khai riêng. FastAPI nhận diện biển số là dịch vụ riêng.
 - React được build vào `backend/src/SmartParking.Api/wwwroot/app`; mặc định mở `/app/`. Viewer mở `/3d-viewer.html`. Wrapper React của viewer chưa được dùng trong App chính.
-- YARP ở cổng development 5070, downstream API 5295. Proxy hiện có `/api/**`, `/health`, `/swagger/**`; không mặc định cả web `/app/` và FastAPI đã đi qua gateway. Vite development đang proxy API trực tiếp về 5295.
+- Frontend Vite ở cổng development 5295 proxy `/api` tới API 5296. YARP ở cổng 5070, downstream API 5296; proxy hiện có `/api/**`, `/health`, `/swagger/**`, không mặc định cả web `/app/` và FastAPI.
 - 14 bảng được ánh xạ trong `SmartParkingDbContext`. Sự kiện/viewer dùng repository/dictionary trong bộ nhớ; simulator có nguồn JSON. Đây là các nguồn tách biệt cần tích hợp.
 - Hướng đích: API nghiệp vụ là nguồn xác nhận, PostgreSQL lưu trạng thái và lịch sử, danh sách/2D/3D đọc cùng snapshot. AI/OCR ở cổng được phép tạo dữ liệu nhận dạng tạm và phiên chờ xác minh; cảm biến slot cung cấp vị trí thực tế. Staff điều phối tại ô xác nhận/sửa biển số, thông tin xe và actual slot trong cùng bước trước khi coi xe đã đỗ.
 

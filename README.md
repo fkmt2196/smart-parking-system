@@ -63,7 +63,7 @@ Request mẫu có trong `backend/src/SmartParking.Api/SmartParking.Api.http`.
 
 ## 5. YARP API Gateway
 
-Gateway chạy tại `http://localhost:5070`, proxy tới SmartParking API tại `http://localhost:5295/`. Đây là một API monolith trong repository hiện tại, chưa có User/Parking/Booking/Image microservice tách riêng.
+Gateway chạy tại `http://localhost:5070`, proxy tới SmartParking API tại `http://localhost:5296/`. Frontend Vite chạy tại `http://localhost:5295`; đây là một API monolith trong repository hiện tại, chưa có User/Parking/Booking/Image microservice tách riêng.
 
 Route và cluster được định nghĩa bằng C# trong `backend/src/ApiGateway/SmartParking.YarpApiGateway/Configurations/ReverseProxyConfig.cs`; gateway nạp chúng với YARP `LoadFromMemory`. Địa chỉ các instance downstream vẫn lấy từ cấu hình môi trường, tách khỏi code.
 
@@ -82,19 +82,25 @@ JWT vẫn được xác thực và phân quyền tại SmartParking API; gateway
 
 ### Cách chạy và truy cập gateway
 
-Mở hai terminal ở thư mục gốc repository. Chạy API trước ở terminal thứ nhất:
+Mở các terminal ở thư mục gốc repository. Chạy API trước:
 
 ```powershell
 dotnet run --project backend\src\SmartParking.Api --launch-profile http
 ```
 
-Sau đó chạy YARP ở terminal thứ hai:
+API chạy tại `http://localhost:5296`. Để chạy frontend Vite tại `http://localhost:5295`, mở terminal khác:
+
+```powershell
+npm --prefix frontend\smart-parking run dev
+```
+
+Nếu cần dùng gateway, chạy YARP ở terminal riêng:
 
 ```powershell
 dotnet run --project backend\src\ApiGateway\SmartParking.YarpApiGateway --launch-profile http
 ```
 
-Frontend/API client gửi request tới **`http://localhost:5070`** thay vì gọi trực tiếp cổng `5295`. Ví dụ:
+Frontend/API client gửi request tới **`http://localhost:5070`** thay vì gọi trực tiếp cổng `5296`. Ví dụ:
 
 ```powershell
 Invoke-RestMethod http://localhost:5070/gateway/health
@@ -111,7 +117,7 @@ Invoke-RestMethod -Uri http://localhost:5070/api/v1/users/me `
 
 `/gateway/health` kiểm tra gateway; `/health` kiểm tra API downstream qua proxy. Request mẫu cho các endpoint nằm trong `backend/src/ApiGateway/SmartParking.YarpApiGateway/SmartParking.YarpApiGateway.http`.
 
-Địa chỉ development được cấu hình tại `DownstreamServices:SmartParkingApi:Destinations:instance1`. Có thể ghi đè bằng biến môi trường `DownstreamServices__SmartParkingApi__Destinations__instance1`. Cluster hỗ trợ Round Robin; hiện chỉ có một instance thật được cấu hình. Để thêm replica đang chạy, thêm destination như `DownstreamServices__SmartParkingApi__Destinations__instance2=http://localhost:5296/`. Trong Docker, dùng DNS/tên container thay cho `localhost`. Repository hiện không có source frontend nên chưa có API client để chuyển base URL sang gateway.
+Địa chỉ development được cấu hình tại `DownstreamServices:SmartParkingApi:Destinations:instance1`. Có thể ghi đè bằng biến môi trường `DownstreamServices__SmartParkingApi__Destinations__instance1`. Cluster hỗ trợ Round Robin; hiện chỉ có một instance thật được cấu hình. Để thêm replica đang chạy, thêm destination như `DownstreamServices__SmartParkingApi__Destinations__instance2=http://localhost:5297/`. Trong Docker, dùng DNS/tên container thay cho `localhost`.
 
 ## 6. Kết nối Neon dùng chung
 
@@ -134,7 +140,7 @@ Script kiểm tra kết nối và lưu cấu hình trong User Secrets trên máy
 dotnet run --project .\backend\src\SmartParking.Api --launch-profile http
 ```
 
-Mở <http://localhost:5295/app/>. `/health` chỉ kiểm tra tiến trình API, không xác nhận đã kết nối được database. Database cần có schema/migration Accounts và các vai trò của nhóm.
+API chạy tại `http://localhost:5296`. Chạy frontend dev bằng `npm --prefix .\frontend\smart-parking run dev` và mở <http://localhost:5295/app/>. Nếu dùng bundle được backend phục vụ thay vì Vite, mở <http://localhost:5296/app/>. `/health` chỉ kiểm tra tiến trình API, không xác nhận đã kết nối được database. Database cần có schema/migration Accounts và các vai trò của nhóm.
 
 Customer có thể đăng ký tại `/app/register` bằng email và mật khẩu, nhập OTP 6 chữ số để xác minh, sau đó đăng nhập bằng email hoặc tên đăng nhập. Tài khoản nội bộ và phân công bãi do Admin quản lý.
 
@@ -159,7 +165,7 @@ Kiểm tra phần xử lý API frontend bằng `npm --prefix .\frontend\smart-pa
 
 ## 9. Viewer bãi đỗ 3D
 
-Sau khi chạy backend, mở <http://localhost:5295/3d-viewer.html>. Trang và assets được đưa vào output khi build/publish API. Three.js và OrbitControls được tải từ CDN nên trình duyệt cần kết nối Internet.
+Sau khi chạy backend, mở <http://localhost:5296/3d-viewer.html>. Trang và assets được đưa vào output khi build/publish API. Three.js và OrbitControls được tải từ CDN nên trình duyệt cần kết nối Internet.
 
 API viewer dùng `/api/ParkingSlots` (alias `/api/v1/parking-viewer/slots`). Dữ liệu sơ đồ mẫu được lưu trong bộ nhớ, có nhận trạng thái từ event pipeline. API quản lý ô đỗ thật vẫn nằm dưới `/api/v1/parking-slots`.
 

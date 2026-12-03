@@ -258,6 +258,22 @@ h3 { font-size: clamp(1.05rem, 1.4vw, 1.25rem); }
 :root[data-theme="dark"] .header__notification-popup,
 :root[data-theme="dark"] .header__notification-item,
 :root[data-theme="dark"] .header__profile-item { background-color: var(--sp-surface-raised); color: var(--sp-ink); border-color: var(--sp-line); }
+:root[data-theme="dark"] .header__notification-trigger:hover,
+:root[data-theme="dark"] .header__notification-trigger.is-open {
+  background: var(--sp-surface-soft);
+  color: var(--sp-ink-strong);
+}
+:root[data-theme="dark"] .header__notification-head {
+  color: var(--sp-ink-strong);
+  border-color: var(--sp-line);
+}
+:root[data-theme="dark"] .header__notification-head small,
+:root[data-theme="dark"] .header__notification-item span,
+:root[data-theme="dark"] .header__notification-empty { color: var(--sp-muted); }
+:root[data-theme="dark"] .header__notification-item .header__notification-item-title { color: var(--sp-ink); }
+:root[data-theme="dark"] .header__notification-item:hover { background-color: var(--sp-surface-soft); }
+:root[data-theme="dark"] .header__notification-item.is-read { opacity: 1; }
+:root[data-theme="dark"] .header__notification-item.is-read .header__notification-item-title { color: var(--sp-muted); }
 :root[data-theme="dark"] .app-frame--workspace .header__brand,
 :root[data-theme="dark"] .app-frame--workspace .header__context strong { color: var(--sp-ink-strong); }
 
