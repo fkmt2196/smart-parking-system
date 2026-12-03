@@ -19,15 +19,18 @@ public class StaffAssignmentsController : ControllerBase
     private readonly IStaffLotAssignmentService _assignmentService;
     private readonly ILogger<StaffAssignmentsController> _logger;
     private readonly IStaffDetectionService _detectionService;
+    private readonly IParkingAuthorizationService _parkingAuthorization;
 
     public StaffAssignmentsController(
         IStaffLotAssignmentService assignmentService,
         ILogger<StaffAssignmentsController> logger,
-        IStaffDetectionService detectionService)
+        IStaffDetectionService detectionService,
+        IParkingAuthorizationService parkingAuthorization)
     {
         _assignmentService = assignmentService;
         _logger = logger;
         _detectionService = detectionService;
+        _parkingAuthorization = parkingAuthorization;
     }
 
     [HttpGet]
@@ -106,8 +109,8 @@ public class StaffAssignmentsController : ControllerBase
 
         try
         {
-            if (!await IsAssignedToLot(actorId.Value, lotId, ct)
-                && !string.Equals(User.FindFirst(ClaimTypes.Role)?.Value, Roles.Admin, StringComparison.Ordinal))
+            var actorRole = User.FindFirst(ClaimTypes.Role)?.Value ?? string.Empty;
+            if (!await _parkingAuthorization.CanOperateGateAsync(actorId.Value, actorRole, lotId, ct))
                 return StatusCode(StatusCodes.Status403Forbidden, new { message = "You are not assigned to gate duty at this parking lot." });
             await using var stream = file.OpenReadStream();
             var result = await _detectionService.DetectAsync(
@@ -159,8 +162,8 @@ public class StaffAssignmentsController : ControllerBase
         try
         {
             if (request.LotId <= 0) return BadRequest(new { message = "A valid lotId is required." });
-            if (!await IsAssignedToLot(actorId.Value, request.LotId, ct)
-                && !string.Equals(User.FindFirst(ClaimTypes.Role)?.Value, Roles.Admin, StringComparison.Ordinal))
+            var actorRole = User.FindFirst(ClaimTypes.Role)?.Value ?? string.Empty;
+            if (!await _parkingAuthorization.CanOperateGateInAsync(actorId.Value, actorRole, request.LotId, ct))
                 return StatusCode(StatusCodes.Status403Forbidden, new { message = "You are not assigned to gate duty at this parking lot." });
             var result = await _detectionService.ConfirmAsync(id, plateNumber,
                 request.Note?.Trim(), actorId.Value, request.LotId, null, null, null,
@@ -183,8 +186,8 @@ public class StaffAssignmentsController : ControllerBase
         var plate = request.PlateNumber?.Trim().ToUpperInvariant();
         if (request.LotId <= 0 || request.SessionId <= 0 || string.IsNullOrWhiteSpace(plate) || plate.Length > 32)
             return BadRequest(new { message = "Valid lotId, sessionId and plateNumber are required." });
-        if (!await IsAssignedToLot(actorId.Value, request.LotId, ct)
-            && !string.Equals(User.FindFirst(ClaimTypes.Role)?.Value, Roles.Admin, StringComparison.Ordinal))
+        var actorRole = User.FindFirst(ClaimTypes.Role)?.Value ?? string.Empty;
+        if (!await _parkingAuthorization.CanOperateGateOutAsync(actorId.Value, actorRole, request.LotId, ct))
             return StatusCode(StatusCodes.Status403Forbidden, new { message = "You are not assigned to this parking lot." });
         try
         {
@@ -271,9 +274,4 @@ public class StaffAssignmentsController : ControllerBase
         return null;
     }
 
-    private async Task<bool> IsAssignedToLot(long userId, int lotId, CancellationToken ct)
-    {
-        var lots = await _assignmentService.GetMyAssignedLotsAsync(userId, ct);
-        return lots.Any(x => x.LotId == lotId);
-    }
 }
