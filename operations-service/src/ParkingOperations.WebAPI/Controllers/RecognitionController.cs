@@ -7,6 +7,8 @@ using ParkingOperations.Application.Common.Exceptions;
 using ParkingOperations.Application.Common.Interfaces;
 using ParkingOperations.Application.DTOs.Common;
 using ParkingOperations.Application.DTOs.Recognition;
+using ParkingOperations.Application.DTOs.Core;
+using ParkingOperations.Application.UseCases.ShiftManagement;
 using ParkingOperations.Domain.Enums;
 
 namespace ParkingOperations.WebAPI.Controllers;
@@ -17,6 +19,7 @@ namespace ParkingOperations.WebAPI.Controllers;
 public class RecognitionController(
     IRecognitionFacade recognitionFacade,
     ICoreHttpClient coreHttpClient,
+    IShiftDutyService shiftDutyService,
     ILogger<RecognitionController> logger) : ControllerBase
 {
     private const string CorrelationHeader = "X-Correlation-Id";
@@ -55,7 +58,7 @@ public class RecognitionController(
             return Unauthorized(ErrorResponseDto.Create("UNAUTHORIZED", "Bearer token is missing.", correlationId));
         }
 
-        var assignmentValidation = await coreHttpClient.ValidateStaffAssignmentAsync(token, lotId, requiredDuty: "GATE", correlationId, ct);
+        var assignmentValidation = await ValidateGateDutyAsync(staffUserId, lotId, token, correlationId, ct);
         if (!assignmentValidation.IsValid)
         {
             return StatusCode(StatusCodes.Status403Forbidden, ErrorResponseDto.Create("FORBIDDEN_LOT_ASSIGNMENT", assignmentValidation.ErrorMessage ?? "Staff not assigned to this lot.", correlationId));
@@ -136,7 +139,7 @@ public class RecognitionController(
             return Unauthorized(ErrorResponseDto.Create("UNAUTHORIZED", "Bearer token is missing.", correlationId));
         }
 
-        var assignmentValidation = await coreHttpClient.ValidateStaffAssignmentAsync(token, request.LotId, requiredDuty: "GATE", correlationId, ct);
+        var assignmentValidation = await ValidateGateDutyAsync(staffUserId, request.LotId, token, correlationId, ct);
         if (!assignmentValidation.IsValid)
         {
             return StatusCode(StatusCodes.Status403Forbidden, ErrorResponseDto.Create("FORBIDDEN_LOT_ASSIGNMENT", assignmentValidation.ErrorMessage ?? "Staff not assigned to this lot.", correlationId));
@@ -197,7 +200,7 @@ public class RecognitionController(
             return Unauthorized(ErrorResponseDto.Create("UNAUTHORIZED", "Bearer token is missing.", correlationId));
         }
 
-        var assignmentValidation = await coreHttpClient.ValidateStaffAssignmentAsync(token, request.LotId, requiredDuty: "GATE", correlationId, ct);
+        var assignmentValidation = await ValidateGateDutyAsync(staffUserId, request.LotId, token, correlationId, ct);
         if (!assignmentValidation.IsValid)
         {
             return StatusCode(StatusCodes.Status403Forbidden, ErrorResponseDto.Create("FORBIDDEN_LOT_ASSIGNMENT", assignmentValidation.ErrorMessage ?? "Staff not assigned to this lot.", correlationId));
@@ -331,5 +334,23 @@ public class RecognitionController(
         }
 
         return await HttpContext.GetTokenAsync("access_token");
+    }
+
+    private async Task<ValidationContextResult> ValidateGateDutyAsync(
+        long staffUserId, int lotId, string bearerToken, string correlationId, CancellationToken ct)
+    {
+        if (User.IsInRole("STAFF"))
+        {
+            var dutyCheck = await shiftDutyService.CheckAsync(
+                new ShiftDutyCheckRequest(staffUserId, lotId, "GATE", DateTime.UtcNow), ct);
+            return new ValidationContextResult(
+                dutyCheck.Allowed,
+                dutyCheck.Reason ?? (dutyCheck.Allowed ? null : "Staff is not on gate duty for an active shift."),
+                dutyCheck.Allowed ? "GATE" : null);
+        }
+
+        // Keep lot assignment authorization for non-STAFF users.
+        return await coreHttpClient.ValidateStaffAssignmentAsync(
+            bearerToken, lotId, requiredDuty: "GATE", correlationId, ct);
     }
 }
