@@ -15,6 +15,13 @@ using ParkingOperations.Infrastructure.Services;
 using ParkingOperations.WebAPI.Health;
 
 var builder = WebApplication.CreateBuilder(args);
+// Railway deployments must never run with Development diagnostics, even if an
+// old service variable overrides the container's default environment setting.
+if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("RAILWAY_ENVIRONMENT_NAME")))
+{
+    builder.Environment.EnvironmentName = Microsoft.Extensions.Hosting.Environments.Production;
+}
+
 builder.Services.AddControllers().AddJsonOptions(options =>
     options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddEndpointsApiExplorer();
@@ -135,6 +142,21 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI(options =>
         options.SwaggerEndpoint("/swagger/v1/swagger.json", "Parking Operations API v1"));
+}
+else
+{
+    // Never return exception details or request headers (which include bearer tokens) to clients.
+    app.UseExceptionHandler(errorApp => errorApp.Run(async context =>
+    {
+        context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+        context.Response.ContentType = "application/json";
+        await context.Response.WriteAsJsonAsync(new
+        {
+            code = "INTERNAL_ERROR",
+            message = "An unexpected error occurred.",
+            traceId = context.TraceIdentifier
+        });
+    }));
 }
 app.MapOperationsHealthChecks();
 app.UseHttpsRedirection();

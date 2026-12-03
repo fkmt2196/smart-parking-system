@@ -239,16 +239,10 @@ export const staffApi = {
   },
   async detect(file, lotId, purpose = "ENTRY") {
     validatePhoto(file);
-    // Use Operations Recognition facade when available, with fallback to legacy route
-    try {
-      const { operationsRecognitionApi } = await import("./operationsApi.js");
-      return await operationsRecognitionApi.detect(file, lotId, purpose);
-    } catch (err) {
-      // Fallback to legacy Monolith route if operations endpoint fails
-      const body = new FormData();
-      body.append("file", file);
-      return data(`/v1/staff/detect?${query({ lotId, purpose })}`, { method: "POST", body });
-    }
+    // Keep Operations' active-shift authorization authoritative. Falling back
+    // to Core on any error could turn a 403 (wrong duty) into a lot-only check.
+    const { operationsRecognitionApi } = await import("./operationsApi.js");
+    return operationsRecognitionApi.detect(file, lotId, purpose);
   },
   async upload(file) {
     validatePhoto(file);
