@@ -12,8 +12,10 @@ export default defineConfig({
     preserveSymlinks: true,
   },
   server: {
+    port: 5295,
+    strictPort: true,
     proxy: {
-      "/api": "http://localhost:5295",
+      "/api": "http://localhost:5296",
       "/ops-api": {
         target: "http://localhost:5174",
         rewrite: (p) => p.replace(/^\/ops-api/, ""),

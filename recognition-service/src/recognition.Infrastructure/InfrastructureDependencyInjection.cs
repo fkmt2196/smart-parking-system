@@ -20,7 +20,7 @@ public static class InfrastructureDependencyInjection
             client.Timeout = TimeSpan.FromSeconds(60);
         });
 
-        var coreUrl = configuration["CoreApi:BaseUrl"] ?? "http://localhost:5295/";
+        var coreUrl = configuration["CoreApi:BaseUrl"] ?? "http://localhost:5296/";
         services.AddHttpClient<ICoreContextClient, CoreContextClient>(client =>
         {
             client.BaseAddress = new Uri(coreUrl.TrimEnd('/') + "/");

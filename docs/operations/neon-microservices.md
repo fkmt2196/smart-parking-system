@@ -26,7 +26,7 @@ Email__Password=<MAT_KHAU_UNG_DUNG>
 Email__SenderEmail=<EMAIL_GUI>
 ```
 
-Để bật nút **Đăng nhập bằng Google**, dùng OAuth client loại **Web application** trong [Google Cloud](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid). Trong **Authorized JavaScript origins**, thêm `http://localhost` và origin của giao diện bạn mở, ví dụ `http://localhost:5295` nếu mở từ Core hoặc `http://localhost:5173` nếu dùng Vite. Origin gồm giao thức, tên máy chủ và cổng, không có `/app/`.
+Để bật nút **Đăng nhập bằng Google**, dùng OAuth client loại **Web application** trong [Google Cloud](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid). Trong **Authorized JavaScript origins**, thêm `http://localhost` và origin của giao diện bạn mở, ví dụ `http://localhost:5296` nếu mở bundle từ Core hoặc `http://localhost:5295` nếu dùng Vite. Origin gồm giao thức, tên máy chủ và cổng, không có `/app/`.
 
 Khi chạy Core ở môi trường `Development`, lưu Client ID vào User Secrets từ thư mục repo:
 

@@ -17,7 +17,7 @@ API core thường bọc `{ message, data }`; không áp wrapper này cho tất 
 
 ## 2 Địa chỉ và ranh giới
 
-- API development: `http://localhost:5295`; web ở `/app/`; Swagger development ở `/swagger`.
+- API development: `http://localhost:5296`; Vite web development: `http://localhost:5295/app/`; bundle web do API phục vụ ở `http://localhost:5296/app/`; Swagger development ở `/swagger`.
 - Gateway development: `http://localhost:5070`, proxy `/api/**`, `/health`, `/swagger/**`. Chưa có route proxy FastAPI nhận diện hoặc cả web.
 - `localhost` trên điện thoại là điện thoại; môi trường PC/mobile phải dùng hostname/HTTPS dùng chung được cấu hình, không lấy URL development làm URL triển khai.
 - Controller route `/api/System` và `/api/IoT` giữ casing từ tên controller; ASP.NET routing không phân biệt hoa thường ở các đoạn literal.

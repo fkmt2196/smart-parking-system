@@ -111,7 +111,7 @@ builder.Services.AddHttpClient<IRecognitionClient, RecognitionHttpClient>(client
     totalTimeout: TimeSpan.FromSeconds(75),
     attemptTimeout: TimeSpan.FromSeconds(70));
 
-var coreUrl = builder.Configuration["CoreService:BaseUrl"] ?? builder.Configuration["CoreApi:BaseUrl"] ?? "http://localhost:5295/";
+var coreUrl = builder.Configuration["CoreService:BaseUrl"] ?? builder.Configuration["CoreApi:BaseUrl"] ?? "http://localhost:5296/";
 builder.Services.AddHttpClient<ICoreHttpClient, CoreHttpClient>(client =>
 {
     client.BaseAddress = new Uri(coreUrl);
