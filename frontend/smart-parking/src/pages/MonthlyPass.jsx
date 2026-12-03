@@ -39,6 +39,8 @@ const loadAll = (signal) =>
     monthlyPassApi.vehicles(signal),
   ]).then(([lots, plans, vehicles]) => ({ lots, plans, vehicles }));
 
+const displayPlanName = (name) => name === "30 ngay" ? "30 ngày" : name;
+
 function PassList({ passes, lotName, plateOf, planName }) {
   if (!passes.length)
     return (
@@ -164,7 +166,7 @@ function Purchase({ lots, plans, vehicles, passes }) {
               checked={String(plan.id) === planId}
               onChange={() => setPlanId(String(plan.id))}
             />
-            <span className="mp-plan__name">{plan.name}</span>
+            <span className="mp-plan__name">{displayPlanName(plan.name)}</span>
             <span className="mp-plan__term">{termLabel(plan.termMonths)}</span>
             <strong className="mp-plan__price">{formatMoney(plan.priceAmount, plan.currency)}</strong>
           </label>
@@ -189,7 +191,7 @@ function Purchase({ lots, plans, vehicles, passes }) {
       )}
       {selectedPlan && selectedVehicle && (
         <p className="mp-summary">
-          {selectedVehicle.plateNumber} · {selectedPlan.name} · <strong>{formatMoney(selectedPlan.priceAmount, selectedPlan.currency)}</strong>
+          {selectedVehicle.plateNumber} · {displayPlanName(selectedPlan.name)} · <strong>{formatMoney(selectedPlan.priceAmount, selectedPlan.currency)}</strong>
         </p>
       )}
       {error && <p className="workspace-error" role="alert">{error}</p>}
@@ -212,7 +214,7 @@ function MonthlyPassContent() {
     (id) => vehicles.find((vehicle) => vehicle.id === id)?.plateNumber || `Xe #${id}`,
     [vehicles],
   );
-  const planName = useCallback((id) => plans.find((plan) => plan.id === id)?.name || `Gói #${id}`, [plans]);
+  const planName = useCallback((id) => displayPlanName(plans.find((plan) => plan.id === id)?.name || `Gói #${id}`), [plans]);
 
   return (
     <section className="workspace container mp-page">

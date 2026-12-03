@@ -809,14 +809,14 @@ function Content() {
       <div className="workspace-panel workspace-empty" style={{ textAlign: "center", padding: "32px 16px" }}>
         <h2>Chưa có bãi đỗ</h2>
         <p style={{ margin: "12px 0 20px" }}>Hệ thống chưa có bãi đỗ nào. Hãy tạo bãi đỗ đầu tiên để bắt đầu quản lý tầng, khu vực và slot.</p>
-        <button type="button" className="btn btn--primary" onClick={openCreateLotModal}>+ Thêm bãi đỗ mới</button>
+        <button type="button" className="staff-button staff-button--primary" onClick={openCreateLotModal}>+ Thêm bãi đỗ mới</button>
       </div>
     )}
     {lot && <>
       <section className="staff-context-bar" aria-label="Bãi đang cấu hình"><div className="staff-context-select" style={{ flexWrap: "wrap", gap: "10px" }}><StaffIcon name="pin" size={23} />
         <label htmlFor="settings-lot">Bãi cần cấu hình<select id="settings-lot" disabled={busy || lotModalBusy} value={lot.id} onChange={e => select(e.target.value)}>{lots.data.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
         <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginLeft: "8px" }}>
-          <button type="button" className="btn btn--primary" style={{ whiteSpace: "nowrap" }} disabled={busy || lotModalBusy} onClick={openCreateLotModal}>Thêm bãi đỗ</button>
+          <button type="button" className="staff-button staff-button--primary" style={{ whiteSpace: "nowrap" }} disabled={busy || lotModalBusy} onClick={openCreateLotModal}>Thêm bãi đỗ</button>
           <button type="button" className="btn btn--outline" style={{ whiteSpace: "nowrap" }} disabled={busy || lotModalBusy} onClick={openEditLotModal}>Sửa bãi đỗ</button>
           <button type="button" className="btn btn--outline" style={{ whiteSpace: "nowrap", color: "#ef4444" }} disabled={busy || lotModalBusy} onClick={handleDeleteLot}>Xóa bãi</button>
         </div>

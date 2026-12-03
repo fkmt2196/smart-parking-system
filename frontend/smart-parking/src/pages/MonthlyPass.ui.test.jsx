@@ -121,6 +121,20 @@ describe("MonthlyPass", () => {
     expect(pay.disabled).toBe(false);
   });
 
+  it("displays the corrected name for the 30-day plan without changing other plan names", async () => {
+    model.plans = [{ ...plans[0], name: "30 ngay" }, plans[1]];
+    model.passes = [{ id: 1, vehicleId: 6, planId: 10, lotId: 1, status: "EXPIRED", startsAtUtc: inDays(-60), endsAtUtc: inDays(-30), priceAmount: 800000, currency: "VND" }];
+    mount();
+
+    expect(await screen.findByRole("radio", { name: /30 ngày/ })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: /Gói 3 tháng/ })).toBeTruthy();
+    const mine = screen.getByRole("region", { name: "Vé của tôi" });
+    await waitFor(() => expect(within(mine).getByText("30 ngày")).toBeTruthy());
+    await choose("30 ngày");
+    expect(screen.getByText(/51A-123.45 · 30 ngày/)).toBeTruthy();
+    expect(model.plans[0].name).toBe("30 ngay");
+  });
+
   it("sends only plan and vehicle with an idempotency key, then redirects to the https checkout link", async () => {
     mount();
     await choose("Gói 3 tháng", "6");

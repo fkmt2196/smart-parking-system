@@ -156,7 +156,7 @@ export default function CashReconciliation() {
         <div className="ops-toolbar__actions">
           <button
             type="button"
-            className="ops-btn-sm ops-btn-sm--primary"
+            className="ops-btn-sm ops-btn-sm--primary ops-btn-sm--reconciliation"
             disabled={busy || loading}
             onClick={() => setShowCreateForm((prev) => !prev)}
           >
