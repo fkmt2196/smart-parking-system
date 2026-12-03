@@ -258,6 +258,22 @@ h3 { font-size: clamp(1.05rem, 1.4vw, 1.25rem); }
 :root[data-theme="dark"] .header__notification-popup,
 :root[data-theme="dark"] .header__notification-item,
 :root[data-theme="dark"] .header__profile-item { background-color: var(--sp-surface-raised); color: var(--sp-ink); border-color: var(--sp-line); }
+:root[data-theme="dark"] .header__notification-trigger:hover,
+:root[data-theme="dark"] .header__notification-trigger.is-open {
+  background: var(--sp-surface-soft);
+  color: var(--sp-ink-strong);
+}
+:root[data-theme="dark"] .header__notification-head {
+  color: var(--sp-ink-strong);
+  border-color: var(--sp-line);
+}
+:root[data-theme="dark"] .header__notification-head small,
+:root[data-theme="dark"] .header__notification-item span,
+:root[data-theme="dark"] .header__notification-empty { color: var(--sp-muted); }
+:root[data-theme="dark"] .header__notification-item .header__notification-item-title { color: var(--sp-ink); }
+:root[data-theme="dark"] .header__notification-item:hover { background-color: var(--sp-surface-soft); }
+:root[data-theme="dark"] .header__notification-item.is-read { opacity: 1; }
+:root[data-theme="dark"] .header__notification-item.is-read .header__notification-item-title { color: var(--sp-muted); }
 :root[data-theme="dark"] .app-frame--workspace .header__brand,
 :root[data-theme="dark"] .app-frame--workspace .header__context strong { color: var(--sp-ink-strong); }
 
@@ -1896,6 +1912,7 @@ tbody tr:hover { background: #edf7f7; }
   width: calc(var(--sidebar-width) - 18px);
   color: #f7f9fa;
 }
+.app-frame--workspace .header__brand .logo { color: inherit; }
 .app-frame--workspace .header__brand::before { width: var(--sidebar-width); background: #14252c; }
 .app-frame--workspace .header__context { min-width: 0; gap: 2px; }
 .app-frame--workspace .header__context small {
@@ -2707,4 +2724,282 @@ tbody tr:hover { background: #edf7f7; }
   background: var(--sp-surface-soft);
   border-color: var(--sp-line);
   color: var(--sp-ink);
+}
+
+:root[data-theme="dark"] .app-frame--workspace :is(
+  .admin-dashboard__metric, .manager-metrics > *, .customer-stat-grid > *,
+  .role-dashboard__stats > *, .staff-metrics > article
+) {
+  border-color: var(--sp-line);
+  background: var(--sp-surface-raised);
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] .app-frame--workspace :is(
+  .admin-dashboard__metric, .manager-metrics, .customer-stat-grid,
+  .role-dashboard__stats, .staff-metrics
+) strong {
+  color: var(--sp-ink-strong);
+}
+:root[data-theme="dark"] .app-frame--workspace :is(
+  .admin-dashboard__metric, .manager-metrics, .customer-stat-grid,
+  .role-dashboard__stats, .staff-metrics
+) :is(span, small) {
+  color: var(--sp-muted);
+}
+:root[data-theme="dark"] .header__profile-summary {
+  border-color: var(--sp-line);
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] .header__profile-summary strong {
+  color: var(--sp-ink-strong);
+}
+:root[data-theme="dark"] .header__profile-role {
+  border-color: var(--sp-line);
+  background: var(--sp-action-soft);
+  color: #b6ceff;
+}
+:root[data-theme="dark"] .header__profile-item {
+  background: var(--sp-surface-soft);
+  border-color: var(--sp-line);
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] .header__profile-item:hover {
+  background: var(--sp-action-soft);
+  border-color: var(--sp-line-strong);
+  color: var(--sp-ink-strong);
+}
+
+/* Dark surfaces for feature styles loaded independently of the shared shell. */
+:root[data-theme="dark"] body :is(
+  .staff-photo, .staff-photo-empty, .staff-icon-tile, .staff-file-button,
+  .staff-guide li > span, .staff-note-card, .staff-booking-item,
+  .staff-flow-nav button, .staff-count, .my-timetable__detail,
+  .customer-readonly-grid > div, .customer-lot-summary > div,
+  .customer-booking-vehicle, .customer-booking-vehicle-mode,
+  .customer-booking-vehicle-picker__trigger, .customer-booking-vehicle-picker__options,
+  .customer-booking-vehicle-picker__options button, .customer-vehicle, .customer-add-vehicle,
+  .role-dashboard__lot, .role-dashboard__feature, .manager-permissions__grid > div,
+  .operations-policy-history details, .ops-modal, .ops-modal__foot, .ops-stat-item,
+  .ops-dashboard-card__link, .header__account-modal, .header__account-list > div,
+  .header__account-staff-note, .policy-modal, .policy-modal__close,
+  .parking-panel-title, .parking-slot-row, .parking-assistant, .parking-assistant__conversation,
+  .parking-assistant__response, .public-parking__summary > div
+) {
+  background: var(--sp-surface-raised);
+  border-color: var(--sp-line);
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] body :is(
+  .staff-file-button:hover, .staff-flow-nav button:hover,
+  .staff-flow-nav button[aria-pressed="true"], .staff-queue-item.is-selected,
+  .staff-booking-item:hover, .staff-queue-item:hover,
+  .customer-booking-vehicle-mode button[aria-pressed="true"],
+  .customer-booking-vehicle-picker__options button:hover,
+  .customer-booking-vehicle-picker__options button[aria-selected="true"],
+  .parking-slot-row:hover, .parking-slot-row.is-selected, .mp-plan:hover, .mp-plan--on
+) {
+  background: var(--sp-action-soft);
+  border-color: var(--sp-line-strong);
+  color: var(--sp-ink-strong);
+}
+:root[data-theme="dark"] body :is(
+  .staff-capture legend, .staff-field, .staff-facts dd, .staff-booking-item dd,
+  .staff-queue-item-top strong, .staff-map-floor-heading strong,
+  .customer-lot-summary strong, .customer-booking-vehicle > strong,
+  .public-parking__intro h1, .public-parking__filters label, .public-parking__summary strong,
+  .parking-stat strong, .parking-sync strong, .parking-slot-row strong,
+  .parking-slot-detail dd, .parking-assistant__intro h2, .parking-assistant__confirm strong,
+  .parking-quick-actions strong, .mp-plan__name, .mp-plan__price, .mp-summary,
+  .mp-pass dd, .mp-result__facts dd, .header__account-modal-user h3,
+  .header__account-list dd, .header__account-field
+) { color: var(--sp-ink-strong); }
+:root[data-theme="dark"] body :is(
+  .staff-optional, .staff-file-name, .staff-hint, .staff-facts dt,
+  .public-parking__intro p, .public-parking__summary span, .public-parking__summary small,
+  .parking-stat span, .parking-assistant__intro p, .header__account-list dt
+) { color: var(--sp-muted); }
+
+:root[data-theme="dark"] body .staff-parking-map {
+  border-color: var(--sp-line);
+  background: var(--sp-canvas);
+}
+:root[data-theme="dark"] body :is(.staff-map-entry, .staff-map-row-label, .staff-map-aisle) {
+  background: var(--sp-surface-soft);
+  border-color: var(--sp-line-strong);
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] body :is(
+  .staff-map-slot, .staff-slot-choice, .customer-slot, .customer-slot-button,
+  .public-parking__slot, .slot-status, .staff-badge, .mp-badge, .workspace-badge,
+  .customer-booking-status, .booking-demo__status,
+  .my-timetable__cell, .my-timetable__legend li, .my-timetable__chip
+) {
+  background: var(--sp-surface-soft);
+  border-color: var(--sp-line-strong);
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] body :is(
+  .staff-map-slot--EMPTY, .staff-map-slot--empty, .staff-slot-choice:not(.staff-slot-choice--occupied):not(:disabled),
+  .customer-slot--empty, .customer-slot-button.is-available, .public-parking__slot--empty,
+  .slot-status--empty, .staff-badge--paid, .staff-badge--success,
+  .mp-pass--active .mp-badge, .customer-booking-status--checked_in,
+  .booking-demo__status--parked, .my-timetable__cell--working,
+  .my-timetable__legend .working, .my-timetable__chip--working
+) {
+  background: var(--sp-success-soft);
+  border-color: #285b49;
+  color: #a7edcc;
+}
+:root[data-theme="dark"] body :is(
+  .staff-map-slot--RESERVED, .staff-map-slot--reserved, .staff-slot-choice--occupied,
+  .customer-slot--reserved, .customer-slot-button.is-reserved, .customer-slot--maintenance,
+  .public-parking__slot--reserved, .public-parking__slot--maintenance,
+  .slot-status--reserved, .slot-status--maintenance, .staff-badge--active,
+  .staff-badge--assigned, .staff-badge--pending, .staff-badge--wrong_slot,
+  .mp-pass--pending .mp-badge, .mp-pass--scheduled .mp-badge,
+  .mp-pass--suspended .mp-badge, .customer-booking-status:not([class*="--"]),
+  .booking-demo__status:not([class*="--"]), .booking-demo__status--pending_arrival,
+  .my-timetable__cell--upcoming,
+  .my-timetable__legend .upcoming, .my-timetable__chip--upcoming
+) {
+  background: var(--sp-warning-soft);
+  border-color: #685033;
+  color: #f2bd72;
+}
+:root[data-theme="dark"] body :is(
+  .customer-slot--unavailable, .public-parking__slot--unavailable,
+  .slot-status--unavailable, .staff-badge--cancelled, .booking-demo__status--cancelled,
+  .my-timetable__cell--missed, .my-timetable__legend .missed, .my-timetable__chip--missed
+) {
+  background: var(--sp-danger-soft);
+  border-color: #68434a;
+  color: #ffabb2;
+}
+:root[data-theme="dark"] body :is(
+  .staff-map-slot, .staff-slot-choice, .customer-slot, .public-parking__slot,
+  .my-timetable__cell, .my-timetable__legend li, .my-timetable__chip
+) :is(strong, span, small) { color: inherit; }
+:root[data-theme="dark"] body :is(
+  .staff-map-slot--OCCUPIED, .staff-map-slot--occupied, .customer-slot--occupied,
+  .customer-slot-button.is-occupied, .public-parking__slot--occupied, .slot-status--occupied
+) {
+  background: var(--sp-danger-soft);
+  border-color: #68434a;
+  color: #ffabb2;
+}
+
+:root[data-theme="dark"] body :is(
+  .staff-notice, .customer-message, .booking-demo__notice, .auth-form__message,
+  .header__account-alert, .parking-protection, .mp-hint, .booking-demo__hold-notice
+) {
+  background: var(--sp-action-soft);
+  border-color: var(--sp-line-strong);
+  color: #b6ceff;
+}
+:root[data-theme="dark"] body :is(
+  .staff-notice--warning, .customer-message--notice, .parking-protection,
+  .mp-hint, .booking-demo__hold-notice
+) { background: var(--sp-warning-soft); border-color: #685033; color: #f2bd72; }
+:root[data-theme="dark"] body :is(
+  .staff-notice--error, .customer-message--error, .auth-form__message--error,
+  .header__account-alert--error, .workspace-error, .booking-demo__storage-error
+) { background: var(--sp-danger-soft); border-color: #68434a; color: #ffabb2; }
+:root[data-theme="dark"] body :is(
+  .staff-notice--success, .customer-message--success, .auth-form__message--success,
+  .header__account-alert--success, .workspace-success, .booking-demo__notice
+) { background: var(--sp-success-soft); border-color: #285b49; color: #a7edcc; }
+
+:root[data-theme="dark"] body :is(.timetable-grid th.is-today, .my-timetable__grid .is-today, .timetable-grid td.shift-header-col) {
+  background: var(--sp-surface-soft);
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] body .shift-slot--empty:hover { background: #204637; color: #a7edcc; }
+:root[data-theme="dark"] body .shift-slot--upcoming:hover { background: #4a3921; color: #f2bd72; }
+:root[data-theme="dark"] body .shift-slot--ended:hover { background: #4b2932; color: #ffabb2; }
+
+:root[data-theme="dark"] body .booking-demo {
+  --demo-ink: var(--sp-ink-strong);
+  --demo-muted: var(--sp-muted);
+  --demo-line: var(--sp-line);
+  background: var(--sp-canvas);
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] body :is(
+  .booking-demo__hero-stats span, .booking-demo__role-nav button, .booking-demo__role-number,
+  .booking-demo__created, .booking-demo__countdown-card, .booking-demo__empty > span,
+  .booking-demo__vehicle-card, .booking-demo__coordinator-card,
+  .booking-demo__image-preview img, .booking-demo__parked-card > img
+) {
+  background: var(--sp-surface-raised);
+  border-color: var(--sp-line);
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] body .booking-demo__role-nav button.is-active {
+  background: var(--sp-action-soft);
+  border-color: #648dd3;
+}
+:root[data-theme="dark"] body .booking-demo__role-nav button.is-active .booking-demo__role-number {
+  background: var(--sp-action);
+  color: #fff;
+}
+:root[data-theme="dark"] body:not(.app-frame--landing):not(.app-frame--workspace) .header {
+  background: var(--sp-surface);
+  border-color: var(--sp-line);
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] body:not(.app-frame--landing):not(.app-frame--workspace) .header :is(.header__brand, .header__nav a) {
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] body:not(.app-frame--landing) .footer-resources {
+  background: var(--sp-surface);
+  border-color: var(--sp-line);
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] body:not(.app-frame--landing) .footer :is(
+  .footer-transparency h2, .footer-transparency p, .footer-transparency a,
+  .footer-resource-links a, .footer-resource-links strong, .footer-resource-links small,
+  .footer-eyebrow, .footer-bottom
+) { color: var(--sp-ink); }
+:root[data-theme="dark"] body .skip-link {
+  background: var(--sp-action);
+  color: #fff;
+}
+:root[data-theme="dark"] body .logo__mark {
+  background: var(--sp-action);
+  color: #fff;
+}
+
+/* These surfaces have light inline paints in their feature components. */
+:root[data-theme="dark"] body :is(.theme-inline-surface, .policy-summary-card, .revenue-day__track) {
+  background: var(--sp-surface-raised) !important;
+  border-color: var(--sp-line) !important;
+  color: var(--sp-ink) !important;
+}
+:root[data-theme="dark"] body :is(.theme-inline-surface, .policy-summary-card) :is(div, strong, small, span)[style*="color"] {
+  color: var(--sp-ink) !important;
+}
+:root[data-theme="dark"] body :is(.theme-warning-surface, .policy-summary-card--warning) {
+  background: var(--sp-warning-soft) !important;
+  border-color: #685033 !important;
+  color: #f2bd72 !important;
+}
+:root[data-theme="dark"] body :is(.theme-danger-surface, .policy-summary-card--danger) {
+  background: var(--sp-danger-soft) !important;
+  border-color: #68434a !important;
+  color: #ffabb2 !important;
+}
+:root[data-theme="dark"] body .policy-summary-card--success {
+  background: var(--sp-success-soft) !important;
+  border-color: #285b49 !important;
+  color: #a7edcc !important;
+}
+:root[data-theme="dark"] body :is(.policy-summary-card--warning, .policy-summary-card--danger, .policy-summary-card--success, .theme-danger-surface) :is(div, strong, p)[style*="color"] {
+  color: inherit !important;
+}
+:root[data-theme="dark"] body .policy-current-status {
+  background: var(--sp-action-soft) !important;
+  color: #b6ceff !important;
+}
+:root[data-theme="dark"] body .revenue-day--today {
+  background: var(--sp-action-soft) !important;
 }

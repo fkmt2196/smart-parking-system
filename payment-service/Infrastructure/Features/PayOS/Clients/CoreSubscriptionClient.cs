@@ -24,7 +24,7 @@ public sealed class CoreSubscriptionClient(HttpClient http, IConfiguration confi
 
     private async Task<T> SendAsync<T>(string action, object body, CancellationToken ct)
     {
-        var baseUrl = configuration["Services:Core:BaseUrl"] ?? "http://localhost:5295/";
+        var baseUrl = configuration["Services:Core:BaseUrl"] ?? "http://localhost:5296/";
         var secret = configuration["PaymentService:SharedSecret"];
         if (!PaymentRequestSignature.IsSecretUsable(secret))
             throw new CoreSubscriptionException("CORE_PAYMENT_AUTH_NOT_CONFIGURED", "PaymentService:SharedSecret must contain at least 32 bytes.");
