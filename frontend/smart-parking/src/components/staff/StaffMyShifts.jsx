@@ -177,6 +177,11 @@ export default function StaffMyShifts({ onBusyChange, lots = [] }) {
                             <div className="shift-slot__person">
                               <span>{DUTY_LABELS[shift.dutyCode] || shift.dutyCode}</span>
                             </div>
+                            {shift.note && (
+                              <div className="shift-slot__note" style={{ fontSize: "11px", opacity: 0.85, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                Ghi chú: {shift.note}
+                              </div>
+                            )}
                           </div>
                           <div className="shift-slot__bottom">
                             {cellShifts.length > 1 ? `+${cellShifts.length - 1} ca trùng giờ` : lotName(shift.lotId)}
@@ -222,6 +227,7 @@ export default function StaffMyShifts({ onBusyChange, lots = [] }) {
             <div><dt>Giờ ca</dt><dd>{selectedWindow ? `${time(selectedWindow.startsAt)} – ${time(selectedWindow.endsAt)}` : "—"}</dd></div>
             <div><dt>Bãi</dt><dd>{lotName(selected.lotId)}</dd></div>
             <div><dt>Nhiệm vụ</dt><dd>{DUTY_LABELS[selected.dutyCode] || selected.dutyCode}</dd></div>
+            {selected.note && <div><dt>Ghi chú</dt><dd>{selected.note}</dd></div>}
             <div><dt>Vào ca</dt><dd>{time(selected.clockInAtUtc)}</dd></div>
             <div><dt>Ra ca</dt><dd>{time(selected.clockOutAtUtc)}</dd></div>
             {selected.handoverCashAmount != null && <div><dt>Bàn giao</dt><dd>{money(selected.handoverCashAmount)}</dd></div>}
