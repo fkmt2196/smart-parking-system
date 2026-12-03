@@ -202,4 +202,39 @@ describe("Shift management", () => {
     await waitFor(() => expect(calls("DELETE").length).toBe(1));
     expect(String(calls("DELETE")[0][0])).toContain("/shifts/s1/assignments/7?reason=");
   });
+
+  it("recovers when POST /shifts returns 409 by looking up the existing shift and assigning staff", async () => {
+    await setClock(NOW);
+    const existingShift = shift("existing-fri-pm", "2026-12-04", "AFTERNOON", "PLANNED", []);
+    fetchMock.mockImplementation(async (url, options = {}) => {
+      const path = String(url);
+      const method = options.method || "GET";
+      if (path.endsWith("/v1/staff-assignments/my-lots")) return Response.json({ data: [{ lotId: 1, lotName: "Bãi Trung Tâm" }] });
+      if (path.includes("/operations/shifts/workspace")) {
+        const resultShifts = path.includes("from=2026-12-04") ? [existingShift] : [];
+        return Response.json({ data: { shifts: resultShifts, staff } });
+      }
+      if (method === "POST" && /\/operations\/shifts$/.test(path)) {
+        return Response.json({ message: "Ca này đã tồn tại cho bãi và ngày nghiệp vụ đã chọn." }, { status: 409 });
+      }
+      if (method === "POST") return Response.json({ message: "OK", data: {} });
+      return Response.json({ data: [] });
+    });
+
+    const user = userEvent.setup({ advanceTimers: () => {} });
+    render(<ShiftManagement />);
+    await screen.findByText("Ca chiều", { selector: "strong" });
+
+    await user.click(cell("Ca chiều", 4)); // thứ Sáu 04/12
+    await user.selectOptions(await screen.findByRole("combobox", { name: /Chọn nhân viên/ }), "7");
+    await user.type(screen.getByPlaceholderText(/Nhập ghi chú phân công/), "Trực cổng chính");
+    await user.click(screen.getByRole("button", { name: "Xác nhận phân công" }));
+
+    await waitFor(() => expect(calls("POST").length).toBe(2));
+    const [create, assign] = calls("POST");
+    expect(String(create[0])).toMatch(/\/shifts$/);
+    expect(String(assign[0])).toMatch(/\/shifts\/existing-fri-pm\/assignments$/);
+    expect(JSON.parse(assign[1].body)).toEqual({ staffId: 7, dutyCode: "GATE", note: "Trực cổng chính" });
+    expect(await screen.findByText(/Đã phân công nhân viên vào Ca chiều thành công/)).toBeTruthy();
+  });
 });
