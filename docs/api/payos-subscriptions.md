@@ -15,6 +15,8 @@ Subscription purchases use manual PayOS payment links for plans from 1 to 12 mon
 
 The authenticated user, plan price, currency, term, vehicle ownership, lot scope, and billing period are obtained or validated server-side. The response contains `orderCode`, `checkoutUrl`, `amount`, `currency`, billing period, and payment status. Do not accept a user ID, amount, or entitlement dates from the client.
 
+If the customer retries with a new idempotency key for the same user, plan, and vehicle while the PayOS link is still valid, the Payment Service returns the existing pending order and its checkout URL instead of creating another payment. Once that attempt is terminal and the Core payment intent has expired (currently 24 hours), the customer can submit a new checkout request.
+
 `GET /api/payments/payos/subscriptions/{orderCode}` returns the caller's attempt status. Attempts belonging to another user return 404.
 
 Configure Core's `PAYMENT_SERVICE_URL` environment variable as the Payment Service origin (without `/api`), for example `https://payment-service-production-a78a767c.up.railway.app`. The Core endpoint returns `503 PAYMENT_SERVICE_NOT_CONFIGURED` if the value is missing and `502 PAYMENT_SERVICE_UNAVAILABLE` if the upstream cannot be reached. The Payment Service validates the forwarded JWT; Core does not replace its authorization decision.

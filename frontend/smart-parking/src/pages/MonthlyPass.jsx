@@ -202,7 +202,8 @@ function Purchase({ lots, plans, vehicles, passes }) {
       </button>
       <p className="mp-fine">
         Bạn thanh toán đúng giá gói hiển thị một lần cho toàn bộ kỳ hạn. Vé chỉ có hiệu lực
-        sau khi PayOS xác nhận thanh toán.
+        sau khi PayOS xác nhận thanh toán. Nếu cùng xe và gói đang có đơn chờ thanh toán,
+        bấm lại sẽ mở link của đơn đó thay vì tạo giao dịch mới.
       </p>
     </form>
   );

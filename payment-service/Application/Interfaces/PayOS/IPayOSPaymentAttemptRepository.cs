@@ -5,6 +5,8 @@ namespace Application.Interfaces.PayOS;
 public interface IPayOSPaymentAttemptRepository
 {
     Task<PayOSPaymentAttempt?> FindByUserAndIdempotencyKeyAsync(long userId, string idempotencyKey, CancellationToken ct);
+    Task<PayOSPaymentAttempt?> FindReusablePendingAsync(
+        long userId, long planId, long vehicleId, DateTime createdAfterUtc, CancellationToken ct);
     Task<PayOSPaymentAttempt?> FindByOrderCodeAsync(long orderCode, CancellationToken ct);
     Task<PayOSPaymentAttempt?> FindByIdAsync(long id, CancellationToken ct);
     Task<bool> TryAddAsync(PayOSPaymentAttempt attempt, CancellationToken ct);

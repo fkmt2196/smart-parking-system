@@ -15,6 +15,18 @@ public sealed class PayOSPaymentAttemptRepository(PayOSPaymentDbContext db) : IP
         return entity is null ? null : ToModel(entity);
     }
 
+    public async Task<PaymentAttemptModel?> FindReusablePendingAsync(
+        long userId, long planId, long vehicleId, DateTime createdAfterUtc, CancellationToken ct)
+    {
+        var entity = await db.PaymentAttempts.AsNoTracking()
+            .Where(x => x.UserId == userId && x.PlanId == planId && x.VehicleId == vehicleId &&
+                        x.Status == "PENDING" && x.CheckoutUrl != null && x.CheckoutUrl != "" &&
+                        x.CreatedAtUtc >= createdAfterUtc)
+            .OrderByDescending(x => x.CreatedAtUtc)
+            .FirstOrDefaultAsync(ct);
+        return entity is null ? null : ToModel(entity);
+    }
+
     public async Task<PaymentAttemptModel?> FindByOrderCodeAsync(long orderCode, CancellationToken ct)
     {
         var entity = await db.PaymentAttempts.AsNoTracking().FirstOrDefaultAsync(x => x.OrderCode == orderCode, ct);
