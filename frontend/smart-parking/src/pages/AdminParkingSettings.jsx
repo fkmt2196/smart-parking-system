@@ -817,8 +817,8 @@ function Content() {
         <label htmlFor="settings-lot">Bãi cần cấu hình<select id="settings-lot" disabled={busy || lotModalBusy} value={lot.id} onChange={e => select(e.target.value)}>{lots.data.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
         <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginLeft: "8px" }}>
           <button type="button" className="btn btn--primary" style={{ whiteSpace: "nowrap" }} disabled={busy || lotModalBusy} onClick={openCreateLotModal}>Thêm bãi đỗ</button>
-          <button type="button" className="btn btn--outline" style={{ whiteSpace: "nowrap", background: "#fff" }} disabled={busy || lotModalBusy} onClick={openEditLotModal}>Sửa bãi đỗ</button>
-          <button type="button" className="btn btn--outline" style={{ whiteSpace: "nowrap", background: "#fff", color: "#b91c1c" }} disabled={busy || lotModalBusy} onClick={handleDeleteLot}>Xóa bãi</button>
+          <button type="button" className="btn btn--outline" style={{ whiteSpace: "nowrap" }} disabled={busy || lotModalBusy} onClick={openEditLotModal}>Sửa bãi đỗ</button>
+          <button type="button" className="btn btn--outline" style={{ whiteSpace: "nowrap", color: "#ef4444" }} disabled={busy || lotModalBusy} onClick={handleDeleteLot}>Xóa bãi</button>
         </div>
       </div></section>
       <div className="staff-tabs" role="tablist" aria-label="Quản lý bãi xe">
@@ -944,12 +944,12 @@ function Content() {
         onMouseDown={event => { if (event.target === event.currentTarget && !lotModalBusy) setShowDeleteLotModal(false); }}
         style={{ position: "fixed", inset: 0, background: "rgba(16,36,59,0.6)", zIndex: 110, display: "flex", alignItems: "center", justifyContent: "center", padding: "16px" }}
       >
-        <section className="workspace-panel" style={{ width: "100%", maxWidth: "500px", background: "#fff", borderRadius: "14px", boxShadow: "0 20px 50px rgba(0,0,0,0.3)" }}>
+        <section className="workspace-panel" style={{ width: "100%", maxWidth: "500px", borderRadius: "14px", boxShadow: "0 20px 50px rgba(0,0,0,0.3)" }}>
           <h2 id="delete-lot-title" style={{ marginTop: 0 }}>Xóa bãi đỗ?</h2>
           <p id="delete-lot-description" style={{ marginBottom: "14px" }}>
             Bạn sắp xóa bãi <strong>{lot.name}</strong> cùng toàn bộ tầng, khu vực và ô đỗ.
           </p>
-          <div style={{ padding: "12px 14px", borderRadius: "10px", background: "#fff7ed", color: "#9a3412", border: "1px solid #fed7aa", lineHeight: 1.55 }}>
+          <div className="theme-warning-surface" style={{ padding: "12px 14px", borderRadius: "10px", background: "#fff7ed", color: "#9a3412", border: "1px solid #fed7aa", lineHeight: 1.55 }}>
             Bãi có lịch sử phiên xe, đặt chỗ, ô đang có xe/giữ chỗ, điều phối hoặc phân công nhân viên sẽ được giữ lại để bảo toàn dữ liệu.
           </div>
           {lotModalError && <p className="feedback feedback--error" role="alert" style={{ color: "#b91c1c", margin: "12px 0 0" }}>{lotModalError}</p>}

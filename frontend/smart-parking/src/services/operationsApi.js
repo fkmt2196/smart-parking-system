@@ -25,6 +25,15 @@ export async function operationsRequest(path, options = {}) {
       friendlyMessage = "Nhận diện biển số quá thời gian chờ (timeout). Vui lòng thử lại hoặc nhập tay.";
     } else if (isRecognitionRequest && (body.code === "CONFLICT" || response.status === 409)) {
       friendlyMessage = "Thao tác nhận diện đang được xử lý đồng thời. Vui lòng không nhấn liên tục.";
+    } else if (!friendlyMessage) {
+      if (response.status === 401) friendlyMessage = "Phiên đăng nhập hết hạn hoặc không hợp lệ (HTTP 401).";
+      else if (response.status === 403) friendlyMessage = "Bạn không có quyền thực hiện thao tác vận hành tại bãi này (HTTP 403).";
+      else if (response.status === 404) friendlyMessage = "Không tìm thấy dịch vụ vận hành (HTTP 404).";
+      else if (response.status === 502 || response.status === 503 || response.status === 504) {
+        friendlyMessage = `Operations Service tạm thời không phản hồi (HTTP ${response.status}).`;
+      } else {
+        friendlyMessage = `Không thể thực hiện thao tác vận hành (HTTP ${response.status}).`;
+      }
     }
 
     throw Object.assign(new Error(friendlyMessage || "Không thể thực hiện thao tác vận hành."), {

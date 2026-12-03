@@ -326,6 +326,7 @@ function PoliciesContent() {
           </div>
           {currentLot && (
             <span
+              className="policy-current-status"
               style={{
                 padding: "6px 12px",
                 borderRadius: "999px",
@@ -368,23 +369,23 @@ function PoliciesContent() {
             marginTop: "16px",
           }}
         >
-          <div style={{ padding: "12px 14px", borderRadius: "10px", background: "#f8fafc", border: "1px solid #e2e8f0" }}>
+          <div className="policy-summary-card" style={{ padding: "12px 14px", borderRadius: "10px", background: "#f8fafc", border: "1px solid #e2e8f0" }}>
             <div style={{ fontSize: "12px", color: "#64748b" }}>Đặt trước tới sớm tối đa</div>
             <strong style={{ fontSize: "18px", color: "#0f172a" }}>{draft.earlyArrivalMinutes} phút</strong>
           </div>
-          <div style={{ padding: "12px 14px", borderRadius: "10px", background: "#f8fafc", border: "1px solid #e2e8f0" }}>
+          <div className="policy-summary-card" style={{ padding: "12px 14px", borderRadius: "10px", background: "#f8fafc", border: "1px solid #e2e8f0" }}>
             <div style={{ fontSize: "12px", color: "#64748b" }}>Đặt trước tới trễ tối đa</div>
             <strong style={{ fontSize: "18px", color: "#0f172a" }}>{draft.lateArrivalMinutes} phút</strong>
           </div>
-          <div style={{ padding: "12px 14px", borderRadius: "10px", background: "#fef2f2", border: "1px solid #fecaca" }}>
+          <div className="policy-summary-card policy-summary-card--danger" style={{ padding: "12px 14px", borderRadius: "10px", background: "#fef2f2", border: "1px solid #fecaca" }}>
             <div style={{ fontSize: "12px", color: "#991b1b" }}>Phạt xe đậu sai chỗ</div>
             <strong style={{ fontSize: "18px", color: "#b91c1c" }}>{formatCurrency(draft.wrongSlotPenaltyFee)}</strong>
           </div>
-          <div style={{ padding: "12px 14px", borderRadius: "10px", background: "#fffbeb", border: "1px solid #fde68a" }}>
+          <div className="policy-summary-card policy-summary-card--warning" style={{ padding: "12px 14px", borderRadius: "10px", background: "#fffbeb", border: "1px solid #fde68a" }}>
             <div style={{ fontSize: "12px", color: "#92400e" }}>Phí bồi hoàn mất thẻ/vé</div>
             <strong style={{ fontSize: "18px", color: "#b45309" }}>{formatCurrency(draft.lostTicketFee)}</strong>
           </div>
-          <div style={{ padding: "12px 14px", borderRadius: "10px", background: "#f0fdf4", border: "1px solid #bbf7d0" }}>
+          <div className="policy-summary-card policy-summary-card--success" style={{ padding: "12px 14px", borderRadius: "10px", background: "#f0fdf4", border: "1px solid #bbf7d0" }}>
             <div style={{ fontSize: "12px", color: "#166534" }}>Miễn phí ra vào nhanh</div>
             <strong style={{ fontSize: "18px", color: "#15803d" }}>{draft.freeGraceMinutes} phút đầu</strong>
           </div>
@@ -691,6 +692,7 @@ function PoliciesContent() {
               {(draft.customRules || []).map((rule, index) => (
                 <div
                   key={rule.id}
+                  className="theme-inline-surface"
                   style={{
                     padding: "14px",
                     borderRadius: "10px",
@@ -798,6 +800,7 @@ function PoliciesContent() {
             {serverPolicies.slice(0, 5).map((p) => (
               <div
                 key={p.id}
+                className="theme-inline-surface"
                 style={{
                   padding: "10px 14px",
                   borderRadius: "8px",

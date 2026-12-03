@@ -89,6 +89,7 @@ export default function ShiftManagement() {
   useEffect(() => setRemoveTarget(null), [modalKey]);
   const [selectedStaffId, setSelectedStaffId] = useState("");
   const [selectedDuty, setSelectedDuty] = useState("GATE");
+  const [assignNote, setAssignNote] = useState("");
 
   // Load danh sách bãi xe
   useEffect(() => {
@@ -105,7 +106,7 @@ export default function ShiftManagement() {
     return () => { active = false; };
   }, []);
 
-  // Load ca trực từ Operations Service
+  // Load ca trực từ Operations Service (+ fallback danh sách nhân viên từ Core API)
   useEffect(() => {
     if (!lotId) return;
     let active = true;
@@ -116,7 +117,23 @@ export default function ShiftManagement() {
         setRecords(itemsOf(result?.data?.shifts));
         setStaff(itemsOf(result?.data?.staff));
       })
-      .catch((e) => { if (active) setError(e.message); });
+      .catch(async (e) => {
+        if (!active) return;
+        setError(e.message);
+        try {
+          const coreStaff = await apiRequest(`/v1/staff-assignments?LotId=${lotId}&IsActive=true&Page=1&PageSize=100`);
+          if (!active) return;
+          const unique = new Map();
+          for (const item of itemsOf(coreStaff?.data)) {
+            if (item?.userRole === "STAFF" && item?.userId && !unique.has(item.userId)) {
+              unique.set(item.userId, { userId: item.userId, userFullName: item.userFullName || "" });
+            }
+          }
+          setStaff(Array.from(unique.values()));
+        } catch {
+          // Giữ lỗi chính từ Operations Service
+        }
+      });
     return () => { active = false; };
   }, [lotId, revision, selectedMonday]);
 
@@ -227,6 +244,7 @@ export default function ShiftManagement() {
     setActiveModal({ dateStr, config, shift });
     setSelectedStaffId("");
     setSelectedDuty("GATE");
+    setAssignNote("");
   }
 
   // Đồng bộ lại modal khi records cập nhật
@@ -239,7 +257,7 @@ export default function ShiftManagement() {
   // Thực hiện phân công nhân viên
   async function handleAssignStaff(e) {
     e.preventDefault();
-    if (!selectedStaffId || !activeModal || !lotId) return;
+    if (!selectedStaffId || !assignNote.trim() || !activeModal || !lotId) return;
 
     setBusy(true);
     setError("");
@@ -269,11 +287,13 @@ export default function ShiftManagement() {
         body: JSON.stringify({
           staffId: Number(selectedStaffId),
           dutyCode: selectedDuty,
+          note: assignNote.trim(),
         }),
       });
 
       setNotice(`Đã phân công nhân viên vào ${activeModal.config.label} thành công.`);
       setSelectedStaffId("");
+      setAssignNote("");
       setRevision((n) => n + 1);
     } catch (err) {
       setError(err.message || "Không thể phân công ca trực.");
@@ -615,6 +635,7 @@ export default function ShiftManagement() {
                     {activeModal.shift.assignments.map((a) => (
                       <div
                         key={a.id}
+                        className="theme-inline-surface"
                         style={{
                           display: "flex",
                           alignItems: "center",
@@ -631,6 +652,11 @@ export default function ShiftManagement() {
                           <span style={{ color: "#64748b", marginLeft: "8px" }}>
                             {DUTY_LABELS[a.dutyCode] || a.dutyCode}
                           </span>
+                          {a.note && (
+                            <small style={{ display: "block", color: "#475569", marginTop: "2px" }}>
+                              Ghi chú: {a.note}
+                            </small>
+                          )}
                           {a.clockInAtUtc && (
                             <small style={{ display: "block", color: "#64748b" }}>
                               Vào ca {new Date(a.clockInAtUtc).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}
@@ -672,6 +698,7 @@ export default function ShiftManagement() {
 
               {/* Form thêm nhân viên vào ca */}
               {rosterEditable && <form
+                className="theme-inline-surface"
                 onSubmit={handleAssignStaff}
                 style={{
                   display: "flex",
@@ -718,11 +745,24 @@ export default function ShiftManagement() {
                   </label>
                 </div>
 
+                <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "12px" }}>
+                  <span>Ghi chú phân công <span style={{ color: "#dc2626" }}>*</span></span>
+                  <input
+                    type="text"
+                    required
+                    maxLength={500}
+                    value={assignNote}
+                    onChange={(e) => setAssignNote(e.target.value)}
+                    placeholder="Nhập ghi chú phân công (bắt buộc)…"
+                    style={{ padding: "6px 8px", borderRadius: "6px", border: "1px solid #cbd5e1" }}
+                  />
+                </label>
+
                 <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "4px" }}>
                   <button
                     type="submit"
                     className="ops-btn-sm ops-btn-sm--primary"
-                    disabled={busy || !selectedStaffId}
+                    disabled={busy || !selectedStaffId || !assignNote.trim()}
                   >
                     {busy ? "Đang lưu…" : "Xác nhận phân công"}
                   </button>

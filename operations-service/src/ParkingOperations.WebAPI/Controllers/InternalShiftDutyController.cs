@@ -14,7 +14,8 @@ namespace ParkingOperations.WebAPI.Controllers;
 [Route("api/internal/shift-duty")]
 public sealed class InternalShiftDutyController(
     IShiftDutyService shiftDutyService,
-    IConfiguration configuration) : ControllerBase
+    IConfiguration configuration,
+    ILogger<InternalShiftDutyController> logger) : ControllerBase
 {
     private const string TimestampHeader = "X-Ops-Timestamp";
     private const string SignatureHeader = "X-Ops-Signature";
@@ -58,8 +59,23 @@ public sealed class InternalShiftDutyController(
         if (request is null || request.StaffId <= 0 || request.LotId <= 0 || string.IsNullOrWhiteSpace(request.Duty))
             return BadRequest(new { allowed = false, reason = "staffId, lotId and duty are required." });
 
-        var result = await shiftDutyService.CheckAsync(request, ct);
-        return Ok(new { allowed = result.Allowed, shiftId = result.ShiftId, reason = result.Reason });
+        try
+        {
+            var result = await shiftDutyService.CheckAsync(request, ct);
+            return Ok(new { allowed = result.Allowed, shiftId = result.ShiftId, reason = result.Reason });
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex,
+                "Shift duty check failed for staff {StaffId}, lot {LotId}, duty {Duty}.",
+                request.StaffId, request.LotId, request.Duty);
+            return StatusCode(StatusCodes.Status503ServiceUnavailable,
+                new { allowed = false, reason = "Shift duty authorization is temporarily unavailable." });
+        }
     }
 
     private static string ComputeSignature(string secret, long timestamp, string body)

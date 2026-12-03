@@ -1245,6 +1245,111 @@ tbody tr:hover { background: #f8faff; }
   }
 }
 
+/* Give the Google Identity control a larger, clearer touch target without styling its iframe. */
+.auth-google { gap: 12px; margin-top: 20px; }
+.auth-google__button {
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--sp-radius-sm);
+  background: transparent;
+}
+.auth-google__placeholder { min-height: 44px; border-radius: var(--sp-radius-sm); font-size: 14px; }
+:root[data-theme="dark"] .auth-google__button { border: 0; background: transparent; }
+:root[data-theme="dark"] .auth-google__placeholder { border-color: var(--sp-line-strong); background: var(--sp-surface-soft); color: var(--sp-ink); }
+
+/* Keep the anonymous header anchored and the same height across landing/auth routes. */
+body.app-frame--auth .header--anonymous {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 100;
+  height: 72px;
+  min-height: 72px;
+  background: var(--sp-surface);
+  border-bottom: 1px solid var(--sp-line);
+  box-shadow: none;
+}
+body.app-frame--auth .header--anonymous .header__inner {
+  width: min(calc(100% - 160px), 1280px);
+  max-width: 1280px;
+  height: 72px;
+  min-height: 72px;
+  margin-inline: auto;
+  padding: 0;
+  flex-wrap: nowrap;
+  gap: 24px;
+}
+body.app-frame--auth .header--anonymous .header__nav { display: none; }
+body.app-frame--auth .header--anonymous .header__actions { margin-left: auto; }
+body.app-frame--auth #main-content { padding-top: 72px; }
+body.app-frame--auth .auth-page,
+body.app-frame--auth .auth-shell { min-height: calc(100svh - 72px); }
+.auth-google__placeholder:disabled {
+  opacity: 1;
+  color: var(--sp-muted);
+  cursor: not-allowed;
+}
+.auth-google > small {
+  display: block;
+  color: var(--sp-muted);
+  line-height: 1.5;
+  text-align: center;
+}
+@media (max-width: 900px) {
+  body.app-frame--auth .header--anonymous .header__inner {
+    width: min(calc(100% - 48px), 1280px);
+  }
+}
+@media (min-width: 768px) and (max-width: 1100px) {
+  body.app-frame--auth .header--anonymous,
+  body.app-frame--auth .header--anonymous .header__inner {
+    height: 96px;
+    min-height: 96px;
+  }
+  body.app-frame--auth #main-content {
+    padding-top: 96px;
+  }
+  body.app-frame--auth .auth-page,
+  body.app-frame--auth .auth-shell {
+    min-height: calc(100svh - 96px);
+  }
+}
+@media (max-width: 640px) {
+  body.app-frame--auth .header--anonymous .header__inner {
+    width: calc(100% - 32px);
+    gap: 12px;
+  }
+  body.app-frame--auth .header--anonymous .logo__text { font-size: 13px; }
+  body.app-frame--auth .header--anonymous .header__actions { gap: 8px; }
+  body.app-frame--auth .header--anonymous .header__actions .btn { min-height: 40px; padding-inline: 12px; }
+}
+:root[data-theme="dark"] .app-frame--auth .header {
+  border-color: var(--sp-line);
+  background: var(--sp-surface);
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] .app-frame--auth .header__brand,
+:root[data-theme="dark"] .app-frame--auth .header__brand .logo__text { color: var(--sp-ink-strong); }
+:root[data-theme="dark"] .app-frame--auth .header__actions .btn--outline {
+  border-color: var(--sp-line-strong);
+  background: var(--sp-surface-raised);
+  color: var(--sp-ink);
+}
+.auth-google__button:empty:not(.is-ready) {
+  height: 0;
+  min-height: 0;
+  padding-block: 0;
+  border-width: 0;
+  visibility: hidden;
+}
+@media (min-width: 761px) and (max-width: 900px) {
+  .app-frame--auth .auth-shell { grid-template-columns: minmax(250px, .8fr) minmax(360px, 1.2fr); }
+  .app-frame--auth .auth-intro { padding: 42px 30px; }
+  .app-frame--auth .auth-intro h2 { font-size: clamp(32px, 5vw, 44px); }
+  .app-frame--auth .auth-form-wrap { padding: 36px 32px 42px; }
+}
+
 /* --------------------------------------------------------------------------
    2026 art direction — parking control room
    Deal: centred software hero, cool-white-slate, Chivo + Chivo Mono,
@@ -1554,6 +1659,37 @@ input, select, textarea, button { letter-spacing: -.01em; }
 .auth-form-wrap { padding: 48px 56px 64px; }
 .auth-form-wrap h1 { font-size: clamp(38px, 4vw, 52px); font-weight: 400; }
 
+/* Make candidate and assignment feedback legible in either workspace theme. */
+:root[data-theme="dark"] body.app-frame--workspace :is(.assignment-search-result, .assignment-selected-staff) {
+  border-color: var(--sp-line-strong);
+  background: var(--sp-surface-raised);
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] body.app-frame--workspace .assignment-search-result:hover,
+:root[data-theme="dark"] body.app-frame--workspace .assignment-search-result:focus-visible {
+  border-color: #78a9ff;
+  background: #202c3b;
+  color: var(--sp-ink-strong);
+}
+:root[data-theme="dark"] body.app-frame--workspace :is(.assignment-search-result span, .assignment-selected-staff small, .workspace-note, .workspace-empty, .workspace-detail dt, .staff-empty, .staff-empty-small) {
+  color: var(--sp-muted);
+}
+:root[data-theme="dark"] body.app-frame--workspace .workspace-error {
+  border: 1px solid #70434a;
+  background: #3a2027;
+  color: #ffb0b8;
+}
+:root[data-theme="dark"] body.app-frame--workspace .workspace-success {
+  border: 1px solid #315d4c;
+  background: #163629;
+  color: #a7edcc;
+}
+:root[data-theme="dark"] body.app-frame--workspace .assignment-cancel {
+  border-color: #a92e3a;
+  background: #a92e3a;
+  color: #fff;
+}
+
 /* Workspace: dark control rail, quiet content plane, sharper operational data */
 .app-frame--workspace { --sidebar-width: 272px; --shell-header: 76px; }
 .app-frame--workspace .header { background: #f7f9fa; border-bottom: 1px solid var(--sp-line); }
@@ -1760,6 +1896,7 @@ tbody tr:hover { background: #edf7f7; }
   width: calc(var(--sidebar-width) - 18px);
   color: #f7f9fa;
 }
+.app-frame--workspace .header__brand .logo { color: inherit; }
 .app-frame--workspace .header__brand::before { width: var(--sidebar-width); background: #14252c; }
 .app-frame--workspace .header__context { min-width: 0; gap: 2px; }
 .app-frame--workspace .header__context small {
@@ -2463,4 +2600,390 @@ tbody tr:hover { background: #edf7f7; }
   .app-frame--workspace .ops-toolbar__filters { align-items: stretch; }
   .app-frame--workspace .ops-toolbar__actions { flex-wrap: wrap; }
   .app-frame--workspace .shift-legend { flex-wrap: wrap; }
+}
+
+/* Final dark overrides follow all route-level styles so fixed light paints cannot leak through. */
+:root[data-theme="dark"] .app-frame--workspace :is(
+  .admin-dashboard__metric, .admin-dashboard__lot, .admin-dashboard__unavailable,
+  .admin-dashboard__chart-placeholder, .workspace-table-wrap, .admin-dashboard__table-wrap,
+  .role-dashboard__table-wrap, .staff-table-wrap, .ops-table-container, .ops-toolbar,
+  .timetable-wrapper, .customer-map, .customer-booking-form, .customer-booking-profile,
+  .customer-booking-item, .staff-context-bar, .staff-check, .staff-capture, .staff-queue-item,
+  .staff-booking-checkin, .staff-map-floor, .staff-map-bank, .operations-session,
+  .mp-pass, .mp-plan, .parking-panel-title, .parking-sync, .header__profile-trigger,
+  .header__notification-popup, .header__profile-popup, .header__account-modal
+) {
+  border-color: var(--sp-line);
+  background-color: var(--sp-surface-raised);
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] .app-frame--workspace .header { border-color: var(--sp-line); background-color: var(--sp-surface); }
+:root[data-theme="dark"] .app-frame--workspace > main { background-color: var(--sp-canvas); color: var(--sp-ink); }
+:root[data-theme="dark"] .app-frame--workspace :is(
+  .workspace-heading h1, .workspace-heading h2, .admin-dashboard__panel-heading h2,
+  .admin-dashboard__lot-heading h3, .admin-dashboard__metric strong, .admin-shortcuts a strong,
+  .customer-map__heading h2, .customer-booking-form__heading h2, .staff-panel-heading h2,
+  .parking-panel-title strong
+) { color: var(--sp-ink-strong); }
+:root[data-theme="dark"] .app-frame--workspace :is(
+  .workspace-heading p, .admin-dashboard__meta, .admin-dashboard__panel-heading p,
+  .admin-dashboard__lot-heading p, .admin-dashboard__lot-meta, .admin-dashboard__metric > span,
+  .admin-dashboard__metric small, .admin-shortcuts > p, .admin-shortcuts a span,
+  .customer-map__route-summary, .staff-context-meta, .staff-workspace-meta,
+  .staff-panel-heading p, .staff-eyebrow, .mp-pass dt, .mp-plan__term, .mp-fine,
+  .parking-panel-title small, .parking-view-note, .ops-toolbar__item, .shift-legend
+) { color: var(--sp-muted); }
+:root[data-theme="dark"] .app-frame--workspace :is(.workspace-table,.admin-dashboard__table,.role-dashboard__table,.staff-table,.ops-table) :is(th,td) {
+  border-color: var(--sp-line);
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] .app-frame--workspace :is(.workspace-table,.admin-dashboard__table,.role-dashboard__table,.staff-table,.ops-table) th,
+:root[data-theme="dark"] .app-frame--workspace .timetable-grid th { background-color: var(--sp-surface-soft); color: var(--sp-muted); }
+:root[data-theme="dark"] .app-frame--workspace .ops-table tbody tr:nth-child(even) td { background: #151e2b; }
+:root[data-theme="dark"] .app-frame--workspace .ops-table tbody tr:hover td { background: #1b2a39; }
+:root[data-theme="dark"] .app-frame--workspace :is(.workspace-tabs,.staff-tabs,.manager-operations-tabs,.booking-demo__tabs) { border-color: var(--sp-line); }
+:root[data-theme="dark"] .app-frame--workspace :is(.workspace-tabs,.staff-tabs,.manager-operations-tabs,.booking-demo__tabs) :is(a,button) { color: var(--sp-muted); }
+:root[data-theme="dark"] .app-frame--workspace :is(.workspace-tabs,.staff-tabs,.manager-operations-tabs,.booking-demo__tabs) :is(.active,[aria-current="page"],[aria-selected="true"],[aria-pressed="true"]) { color: var(--sp-ink-strong); }
+:root[data-theme="dark"] .app-frame--workspace .admin-dashboard__status { border-color: #68434a; background: #39252b; color: #ffb5bd; }
+:root[data-theme="dark"] .app-frame--workspace .admin-dashboard__status.is-open { border-color: #285b49; background: #163629; color: #a7edcc; }
+:root[data-theme="dark"] .app-frame--workspace .admin-dashboard__progress { background: var(--sp-surface-soft); }
+:root[data-theme="dark"] .app-frame--workspace .shift-slot__badge { background: #202c3b; color: var(--sp-ink); }
+
+:root[data-theme="dark"] .auth-google__button { border: 0; background: transparent; }
+:root[data-theme="dark"] .auth-google__placeholder { border-color: var(--sp-line-strong); background: var(--sp-surface-soft); color: var(--sp-ink); }
+:root[data-theme="dark"] .header__profile-text strong { color: var(--sp-ink-strong); }
+:root[data-theme="dark"] .header__profile-text small { color: var(--sp-muted); }
+
+@media (min-width: 761px) {
+  .app-frame--workspace > main,
+  .app-frame--workspace #main-content {
+    margin-left: 0 !important;
+    padding-top: var(--shell-header) !important;
+    padding-left: var(--sidebar-width) !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+  }
+}
+
+:root[data-theme="dark"] .app-frame--workspace .btn--outline,
+:root[data-theme="dark"] .app-frame--workspace .staff-button--secondary,
+:root[data-theme="dark"] .app-frame--workspace .staff-button--ghost,
+:root[data-theme="dark"] .header__profile-modal .btn--outline {
+  background: var(--sp-surface-raised);
+  border-color: var(--sp-line-strong);
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] .app-frame--workspace .btn--outline:hover:not(:disabled),
+:root[data-theme="dark"] .app-frame--workspace .staff-button--secondary:hover:not(:disabled) {
+  background: var(--sp-surface-soft);
+  color: var(--sp-ink-strong);
+}
+
+:root[data-theme="dark"] .app-frame--workspace tbody tr:hover,
+:root[data-theme="dark"] .app-frame--workspace tbody tr:hover td {
+  background: #1b2a39;
+}
+
+:root[data-theme="dark"] .app-frame--workspace .staff-stat,
+:root[data-theme="dark"] .app-frame--workspace .staff-card {
+  background: var(--sp-surface-raised);
+  border-color: var(--sp-line);
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] .app-frame--workspace .staff-stat strong,
+:root[data-theme="dark"] .app-frame--workspace .staff-card strong {
+  color: var(--sp-ink-strong);
+}
+
+:root[data-theme="dark"] .header__profile-modal {
+  background: var(--sp-surface);
+  border-color: var(--sp-line);
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] .header__profile-modal h2,
+:root[data-theme="dark"] .header__profile-modal strong {
+  color: var(--sp-ink-strong);
+}
+:root[data-theme="dark"] .header__profile-meta > div {
+  background: var(--sp-surface-soft);
+  border-color: var(--sp-line);
+  color: var(--sp-ink);
+}
+
+:root[data-theme="dark"] .app-frame--workspace :is(
+  .admin-dashboard__metric, .manager-metrics > *, .customer-stat-grid > *,
+  .role-dashboard__stats > *, .staff-metrics > article
+) {
+  border-color: var(--sp-line);
+  background: var(--sp-surface-raised);
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] .app-frame--workspace :is(
+  .admin-dashboard__metric, .manager-metrics, .customer-stat-grid,
+  .role-dashboard__stats, .staff-metrics
+) strong {
+  color: var(--sp-ink-strong);
+}
+:root[data-theme="dark"] .app-frame--workspace :is(
+  .admin-dashboard__metric, .manager-metrics, .customer-stat-grid,
+  .role-dashboard__stats, .staff-metrics
+) :is(span, small) {
+  color: var(--sp-muted);
+}
+:root[data-theme="dark"] .header__profile-summary {
+  border-color: var(--sp-line);
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] .header__profile-summary strong {
+  color: var(--sp-ink-strong);
+}
+:root[data-theme="dark"] .header__profile-role {
+  border-color: var(--sp-line);
+  background: var(--sp-action-soft);
+  color: #b6ceff;
+}
+:root[data-theme="dark"] .header__profile-item {
+  background: var(--sp-surface-soft);
+  border-color: var(--sp-line);
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] .header__profile-item:hover {
+  background: var(--sp-action-soft);
+  border-color: var(--sp-line-strong);
+  color: var(--sp-ink-strong);
+}
+
+/* Dark surfaces for feature styles loaded independently of the shared shell. */
+:root[data-theme="dark"] body :is(
+  .staff-photo, .staff-photo-empty, .staff-icon-tile, .staff-file-button,
+  .staff-guide li > span, .staff-note-card, .staff-booking-item,
+  .staff-flow-nav button, .staff-count, .my-timetable__detail,
+  .customer-readonly-grid > div, .customer-lot-summary > div,
+  .customer-booking-vehicle, .customer-booking-vehicle-mode,
+  .customer-booking-vehicle-picker__trigger, .customer-booking-vehicle-picker__options,
+  .customer-booking-vehicle-picker__options button, .customer-vehicle, .customer-add-vehicle,
+  .role-dashboard__lot, .role-dashboard__feature, .manager-permissions__grid > div,
+  .operations-policy-history details, .ops-modal, .ops-modal__foot, .ops-stat-item,
+  .ops-dashboard-card__link, .header__account-modal, .header__account-list > div,
+  .header__account-staff-note, .policy-modal, .policy-modal__close,
+  .parking-panel-title, .parking-slot-row, .parking-assistant, .parking-assistant__conversation,
+  .parking-assistant__response, .public-parking__summary > div
+) {
+  background: var(--sp-surface-raised);
+  border-color: var(--sp-line);
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] body :is(
+  .staff-file-button:hover, .staff-flow-nav button:hover,
+  .staff-flow-nav button[aria-pressed="true"], .staff-queue-item.is-selected,
+  .staff-booking-item:hover, .staff-queue-item:hover,
+  .customer-booking-vehicle-mode button[aria-pressed="true"],
+  .customer-booking-vehicle-picker__options button:hover,
+  .customer-booking-vehicle-picker__options button[aria-selected="true"],
+  .parking-slot-row:hover, .parking-slot-row.is-selected, .mp-plan:hover, .mp-plan--on
+) {
+  background: var(--sp-action-soft);
+  border-color: var(--sp-line-strong);
+  color: var(--sp-ink-strong);
+}
+:root[data-theme="dark"] body :is(
+  .staff-capture legend, .staff-field, .staff-facts dd, .staff-booking-item dd,
+  .staff-queue-item-top strong, .staff-map-floor-heading strong,
+  .customer-lot-summary strong, .customer-booking-vehicle > strong,
+  .public-parking__intro h1, .public-parking__filters label, .public-parking__summary strong,
+  .parking-stat strong, .parking-sync strong, .parking-slot-row strong,
+  .parking-slot-detail dd, .parking-assistant__intro h2, .parking-assistant__confirm strong,
+  .parking-quick-actions strong, .mp-plan__name, .mp-plan__price, .mp-summary,
+  .mp-pass dd, .mp-result__facts dd, .header__account-modal-user h3,
+  .header__account-list dd, .header__account-field
+) { color: var(--sp-ink-strong); }
+:root[data-theme="dark"] body :is(
+  .staff-optional, .staff-file-name, .staff-hint, .staff-facts dt,
+  .public-parking__intro p, .public-parking__summary span, .public-parking__summary small,
+  .parking-stat span, .parking-assistant__intro p, .header__account-list dt
+) { color: var(--sp-muted); }
+
+:root[data-theme="dark"] body .staff-parking-map {
+  border-color: var(--sp-line);
+  background: var(--sp-canvas);
+}
+:root[data-theme="dark"] body :is(.staff-map-entry, .staff-map-row-label, .staff-map-aisle) {
+  background: var(--sp-surface-soft);
+  border-color: var(--sp-line-strong);
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] body :is(
+  .staff-map-slot, .staff-slot-choice, .customer-slot, .customer-slot-button,
+  .public-parking__slot, .slot-status, .staff-badge, .mp-badge, .workspace-badge,
+  .customer-booking-status, .booking-demo__status,
+  .my-timetable__cell, .my-timetable__legend li, .my-timetable__chip
+) {
+  background: var(--sp-surface-soft);
+  border-color: var(--sp-line-strong);
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] body :is(
+  .staff-map-slot--EMPTY, .staff-map-slot--empty, .staff-slot-choice:not(.staff-slot-choice--occupied):not(:disabled),
+  .customer-slot--empty, .customer-slot-button.is-available, .public-parking__slot--empty,
+  .slot-status--empty, .staff-badge--paid, .staff-badge--success,
+  .mp-pass--active .mp-badge, .customer-booking-status--checked_in,
+  .booking-demo__status--parked, .my-timetable__cell--working,
+  .my-timetable__legend .working, .my-timetable__chip--working
+) {
+  background: var(--sp-success-soft);
+  border-color: #285b49;
+  color: #a7edcc;
+}
+:root[data-theme="dark"] body :is(
+  .staff-map-slot--RESERVED, .staff-map-slot--reserved, .staff-slot-choice--occupied,
+  .customer-slot--reserved, .customer-slot-button.is-reserved, .customer-slot--maintenance,
+  .public-parking__slot--reserved, .public-parking__slot--maintenance,
+  .slot-status--reserved, .slot-status--maintenance, .staff-badge--active,
+  .staff-badge--assigned, .staff-badge--pending, .staff-badge--wrong_slot,
+  .mp-pass--pending .mp-badge, .mp-pass--scheduled .mp-badge,
+  .mp-pass--suspended .mp-badge, .customer-booking-status:not([class*="--"]),
+  .booking-demo__status:not([class*="--"]), .booking-demo__status--pending_arrival,
+  .my-timetable__cell--upcoming,
+  .my-timetable__legend .upcoming, .my-timetable__chip--upcoming
+) {
+  background: var(--sp-warning-soft);
+  border-color: #685033;
+  color: #f2bd72;
+}
+:root[data-theme="dark"] body :is(
+  .customer-slot--unavailable, .public-parking__slot--unavailable,
+  .slot-status--unavailable, .staff-badge--cancelled, .booking-demo__status--cancelled,
+  .my-timetable__cell--missed, .my-timetable__legend .missed, .my-timetable__chip--missed
+) {
+  background: var(--sp-danger-soft);
+  border-color: #68434a;
+  color: #ffabb2;
+}
+:root[data-theme="dark"] body :is(
+  .staff-map-slot, .staff-slot-choice, .customer-slot, .public-parking__slot,
+  .my-timetable__cell, .my-timetable__legend li, .my-timetable__chip
+) :is(strong, span, small) { color: inherit; }
+:root[data-theme="dark"] body :is(
+  .staff-map-slot--OCCUPIED, .staff-map-slot--occupied, .customer-slot--occupied,
+  .customer-slot-button.is-occupied, .public-parking__slot--occupied, .slot-status--occupied
+) {
+  background: var(--sp-danger-soft);
+  border-color: #68434a;
+  color: #ffabb2;
+}
+
+:root[data-theme="dark"] body :is(
+  .staff-notice, .customer-message, .booking-demo__notice, .auth-form__message,
+  .header__account-alert, .parking-protection, .mp-hint, .booking-demo__hold-notice
+) {
+  background: var(--sp-action-soft);
+  border-color: var(--sp-line-strong);
+  color: #b6ceff;
+}
+:root[data-theme="dark"] body :is(
+  .staff-notice--warning, .customer-message--notice, .parking-protection,
+  .mp-hint, .booking-demo__hold-notice
+) { background: var(--sp-warning-soft); border-color: #685033; color: #f2bd72; }
+:root[data-theme="dark"] body :is(
+  .staff-notice--error, .customer-message--error, .auth-form__message--error,
+  .header__account-alert--error, .workspace-error, .booking-demo__storage-error
+) { background: var(--sp-danger-soft); border-color: #68434a; color: #ffabb2; }
+:root[data-theme="dark"] body :is(
+  .staff-notice--success, .customer-message--success, .auth-form__message--success,
+  .header__account-alert--success, .workspace-success, .booking-demo__notice
+) { background: var(--sp-success-soft); border-color: #285b49; color: #a7edcc; }
+
+:root[data-theme="dark"] body :is(.timetable-grid th.is-today, .my-timetable__grid .is-today, .timetable-grid td.shift-header-col) {
+  background: var(--sp-surface-soft);
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] body .shift-slot--empty:hover { background: #204637; color: #a7edcc; }
+:root[data-theme="dark"] body .shift-slot--upcoming:hover { background: #4a3921; color: #f2bd72; }
+:root[data-theme="dark"] body .shift-slot--ended:hover { background: #4b2932; color: #ffabb2; }
+
+:root[data-theme="dark"] body .booking-demo {
+  --demo-ink: var(--sp-ink-strong);
+  --demo-muted: var(--sp-muted);
+  --demo-line: var(--sp-line);
+  background: var(--sp-canvas);
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] body :is(
+  .booking-demo__hero-stats span, .booking-demo__role-nav button, .booking-demo__role-number,
+  .booking-demo__created, .booking-demo__countdown-card, .booking-demo__empty > span,
+  .booking-demo__vehicle-card, .booking-demo__coordinator-card,
+  .booking-demo__image-preview img, .booking-demo__parked-card > img
+) {
+  background: var(--sp-surface-raised);
+  border-color: var(--sp-line);
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] body .booking-demo__role-nav button.is-active {
+  background: var(--sp-action-soft);
+  border-color: #648dd3;
+}
+:root[data-theme="dark"] body .booking-demo__role-nav button.is-active .booking-demo__role-number {
+  background: var(--sp-action);
+  color: #fff;
+}
+:root[data-theme="dark"] body:not(.app-frame--landing):not(.app-frame--workspace) .header {
+  background: var(--sp-surface);
+  border-color: var(--sp-line);
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] body:not(.app-frame--landing):not(.app-frame--workspace) .header :is(.header__brand, .header__nav a) {
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] body:not(.app-frame--landing) .footer-resources {
+  background: var(--sp-surface);
+  border-color: var(--sp-line);
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] body:not(.app-frame--landing) .footer :is(
+  .footer-transparency h2, .footer-transparency p, .footer-transparency a,
+  .footer-resource-links a, .footer-resource-links strong, .footer-resource-links small,
+  .footer-eyebrow, .footer-bottom
+) { color: var(--sp-ink); }
+:root[data-theme="dark"] body .skip-link {
+  background: var(--sp-action);
+  color: #fff;
+}
+:root[data-theme="dark"] body .logo__mark {
+  background: var(--sp-action);
+  color: #fff;
+}
+
+/* These surfaces have light inline paints in their feature components. */
+:root[data-theme="dark"] body :is(.theme-inline-surface, .policy-summary-card, .revenue-day__track) {
+  background: var(--sp-surface-raised) !important;
+  border-color: var(--sp-line) !important;
+  color: var(--sp-ink) !important;
+}
+:root[data-theme="dark"] body :is(.theme-inline-surface, .policy-summary-card) :is(div, strong, small, span)[style*="color"] {
+  color: var(--sp-ink) !important;
+}
+:root[data-theme="dark"] body :is(.theme-warning-surface, .policy-summary-card--warning) {
+  background: var(--sp-warning-soft) !important;
+  border-color: #685033 !important;
+  color: #f2bd72 !important;
+}
+:root[data-theme="dark"] body :is(.theme-danger-surface, .policy-summary-card--danger) {
+  background: var(--sp-danger-soft) !important;
+  border-color: #68434a !important;
+  color: #ffabb2 !important;
+}
+:root[data-theme="dark"] body .policy-summary-card--success {
+  background: var(--sp-success-soft) !important;
+  border-color: #285b49 !important;
+  color: #a7edcc !important;
+}
+:root[data-theme="dark"] body :is(.policy-summary-card--warning, .policy-summary-card--danger, .policy-summary-card--success, .theme-danger-surface) :is(div, strong, p)[style*="color"] {
+  color: inherit !important;
+}
+:root[data-theme="dark"] body .policy-current-status {
+  background: var(--sp-action-soft) !important;
+  color: #b6ceff !important;
+}
+:root[data-theme="dark"] body .revenue-day--today {
+  background: var(--sp-action-soft) !important;
 }

@@ -78,5 +78,6 @@ public sealed class ShiftAssignment
     public string? RemovalReason { get; set; }
     public DateTime? RemovedAtUtc { get; set; }
     public long? RemovedBy { get; set; }
+    public string? AssignmentNote { get; set; }
     public int Version { get; set; } = 1;
 }

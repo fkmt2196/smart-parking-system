@@ -67,7 +67,17 @@ public class ParkingShiftServiceTests
     }
 
     private static CreateShiftRequest Create(DateOnly date, string code) => new() { LotId = LotId, BusinessDate = date, ShiftCode = code };
-    private static AssignStaffToShiftRequest Assign(long staffId, string duty = ParkingShiftDuties.Gate) => new() { StaffId = staffId, DutyCode = duty };
+    private static AssignStaffToShiftRequest Assign(long staffId, string duty = ParkingShiftDuties.Gate, string note = "Phân công trực ca") => new() { StaffId = staffId, DutyCode = duty, Note = note };
+
+    [Fact]
+    public async Task AssignAsync_EmptyNote_Returns400()
+    {
+        using var f = new Fixture();
+        var created = await f.Service.CreateAsync(Create(Today, ParkingShiftCodes.Afternoon), 1, Token, CancellationToken.None);
+        var result = await f.Service.AssignAsync(created.Data!.Id, Assign(10, ParkingShiftDuties.Gate, "   "), 1, Token, CancellationToken.None);
+        Assert.False(result.Success);
+        Assert.Equal(400, result.StatusCode);
+    }
 
     // ---- Tạo ca ----
 
