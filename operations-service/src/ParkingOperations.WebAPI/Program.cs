@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http.Features;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using ParkingOperations.Application.Common.Interfaces;
@@ -12,6 +13,7 @@ using ParkingOperations.Infrastructure.Clients;
 using ParkingOperations.Infrastructure.Health;
 using ParkingOperations.Infrastructure.Resilience;
 using ParkingOperations.Infrastructure.Services;
+using ParkingOperations.Persistence.Data;
 using ParkingOperations.WebAPI.Health;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -137,13 +139,41 @@ builder.Services.AddSingleton<IRecognitionRouteConfig, RecognitionRouteConfig>()
 builder.Services.AddScoped<IRecognitionFacade, RecognitionFacade>();
 
 var app = builder.Build();
-if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger:Enabled"))
+
+// Ensure idempotent shift_assignments columns exist when deployed without manual EF migration.
+using (var scope = app.Services.CreateScope())
 {
-    app.UseSwagger();
-    app.UseSwaggerUI(options =>
-        options.SwaggerEndpoint("/swagger/v1/swagger.json", "Parking Operations API v1"));
+    var db = scope.ServiceProvider.GetRequiredService<OperationsDbContext>();
+    if (db.Database.IsRelational())
+    {
+        try
+        {
+            await db.Database.ExecuteSqlRawAsync("""
+                ALTER TABLE operations.shift_assignments ADD COLUMN IF NOT EXISTS status character varying(32) NOT NULL DEFAULT 'ASSIGNED';
+                ALTER TABLE operations.shift_assignments ADD COLUMN IF NOT EXISTS clock_in_at_utc timestamp with time zone NULL;
+                ALTER TABLE operations.shift_assignments ADD COLUMN IF NOT EXISTS clock_out_at_utc timestamp with time zone NULL;
+                ALTER TABLE operations.shift_assignments ADD COLUMN IF NOT EXISTS system_cash_amount numeric(14,2) NULL;
+                ALTER TABLE operations.shift_assignments ADD COLUMN IF NOT EXISTS handover_cash_amount numeric(14,2) NULL;
+                ALTER TABLE operations.shift_assignments ADD COLUMN IF NOT EXISTS adjustment_amount numeric(14,2) NULL;
+                ALTER TABLE operations.shift_assignments ADD COLUMN IF NOT EXISTS adjustment_note character varying(500) NULL;
+                ALTER TABLE operations.shift_assignments ADD COLUMN IF NOT EXISTS verified_by bigint NULL;
+                ALTER TABLE operations.shift_assignments ADD COLUMN IF NOT EXISTS verified_at timestamp with time zone NULL;
+                ALTER TABLE operations.shift_assignments ADD COLUMN IF NOT EXISTS version integer NOT NULL DEFAULT 1;
+                ALTER TABLE operations.shift_assignments ADD COLUMN IF NOT EXISTS removal_reason character varying(500) NULL;
+                ALTER TABLE operations.shift_assignments ADD COLUMN IF NOT EXISTS removed_at_utc timestamp with time zone NULL;
+                ALTER TABLE operations.shift_assignments ADD COLUMN IF NOT EXISTS removed_by bigint NULL;
+                ALTER TABLE operations.shift_assignments ADD COLUMN IF NOT EXISTS assignment_note character varying(500) NULL;
+                CREATE INDEX IF NOT EXISTS ix_shift_assignments_staff ON operations.shift_assignments (staff_id);
+                """);
+        }
+        catch (Exception ex)
+        {
+            app.Logger.LogWarning(ex, "Could not verify operations.shift_assignments columns on startup.");
+        }
+    }
 }
-else
+
+if (!app.Environment.IsDevelopment())
 {
     // Never return exception details or request headers (which include bearer tokens) to clients.
     app.UseExceptionHandler(errorApp => errorApp.Run(async context =>
@@ -157,6 +187,12 @@ else
             traceId = context.TraceIdentifier
         });
     }));
+}
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger:Enabled"))
+{
+    app.UseSwagger();
+    app.UseSwaggerUI(options =>
+        options.SwaggerEndpoint("/swagger/v1/swagger.json", "Parking Operations API v1"));
 }
 app.MapOperationsHealthChecks();
 app.UseHttpsRedirection();
