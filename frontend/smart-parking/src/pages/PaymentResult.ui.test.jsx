@@ -58,16 +58,20 @@ describe("PaymentResult", () => {
     mount("?orderCode=555");
     await settle();
     expect(screen.getByText("Chờ bạn thanh toán")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Thanh toán thành công" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Về trang chủ" })).toBeNull();
     await settle(4000);
     expect(screen.getByText(/đang kích hoạt vé/)).toBeTruthy();
     await settle(4000);
-    expect(screen.getByText(/vé đã được kích hoạt/)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Thanh toán thành công" })).toBeTruthy();
+    expect(screen.getByText(/Vé tháng đã được kích hoạt/)).toBeTruthy();
     expect(screen.getByText(/800\.000/)).toBeTruthy();
 
     const calls = fetchMock.mock.calls.length;
     await settle(20000);
     expect(fetchMock.mock.calls.length).toBe(calls);
-    expect(screen.getByRole("link", { name: "Về trang Vé tháng" }).getAttribute("href")).toBe("/customer/monthly-pass");
+    expect(screen.getByRole("link", { name: "Về trang chủ" }).getAttribute("href")).toBe("/");
+    expect(screen.getByRole("link", { name: "Xem vé tháng của tôi" }).getAttribute("href")).toBe("/customer/monthly-pass");
   });
 
   it("does not trust status or cancel values in the return URL", async () => {

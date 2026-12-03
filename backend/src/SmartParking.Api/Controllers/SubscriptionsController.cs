@@ -13,6 +13,8 @@ namespace SmartParking.Api.Controllers;
 [Produces("application/json")]
 public sealed class SubscriptionsController(IApplicationDbContext db) : ControllerBase
 {
+    private const int MaxPlanTermMonths = 12;
+
     [HttpGet("subscription-plans")]
     [AllowAnonymous]
     public async Task<IActionResult> GetPlans([FromQuery] int? lotId, CancellationToken ct)
@@ -68,13 +70,81 @@ public sealed class SubscriptionsController(IApplicationDbContext db) : Controll
         return Ok(new { count = plans.Count, data = plans });
     }
 
+    [HttpGet("admin/parking-passes")]
+    [Authorize(Roles = Roles.Admin)]
+    public async Task<IActionResult> GetAllPassesForAdmin(
+        [FromQuery] string? status,
+        [FromQuery] int? lotId,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken ct = default)
+    {
+        if (page < 1 || pageSize is < 1 or > 100)
+            return BadRequest(new { code = "INVALID_PAGINATION", message = "Số trang phải lớn hơn 0 và pageSize phải từ 1 đến 100." });
+        var skip = (long)(page - 1) * pageSize;
+        if (skip > int.MaxValue)
+            return BadRequest(new { code = "INVALID_PAGINATION", message = "Số trang vượt quá giới hạn cho phép." });
+
+        var query = db.ParkingPasses.AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(status))
+        {
+            var normalizedStatus = status.Trim().ToUpperInvariant();
+            if (normalizedStatus is not ("PENDING" or "SCHEDULED" or "ACTIVE" or "EXPIRED" or "SUSPENDED" or "CANCELLED"))
+                return BadRequest(new { code = "INVALID_PASS_STATUS", message = "Trạng thái thẻ không hợp lệ.", allowedValues = new[] { "PENDING", "SCHEDULED", "ACTIVE", "EXPIRED", "SUSPENDED", "CANCELLED" } });
+            query = query.Where(x => x.Status == normalizedStatus);
+        }
+        if (lotId.HasValue) query = query.Where(x => x.LotId == lotId.Value);
+
+        var totalCount = await query.CountAsync(ct);
+        var items = await query
+            .OrderByDescending(x => x.CreatedAtUtc)
+            .ThenByDescending(x => x.Id)
+            .Skip((int)skip)
+            .Take(pageSize)
+            .Select(x => new
+            {
+                x.Id,
+                x.OwnerUserId,
+                OwnerName = x.Owner.FullName,
+                OwnerEmail = x.Owner.Email,
+                x.VehicleId,
+                PlateNumber = x.Vehicle.PlateNumber,
+                x.PlanId,
+                PlanName = x.Plan.Name,
+                x.PlanVersion,
+                x.LotId,
+                LotName = x.Plan.Lot.Name,
+                x.StartsAtUtc,
+                x.EndsAtUtc,
+                x.Status,
+                x.PriceAmount,
+                x.Currency,
+                x.CreatedAtUtc,
+                x.Revision
+            })
+            .ToListAsync(ct);
+
+        return Ok(new
+        {
+            data = new
+            {
+                items,
+                totalCount,
+                page,
+                pageSize,
+                totalPages = (int)Math.Ceiling(totalCount / (double)pageSize)
+            }
+        });
+    }
+
     [HttpPost("subscription-plans")]
     [Authorize(Roles = Roles.Admin)]
     public async Task<IActionResult> CreatePlan([FromBody] CreateSubscriptionPlanRequest request, CancellationToken ct)
     {
-        if (request.PriceAmount <= 0 || request.TermMonths != 1 || string.IsNullOrWhiteSpace(request.Code) || request.Code.Trim().Length > 50 ||
+        if (!IsPayOsCompatiblePrice(request.PriceAmount) || request.TermMonths is < 1 or > MaxPlanTermMonths ||
+            string.IsNullOrWhiteSpace(request.Code) || request.Code.Trim().Length > 50 ||
             string.IsNullOrWhiteSpace(request.Name) || request.Name.Trim().Length > 120)
-            return BadRequest(new { code = "INVALID_PLAN", message = "A plan requires a code, name, positive price and one-month term." });
+            return BadRequest(new { code = "INVALID_PLAN", message = $"Gói cần có mã, tên, giá trọn gói VND nguyên từ 1 đến 100.000.000 và thời hạn từ 1 đến {MaxPlanTermMonths} tháng." });
         var lotExists = await db.ParkingLots.AnyAsync(x => x.Id == request.LotId && x.IsActive, ct);
         if (!lotExists)
             return BadRequest(new { code = "INVALID_LOT", message = "Plans can only target an active parking lot." });
@@ -86,16 +156,14 @@ public sealed class SubscriptionsController(IApplicationDbContext db) : Controll
             Name = request.Name.Trim(),
             Version = version,
             LotId = request.LotId,
-            TermMonths = 1,
+            TermMonths = request.TermMonths,
             PriceAmount = request.PriceAmount,
-            Currency = string.IsNullOrWhiteSpace(request.Currency) ? "VND" : request.Currency.Trim().ToUpperInvariant(),
-            EffectiveFromUtc = request.EffectiveFromUtc.UtcDateTime,
-            EffectiveToUtc = request.EffectiveToUtc?.UtcDateTime,
+            Currency = "VND",
+            EffectiveFromUtc = DateTime.UtcNow,
+            EffectiveToUtc = null,
             CreatedBy = CurrentUserId(),
             Status = "DRAFT"
         };
-        if (plan.Currency.Length != 3 || (plan.EffectiveToUtc.HasValue && plan.EffectiveToUtc <= plan.EffectiveFromUtc))
-            return BadRequest(new { code = "INVALID_PLAN", message = "Currency or effective date range is invalid." });
         db.SubscriptionPlans.Add(plan);
         db.AuditLogs.Add(new AuditLog { ActorId = plan.CreatedBy, Action = "SUBSCRIPTION_PLAN_CREATED", TargetEntity = "SubscriptionPlan", NewValues = $"{plan.Code}:v{plan.Version}" });
         await db.SaveChangesAsync(ct);
@@ -109,8 +177,9 @@ public sealed class SubscriptionsController(IApplicationDbContext db) : Controll
         var plan = await db.SubscriptionPlans.FirstOrDefaultAsync(x => x.Id == id, ct);
         if (plan is null) return NotFound(new { code = "PLAN_NOT_FOUND" });
         if (plan.Status != "DRAFT") return Conflict(new { code = "PLAN_IMMUTABLE", message = "Only DRAFT plans can be edited. Create a new version for an approved plan." });
-        if (request.PriceAmount <= 0 || request.TermMonths != 1 || string.IsNullOrWhiteSpace(request.Name) || request.Name.Trim().Length > 120)
-            return BadRequest(new { code = "INVALID_PLAN", message = "A plan requires a name, positive price and one-month term." });
+        if (!IsPayOsCompatiblePrice(request.PriceAmount) || request.TermMonths is < 1 or > MaxPlanTermMonths ||
+            string.IsNullOrWhiteSpace(request.Name) || request.Name.Trim().Length > 120)
+            return BadRequest(new { code = "INVALID_PLAN", message = $"Gói cần có tên, giá trọn gói VND nguyên từ 1 đến 100.000.000 và thời hạn từ 1 đến {MaxPlanTermMonths} tháng." });
 
         var lotExists = await db.ParkingLots.AnyAsync(x => x.Id == request.LotId && x.IsActive, ct);
         if (!lotExists)
@@ -125,7 +194,7 @@ public sealed class SubscriptionsController(IApplicationDbContext db) : Controll
         var oldValues = $"Name={plan.Name};LotId={plan.LotId};TermMonths={plan.TermMonths};PriceAmount={plan.PriceAmount};Currency={plan.Currency};EffectiveFromUtc={plan.EffectiveFromUtc:O};EffectiveToUtc={plan.EffectiveToUtc:O}";
         plan.Name = request.Name.Trim();
         plan.LotId = request.LotId;
-        plan.TermMonths = 1;
+        plan.TermMonths = request.TermMonths;
         plan.PriceAmount = request.PriceAmount;
         plan.Currency = currency;
         plan.EffectiveFromUtc = startsAtUtc;
@@ -154,6 +223,29 @@ public sealed class SubscriptionsController(IApplicationDbContext db) : Controll
         plan.ApprovedBy = CurrentUserId();
         plan.ApprovedAtUtc = DateTime.UtcNow;
         db.AuditLogs.Add(new AuditLog { ActorId = CurrentUserId(), Action = "SUBSCRIPTION_PLAN_APPROVED", TargetEntity = "SubscriptionPlan", TargetId = id.ToString(), NewValues = $"{plan.Code}:v{plan.Version}" });
+        await db.SaveChangesAsync(ct);
+        return Ok(new { data = ToPlanResponse(plan) });
+    }
+
+    [HttpPost("subscription-plans/{id:long}/retire")]
+    [Authorize(Roles = Roles.Admin)]
+    public async Task<IActionResult> RetirePlan(long id, CancellationToken ct)
+    {
+        var plan = await db.SubscriptionPlans.FirstOrDefaultAsync(x => x.Id == id, ct);
+        if (plan is null) return NotFound(new { code = "PLAN_NOT_FOUND" });
+        if (plan.Status != "APPROVED")
+            return Conflict(new { code = "PLAN_NOT_APPROVED", message = "Chỉ có thể ngừng bán gói đang được duyệt." });
+
+        plan.Status = "RETIRED";
+        db.AuditLogs.Add(new AuditLog
+        {
+            ActorId = CurrentUserId(),
+            Action = "SUBSCRIPTION_PLAN_RETIRED",
+            TargetEntity = "SubscriptionPlan",
+            TargetId = id.ToString(),
+            OldValues = "APPROVED",
+            NewValues = "RETIRED"
+        });
         await db.SaveChangesAsync(ct);
         return Ok(new { data = ToPlanResponse(plan) });
     }
@@ -201,6 +293,9 @@ public sealed class SubscriptionsController(IApplicationDbContext db) : Controll
     private long CurrentUserId() => long.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub"), out var id)
         ? id : throw new UnauthorizedAccessException("A valid user id claim is required.");
 
+    private static bool IsPayOsCompatiblePrice(decimal amount) =>
+        amount > 0 && amount <= 100_000_000m && decimal.Truncate(amount) == amount;
+
     private static object ToPlanResponse(SubscriptionPlan plan) => new
     {
         plan.Id,
@@ -221,6 +316,6 @@ public sealed class SubscriptionsController(IApplicationDbContext db) : Controll
 
 }
 
-public sealed record CreateSubscriptionPlanRequest(string Code, string Name, int LotId, int TermMonths, decimal PriceAmount, string Currency, DateTimeOffset EffectiveFromUtc, DateTimeOffset? EffectiveToUtc);
+public sealed record CreateSubscriptionPlanRequest(string Code, string Name, int LotId, int TermMonths, decimal PriceAmount);
 public sealed record UpdateSubscriptionPlanRequest(string Name, int LotId, int TermMonths, decimal PriceAmount, string Currency, DateTimeOffset EffectiveFromUtc, DateTimeOffset? EffectiveToUtc);
 public sealed record SuspendParkingPassRequest(string Reason);

@@ -1,6 +1,6 @@
 # PayOS monthly subscription payments
 
-Subscription purchases use monthly manual payment links. A user pays each billing period; returning from PayOS does not activate access. The Payment Service activates access only after verifying a PayOS webhook and Core confirms the payment.
+Subscription purchases use manual PayOS payment links for plans from 1 to 12 months. A customer pays the plan's total `priceAmount` once for the full selected term; the amount is not multiplied by the number of months. Returning from PayOS does not activate access. The Payment Service activates access only after verifying a PayOS webhook and Core confirms the payment.
 
 ## Client API
 
@@ -40,6 +40,8 @@ PaymentService__SharedSecret
 Services__Core__BaseUrl
 ConnectionStrings__DefaultConnection
 ```
+
+`PayOS__ReturnUrl` and `PayOS__CancelUrl` should point to the frontend route `/app/payment/result`. That page verifies the order with Payment Service and shows success only after the status becomes `CONFIRMED`; the status values returned on the PayOS URL are not trusted.
 
 For local Payment Service development, copy `payment-service/.env.example` to `payment-service/.env`. The Payment API and its EF design-time factory load that file. Environment variables defined by the operating system or launch profile take precedence over `.env` values.
 

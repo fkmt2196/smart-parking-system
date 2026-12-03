@@ -56,12 +56,13 @@ function ResultContent() {
   const { order, error, timedOut } = state;
   const info = orderState(order?.status);
   const waiting = order && !isOrderFinal(order.status) && !timedOut;
+  const confirmed = order?.status === "CONFIRMED";
 
   return (
     <section className="workspace container mp-page">
       <div className="workspace-heading">
         <div>
-          <h1>Kết quả thanh toán vé tháng</h1>
+          <h1>{confirmed ? "Thanh toán thành công" : "Kết quả thanh toán vé tháng"}</h1>
           {orderCode && <p>Mã đơn: {orderCode}</p>}
         </div>
       </div>
@@ -71,12 +72,24 @@ function ResultContent() {
         {error && <p className="workspace-error" role="alert">{error}</p>}
         {order && (
           <>
-            <p className={`mp-result__state mp-result__state--${info.tone}`} role="status">
-              {waiting && <span className="mp-spinner" aria-hidden="true" />}
-              {info.label}
-            </p>
+            {confirmed ? (
+              <div className="mp-result__success">
+                <span className="mp-result__success-mark" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <path d="m5 12 4.5 4.5L19 7" />
+                  </svg>
+                </span>
+                <h2 role="status">Thanh toán thành công!</h2>
+                <p>Vé tháng đã được kích hoạt cho kỳ hạn bên dưới.</p>
+              </div>
+            ) : (
+              <p className={`mp-result__state mp-result__state--${info.tone}`} role="status">
+                {waiting && <span className="mp-spinner" aria-hidden="true" />}
+                {info.label}
+              </p>
+            )}
             <dl className="mp-result__facts">
-              <div><dt>Số tiền</dt><dd>{formatMoney(order.amount, order.currency)}</dd></div>
+              <div><dt>Giá trọn gói</dt><dd>{formatMoney(order.amount, order.currency)}</dd></div>
               <div>
                 <dt>Kỳ vé</dt>
                 <dd>{dayLabel(order.billingPeriodStartUtc)} – {dayLabel(order.billingPeriodEndUtc)}</dd>
@@ -89,7 +102,14 @@ function ResultContent() {
             )}
           </>
         )}
-        <Link className="btn btn--primary" to="/customer/monthly-pass">Về trang Vé tháng</Link>
+        {confirmed ? (
+          <div className="mp-result__actions">
+            <Link className="btn btn--primary" to="/">Về trang chủ</Link>
+            <Link className="btn btn--outline" to="/customer/monthly-pass">Xem vé tháng của tôi</Link>
+          </div>
+        ) : (
+          <Link className="btn btn--primary" to="/customer/monthly-pass">Về trang Vé tháng</Link>
+        )}
       </section>
     </section>
   );

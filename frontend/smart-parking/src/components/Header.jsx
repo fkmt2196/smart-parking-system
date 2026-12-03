@@ -41,6 +41,7 @@ function NavIcon({ target }) {
   if (path === "/parking") return <svg {...common}><path d="M4 17V9l8-4 8 4v8"/><path d="M7 17v-5h10v5M3 20h18"/><path d="M9 15h6"/></svg>;
   if (path.includes("people")) return <svg {...common}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>;
   if (path.includes("audit")) return <svg {...common}><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>;
+  if (path.includes("monthly-pass")) return <svg {...common}><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5M8 17h3"/></svg>;
   if (path.includes("revenue")) return <svg {...common}><path d="M3 3v18h18"/><path d="M7 16l4-5 4 3 5-7"/></svg>;
   if (path.includes("shift")) return <svg {...common}><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>;
   if (path.includes("ticket")) return <svg {...common}><path d="M3 9a2 2 0 0 0 0 4v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4a2 2 0 0 0 0-4V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z"/><path d="M13 5v2M13 11v2M13 17v2"/></svg>;

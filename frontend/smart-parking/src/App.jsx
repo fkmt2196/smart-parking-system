@@ -19,6 +19,7 @@ const ManagerOperations = lazy(() => import("./pages/ManagerOperations.jsx"));
 const RevenuePage = lazy(() => import("./pages/RevenuePage.jsx"));
 const AdminDashboard = lazy(() => import("./pages/AdminDashboard.jsx"));
 const AdminParkingSettings = lazy(() => import("./pages/AdminParkingSettings.jsx"));
+const AdminMonthlyPasses = lazy(() => import("./pages/AdminMonthlyPasses.jsx"));
 const AdminPeople = lazy(() => import("./pages/AdminPeople.jsx"));
 const AdminAuditLogs = lazy(() => import("./pages/AdminAuditLogs.jsx"));
 const StaffWorkspace = lazy(() => import("./pages/StaffWorkspace.jsx"));
@@ -91,6 +92,7 @@ export default function App() {
           <Route path="/customer/profile" element={<CustomerProfile />} />
           <Route path="/admin" element={<AdminDashboard />} />
           <Route path="/admin/parking-settings" element={<AdminParkingSettings />} />
+          <Route path="/admin/monthly-passes" element={<AdminMonthlyPasses />} />
           <Route path="/admin/people" element={<AdminPeople />} />
           <Route path="/admin/audit-logs" element={<AdminAuditLogs />} />
           <Route path="/manager" element={<ManagerWorkspace />} />

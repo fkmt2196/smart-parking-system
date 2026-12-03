@@ -125,6 +125,9 @@ describe("MonthlyPass", () => {
     mount();
     await choose("Gói 3 tháng", "6");
     expect(screen.getByText(/30H-999.99 · Gói 3 tháng/)).toBeTruthy();
+    const threeMonthPlan = screen.getByRole("radio", { name: /Gói 3 tháng/ }).closest("label");
+    expect(within(threeMonthPlan).getByText("Giá trọn gói")).toBeTruthy();
+    expect(screen.getByText(/Thanh toán trọn gói: 2\.200\.000 ₫/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Thanh toán bằng PayOS" }));
 
     await waitFor(() => expect(assign).toHaveBeenCalledWith("https://pay.payos.vn/web/abc"));

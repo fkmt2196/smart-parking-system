@@ -9,6 +9,7 @@ export const roleNavigation = {
   ADMIN: [
     ["/admin", "Tổng quan"],
     ["/admin/parking-settings", "Quản lý bãi xe"],
+    ["/admin/monthly-passes", "Vé tháng"],
     ["/admin/people", "Tài khoản"],
     ["/admin/audit-logs", "Audit log"],
     ["/parking", "3D"],
