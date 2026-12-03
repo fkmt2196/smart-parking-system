@@ -1373,6 +1373,42 @@ body.app-frame--landing .footer-resource-links :is(strong, small) {
 :root[data-theme="dark"] body.app-frame--landing .footer-resource-links a {
   color: #dce5f1;
 }
+
+:root[data-theme="dark"] body.app-frame--landing .header:not(.header--anonymous) {
+  border-bottom: 1px solid var(--sp-line);
+  background: rgb(19 27 39 / 96%);
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] body.app-frame--landing .header:not(.header--anonymous) .header__brand,
+:root[data-theme="dark"] body.app-frame--landing .header:not(.header--anonymous) .logo__text {
+  color: var(--sp-ink-strong);
+}
+:root[data-theme="dark"] body.app-frame--landing .header:not(.header--anonymous) .header__nav {
+  background: var(--sp-surface-raised);
+}
+:root[data-theme="dark"] body.app-frame--landing .header:not(.header--anonymous) .header__nav a {
+  color: var(--sp-muted);
+}
+:root[data-theme="dark"] body.app-frame--landing .header:not(.header--anonymous) .header__nav a:hover,
+:root[data-theme="dark"] body.app-frame--landing .header:not(.header--anonymous) .header__nav a.is-active {
+  color: var(--sp-ink-strong);
+}
+:root[data-theme="dark"] body.app-frame--landing .header:not(.header--anonymous) .header__profile-trigger {
+  border-color: var(--sp-line);
+  background: var(--sp-surface-raised);
+  color: var(--sp-ink);
+}
+:root[data-theme="dark"] body.app-frame--landing .header:not(.header--anonymous) .header__profile-text strong {
+  color: var(--sp-ink-strong);
+}
+:root[data-theme="dark"] body.app-frame--landing .header:not(.header--anonymous) .header__profile-text small {
+  color: var(--sp-muted);
+}
+:root[data-theme="dark"] body.app-frame--landing .header:not(.header--anonymous) .header__actions .btn--outline {
+  border-color: var(--sp-line-strong);
+  background: var(--sp-surface-raised);
+  color: var(--sp-ink);
+}
 /* Reveal content in place; scroll-linked opacity made section titles appear clipped. */
 body.app-frame--landing .home [data-scroll-reveal],
 body.app-frame--landing .home [data-reveal="pending"],
