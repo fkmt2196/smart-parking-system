@@ -137,7 +137,7 @@ builder.Services.AddSingleton<IRecognitionRouteConfig, RecognitionRouteConfig>()
 builder.Services.AddScoped<IRecognitionFacade, RecognitionFacade>();
 
 var app = builder.Build();
-if (app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger:Enabled"))
 {
     app.UseSwagger();
     app.UseSwaggerUI(options =>
