@@ -12,3 +12,6 @@ public interface IBookingPaymentGateway
         long sessionId, long? bookingId, string plateNumber, DateTime checkInTime,
         decimal prepaidAmount, CancellationToken ct = default);
 }
+
+/// <summary>Lỗi từ Payment Service có thông điệp an toàn để hiển thị cho nhân viên.</summary>
+public sealed class PaymentGatewayException(string message) : InvalidOperationException(message);
