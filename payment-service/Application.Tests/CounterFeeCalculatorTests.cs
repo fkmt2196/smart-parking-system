@@ -17,7 +17,8 @@ public class CounterFeeCalculatorTests
     [InlineData(27, 10, 0, 27, 11, 0, 15000)]    // ban ngay, 1 luot 2 gio (truoc day bi tinh qua dem 100.000)
     [InlineData(27, 9, 0, 27, 12, 0, 30000)]     // 3 gio ban ngay = 2 luot
     [InlineData(27, 20, 0, 27, 22, 0, 20000)]    // buoi toi (truoc day bi tinh nhu ban ngay 15.000)
-    [InlineData(27, 14, 0, 27, 14, 10, 0)]       // do duoi 15 phut: mien phi
+    [InlineData(27, 14, 0, 27, 14, 5, 0)]        // do toi da 5 phut: mien phi
+    [InlineData(27, 14, 0, 27, 14, 6, 15000)]    // qua 5 phut: tinh 1 luot
     [InlineData(27, 6, 30, 27, 7, 30, 15000)]    // 06:30 VN = 23:30 UTC hom truoc: khong duoc tinh qua dem
     [InlineData(27, 17, 30, 27, 18, 30, 35000)]  // 30 phut ban ngay + 30 phut buoi toi
     [InlineData(27, 23, 0, 28, 1, 0, 120000)]    // 1 gio buoi toi (20.000) + qua dem (100.000)
