@@ -5,6 +5,7 @@ import {
   validatePlate,
 } from "../../services/staffApi.js";
 import PlateCapture, { emptyCapture, prepareCapture } from "./PlateCapture.jsx";
+import { CounterQrPanel } from "./CounterQrPanel.jsx";
 import {
   Notice,
   SessionInfo,
@@ -177,7 +178,7 @@ export function StaffExit({
             {!isPass && session.status === "ACTIVE" &&
               (!isTicketed || session.verificationStatus === "VERIFIED") && (
                 <div style={{ marginTop: 12 }}>
-                  <p>Khách thanh toán tiền mặt tại quầy trước khi checkout.</p>
+                  <p>Khách trả tiền mặt tại quầy hoặc chuyển khoản bằng mã QR trước khi checkout.</p>
                   <button
                     type="button"
                     className="staff-button staff-button--primary"
@@ -191,6 +192,16 @@ export function StaffExit({
                     {action.busy ? "Đang ghi nhận thanh toán…" : "Thu tiền tại quầy & xác nhận"}
                   </button>
                   <StaffError error={action.error} />
+                  <CounterQrPanel
+                    key={session.id}
+                    sessionId={session.id}
+                    disabled={busy}
+                    onBusyChange={onBusyChange}
+                    onPaid={async () => {
+                      await recheck();
+                      onChanged();
+                    }}
+                  />
                 </div>
               )}
             {session.status === "COMPLETED" && (

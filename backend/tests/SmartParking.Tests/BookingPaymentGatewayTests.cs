@@ -48,6 +48,21 @@ public class BookingPaymentGatewayTests
         Assert.Equal("Payment Service từ chối (HTTP 500).", error.Message);
     }
 
+    [Fact]
+    public async Task CounterQr_CallsSignedEndpoints_AndReadsTheStatus()
+    {
+        var handler = new StubHandler(HttpStatusCode.OK,
+            """{"status":"PENDING","totalFee":35000,"amountDue":35000,"checkoutUrl":"https://pay.test/qr"}""");
+        var gateway = Gateway(handler, "https://payment.test", null);
+
+        var created = await gateway.CreateCounterQrAsync(1, null, "37C37544", DateTime.UtcNow.AddHours(-1), 0m);
+        Assert.Equal("https://payment.test/api/billing/internal/counter-qr", handler.RequestUri!.ToString());
+        Assert.Equal("https://pay.test/qr", created.CheckoutUrl);
+
+        await gateway.GetCounterQrAsync(1);
+        Assert.Equal("https://payment.test/api/billing/internal/counter-qr/status", handler.RequestUri!.ToString());
+    }
+
     private static BookingPaymentGateway Gateway(StubHandler handler, string? serviceUrl, string? baseUrl) =>
         new(new StubFactory(handler), new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {

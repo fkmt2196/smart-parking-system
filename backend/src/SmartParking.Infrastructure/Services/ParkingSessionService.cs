@@ -43,50 +43,112 @@ public class ParkingSessionService : IParkingSessionService
     public async Task<(bool Success, string Message, CounterPaymentReceipt? Data)> RecordCounterPaymentAsync(
         long sessionId, long? actorId, string actorRole, CancellationToken ct = default)
     {
-        var session = await _context.ParkingSessions.Include(s => s.Booking)
-            .Include(s => s.CurrentSlot).ThenInclude(slot => slot!.Floor)
-            .FirstOrDefaultAsync(s => s.Id == sessionId, ct);
-        if (session == null) return (false, "Không tìm thấy phiên gửi xe.", null);
-        if (actorId == null || !await _authService.CanOperateGateOutAsync(actorId.Value, actorRole, session.LotId, ct))
-            return (false, "Bạn không được phân công xử lý thanh toán tại cổng ra của bãi này.", null);
-        if (session.IsMonthlyPass)
-            return (false, "Phiên vé tháng không thu phí tại checkout.", null);
-        if (!await _authService.CanOperateAreaAsync(actorId.Value, actorRole, session.LotId, StaffDuties.GateOut,
-                session.CurrentSlot?.FloorId, session.ZoneId ?? session.CurrentSlot?.ZoneId, ct))
-            return (false, "Phiên xe nằm ngoài tầng hoặc khu vực được phân công.", null);
-        if (session.VerificationStatus == VerificationStatuses.MonthlyPass)
-            return (false, "Xe vé tháng không phát sinh phí; không thu tiền tại quầy.", null);
+        var (session, error) = await LoadCounterSessionAsync(sessionId, actorId, actorRole, ct);
+        if (session == null) return (false, error, null);
         if (session.Status == SessionStatuses.Paid)
             return (true, "Phiên xe đã thanh toán trước đó.", new CounterPaymentReceipt("", "", session.TotalFee, 0));
-        if (session.Status != SessionStatuses.Active)
-            return (false, $"Không thể thu tiền cho phiên ở trạng thái {session.Status}.", null);
-        if (session.EntryEventId.HasValue && session.VerificationStatus != "VERIFIED")
-            return (false, "Xe chưa được xác minh đã đỗ; chưa thể thanh toán khi checkout.", null);
-        if (_bookingPaymentGateway == null)
-            return (false, "Chưa cấu hình kết nối Billing Service.", null);
+        var blocked = CounterCollectionBlock(session);
+        if (blocked != null) return (false, blocked, null);
 
-        var prepaidAmount = session.Booking?.PaymentStatus == "PAID"
-            ? session.Booking.PrepaidAmount ?? 0m
-            : 0m;
         try
         {
-            var receipt = await _bookingPaymentGateway.RecordCounterPaymentAsync(
-                session.Id, session.BookingId, session.PlateNumber, session.CheckInTime, prepaidAmount, ct);
+            var receipt = await _bookingPaymentGateway!.RecordCounterPaymentAsync(
+                session.Id, session.BookingId, session.PlateNumber, session.CheckInTime, PrepaidDeposit(session), ct);
             return (true, "Đã ghi nhận thanh toán tại quầy qua Billing Service.", receipt);
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
             _logger.LogError(ex, "Unable to record counter payment for session {SessionId}", session.Id);
-            var reason = ex switch
-            {
-                PaymentGatewayException => ex.Message,
-                HttpRequestException => "Core không kết nối được tới Payment Service.",
-                OperationCanceledException => "Payment Service phản hồi quá lâu.",
-                _ => "Hãy kiểm tra Billing Service rồi thử lại."
-            };
-            return (false, $"Không ghi nhận được thanh toán tại quầy. {reason}", null);
+            return (false, $"Không ghi nhận được thanh toán tại quầy. {CounterFailureReason(ex)}", null);
         }
     }
+
+    public async Task<(bool Success, string Message, CounterQrPayment? Data)> CreateCounterQrAsync(
+        long sessionId, long? actorId, string actorRole, CancellationToken ct = default)
+    {
+        var (session, error) = await LoadCounterSessionAsync(sessionId, actorId, actorRole, ct);
+        if (session == null) return (false, error, null);
+        if (session.Status == SessionStatuses.Paid)
+            return (true, "Phiên xe đã thanh toán trước đó.", new CounterQrPayment("PAID", session.TotalFee));
+        var blocked = CounterCollectionBlock(session);
+        if (blocked != null) return (false, blocked, null);
+
+        try
+        {
+            var qr = await _bookingPaymentGateway!.CreateCounterQrAsync(
+                session.Id, session.BookingId, session.PlateNumber, session.CheckInTime, PrepaidDeposit(session), ct);
+            return (true, "Đã tạo mã QR chuyển khoản.", qr);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            _logger.LogError(ex, "Unable to create counter QR for session {SessionId}", session.Id);
+            return (false, $"Không tạo được mã QR. {CounterFailureReason(ex)}", null);
+        }
+    }
+
+    public async Task<(bool Success, string Message, CounterQrPayment? Data)> CheckCounterQrAsync(
+        long sessionId, long? actorId, string actorRole, CancellationToken ct = default)
+    {
+        var (session, error) = await LoadCounterSessionAsync(sessionId, actorId, actorRole, ct);
+        if (session == null) return (false, error, null);
+        if (session.Status == SessionStatuses.Paid)
+            return (true, "Phiên xe đã thanh toán.", new CounterQrPayment("PAID", session.TotalFee));
+        var blocked = CounterCollectionBlock(session);
+        if (blocked != null) return (false, blocked, null);
+
+        try
+        {
+            return (true, "Đã kiểm tra thanh toán chuyển khoản.", await _bookingPaymentGateway!.GetCounterQrAsync(session.Id, ct));
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            _logger.LogError(ex, "Unable to check counter QR for session {SessionId}", session.Id);
+            return (false, $"Không kiểm tra được chuyển khoản. {CounterFailureReason(ex)}", null);
+        }
+    }
+
+    /// <summary>Quyền thu tiền tại cổng ra, dùng chung cho tiền mặt và QR.</summary>
+    private async Task<(ParkingSession? Session, string Error)> LoadCounterSessionAsync(
+        long sessionId, long? actorId, string actorRole, CancellationToken ct)
+    {
+        var session = await _context.ParkingSessions.Include(s => s.Booking)
+            .Include(s => s.CurrentSlot).ThenInclude(slot => slot!.Floor)
+            .FirstOrDefaultAsync(s => s.Id == sessionId, ct);
+        if (session == null) return (null, "Không tìm thấy phiên gửi xe.");
+        if (actorId == null || !await _authService.CanOperateGateOutAsync(actorId.Value, actorRole, session.LotId, ct))
+            return (null, "Bạn không được phân công xử lý thanh toán tại cổng ra của bãi này.");
+        if (session.IsMonthlyPass)
+            return (null, "Phiên vé tháng không thu phí tại checkout.");
+        if (!await _authService.CanOperateAreaAsync(actorId.Value, actorRole, session.LotId, StaffDuties.GateOut,
+                session.CurrentSlot?.FloorId, session.ZoneId ?? session.CurrentSlot?.ZoneId, ct))
+            return (null, "Phiên xe nằm ngoài tầng hoặc khu vực được phân công.");
+        if (session.VerificationStatus == VerificationStatuses.MonthlyPass)
+            return (null, "Xe vé tháng không phát sinh phí; không thu tiền tại quầy.");
+        return (session, string.Empty);
+    }
+
+    private string? CounterCollectionBlock(ParkingSession session)
+    {
+        if (session.Status != SessionStatuses.Active)
+            return $"Không thể thu tiền cho phiên ở trạng thái {session.Status}.";
+        if (session.EntryEventId.HasValue && session.VerificationStatus != "VERIFIED")
+            return "Xe chưa được xác minh đã đỗ; chưa thể thanh toán khi checkout.";
+        if (_bookingPaymentGateway == null)
+            return "Chưa cấu hình kết nối Billing Service.";
+
+        return null;
+    }
+
+    private static decimal PrepaidDeposit(ParkingSession session) =>
+        session.Booking?.PaymentStatus == "PAID" ? session.Booking.PrepaidAmount ?? 0m : 0m;
+
+    private static string CounterFailureReason(Exception ex) => ex switch
+    {
+        PaymentGatewayException => ex.Message,
+        HttpRequestException => "Core không kết nối được tới Payment Service.",
+        OperationCanceledException => "Payment Service phản hồi quá lâu.",
+        _ => "Hãy kiểm tra Billing Service rồi thử lại."
+    };
 
     public async Task<MonthlyTrafficStatsDto> GetMonthlyTrafficStatsAsync(
         int year,

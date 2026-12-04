@@ -91,6 +91,17 @@ namespace API.Controllers
                 request.PrepaidAmount < 0 || request.PrepaidAmount > 100_000_000 || request.CheckInTime >= DateTime.UtcNow)
                 return BadRequest(new { message = "Thông tin thanh toán tại quầy không hợp lệ." });
 
+            using var sessionLock = await Application.Services.PayOS.CounterSessionLock.AcquireAsync(request.SessionId, ct);
+            try
+            {
+                await HttpContext.RequestServices.GetRequiredService<Application.Services.PayOS.CounterQrPaymentService>()
+                    .ReleaseForCashAsync(request.SessionId, ct);
+            }
+            catch (Application.Services.PayOS.CounterQrException ex)
+            {
+                return StatusCode(ex.StatusCode, new { message = ex.Message });
+            }
+
             var invoice = await _context.Invoices.Include(i => i.Transactions)
                 .FirstOrDefaultAsync(i => i.CoreSessionId == request.SessionId && i.Purpose == "COUNTER_CHECKOUT");
             var now = DateTime.UtcNow;

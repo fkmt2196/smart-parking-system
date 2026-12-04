@@ -12,6 +12,7 @@ public static class PayOSServiceCollectionExtensions
     {
         services.AddPayOSInfrastructure(configuration);
         services.AddScoped<IPayOSSubscriptionPaymentService, PayOSSubscriptionPaymentService>();
+        services.AddScoped<CounterQrPaymentService>();
         services.AddOptions<PayOSConfirmationWorkerOptions>()
             .Bind(configuration.GetSection(PayOSConfirmationWorkerOptions.SectionName))
             .Validate(options => options.ConfirmationPollIntervalSeconds is >= 15 and <= 300,
