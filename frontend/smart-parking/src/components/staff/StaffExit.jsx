@@ -137,20 +137,14 @@ export function StaffExit({
                 xe ra. Không cần thanh toán.
               </Notice>
             )}
-            {!isPass && session.status === "ACTIVE" && (
+            {!isPass && session.status === "ACTIVE" && isTicketed && session.verificationStatus !== "VERIFIED" && (
               <Notice kind="warning">
-                {isTicketed && session.verificationStatus !== "VERIFIED" ? (
-                  <>
-                    <strong>Chưa xác minh xe tại ô.</strong> Vé điện tử cần
-                    nhân viên trực khu vực xác minh xe đã đỗ trước khi thanh
-                    toán và ra bãi.
-                  </>
-                ) : (
-                  <>
-                    <strong>Chưa xác nhận thanh toán.</strong> Thu phí ở phần
-                    bên dưới; xe chỉ được ra sau khi phiên đã thanh toán.
-                  </>
-                )}{" "}
+                <strong>Chưa xác minh xe tại ô.</strong> Vé điện tử cần nhân viên
+                trực khu vực xác minh xe đã đỗ trước khi thanh toán và ra bãi.
+              </Notice>
+            )}
+            {!isPass && session.status === "ACTIVE" && (
+              <p>
                 <button
                   type="button"
                   className="staff-text-button"
@@ -168,10 +162,10 @@ export function StaffExit({
                       minute: "2-digit",
                       second: "2-digit",
                     })}
-                    : trạng thái vẫn là ACTIVE.
+                    : chưa ghi nhận thanh toán.
                   </small>
                 )}
-              </Notice>
+              </p>
             )}
             {!isPass && session.status === "ACTIVE" &&
               (!isTicketed || session.verificationStatus === "VERIFIED") && (

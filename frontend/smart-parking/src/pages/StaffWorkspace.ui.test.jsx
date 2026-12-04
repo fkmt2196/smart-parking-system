@@ -607,7 +607,7 @@ describe("Staff workspace", () => {
 
   it("blocks exit while payment is unconfirmed", async () => {
     mount("exit", "&sessionId=10");
-    await screen.findByText("Chưa xác nhận thanh toán.");
+    await screen.findByRole("button", { name: "Kiểm tra lại trạng thái" });
     expect(
       screen.getByRole("button", { name: "Xác nhận xe đã ra bãi" }).disabled,
     ).toBe(true);
@@ -617,7 +617,7 @@ describe("Staff workspace", () => {
   it("reloads the displayed exit session when payment changes and Staff refreshes", async () => {
     const user = userEvent.setup();
     mount("exit", "&sessionId=10");
-    await screen.findByText("Chưa xác nhận thanh toán.");
+    await screen.findByRole("button", { name: "Kiểm tra lại trạng thái" });
     model.sessions[0].status = "PAID";
     model.sessions[0].totalFee = 15000;
     await user.click(
@@ -628,7 +628,7 @@ describe("Staff workspace", () => {
         screen.getByRole("button", { name: "Xác nhận xe đã ra bãi" }).disabled,
       ).toBe(false),
     );
-    expect(screen.queryByText("Chưa xác nhận thanh toán.")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Kiểm tra lại trạng thái" })).toBeNull();
     expect(requests("/check-out")).toHaveLength(0);
   });
 
