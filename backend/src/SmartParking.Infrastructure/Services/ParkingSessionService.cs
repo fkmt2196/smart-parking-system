@@ -1541,7 +1541,7 @@ public class ParkingSessionService : IParkingSessionService
         }
 
         if (session.EntryEventId.HasValue)
-            return (false, "Lượt có vé phải dùng API operations để xác minh xe, nhiên liệu và ô thực tế.", null);
+            return (false, "Lượt có vé phải dùng API operations để xác minh xe và ô thực tế.", null);
         if (session.Status != SessionStatuses.Active)
         {
             return (false, $"Chỉ có thể xác minh ô đỗ cho phiên gửi xe đang hoạt động (ACTIVE). Trạng thái hiện tại: {session.Status}.", null);
@@ -1717,7 +1717,7 @@ public class ParkingSessionService : IParkingSessionService
         }
 
         if (session.EntryEventId.HasValue)
-            return (false, "Lượt có vé phải dùng API operations để xác minh xe, nhiên liệu và ô thực tế.", null);
+            return (false, "Lượt có vé phải dùng API operations để xác minh xe và ô thực tế.", null);
         if (session.Status != SessionStatuses.Active)
         {
             return (false, $"Chỉ có thể báo sai ô đỗ cho phiên gửi xe đang hoạt động (ACTIVE). Trạng thái hiện tại: {session.Status}.", null);

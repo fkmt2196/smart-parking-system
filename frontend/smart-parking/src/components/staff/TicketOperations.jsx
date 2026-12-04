@@ -92,7 +92,6 @@ export function TicketVerification({ lot, revision, onChanged, onBusyChange, ini
   const query = useStaffQuery(load);
   const [selected, select] = useState(null);
   const [plate, setPlate] = useState("");
-  const [fuel, setFuel] = useState("");
   const [slotId, setSlot] = useState("");
   const [reason, setReason] = useState("");
   const [observed, setObserved] = useState(false);
@@ -101,7 +100,7 @@ export function TicketVerification({ lot, revision, onChanged, onBusyChange, ini
   const action = useStaffAction(onBusyChange);
   const choose = session => {
     select(session); setPlate(session.temporaryPlateNumber || session.plateNumber || "");
-    setFuel(session.fuelType || ""); setSlot(""); setReason(""); setObserved(false); setOldEmpty(false); setEvidence(null); action.setError(null);
+    setSlot(""); setReason(""); setObserved(false); setOldEmpty(false); setEvidence(null); action.setError(null);
   };
   const session = query.data?.sessions.find(s => s.id === selected?.id && s.revision === selected.revision);
   const move = session?.verificationStatus === "VERIFIED";
@@ -111,16 +110,14 @@ export function TicketVerification({ lot, revision, onChanged, onBusyChange, ini
     slot.physicalStatus === "EMPTY" &&
     slot.isActive &&
     slot.floorActive &&
-    slot.zoneId === session.zoneId &&
-    (slot.allowedFuelType === "ANY" ||
-      slot.allowedFuelType === (move ? session.fuelType : fuel)),
+    slot.zoneId === session.zoneId
   );
   const submit = e => { e.preventDefault(); action.run(async () => {
     if (!session) throw new Error("Lượt đã thay đổi. Chọn lại trong danh sách.");
     const confirmedPlate = move ? undefined : validateVietnameseCarPlate(plate);
     await operationsApi(lot.lotId, `sessions/${session.id}/${move ? "move" : "verify"}`, move
       ? { actualSlotId: Number(slotId), expectedRevision: session.revision, reason, oldSlotObservedEmpty: oldEmpty, vehicleObservedAtDestination: observed }
-      : { actualSlotId: Number(slotId), expectedRevision: session.revision, plateNumber: confirmedPlate, fuelType: fuel, reason, vehicleObserved: observed });
+      : { actualSlotId: Number(slotId), expectedRevision: session.revision, plateNumber: confirmedPlate, reason, vehicleObserved: observed });
     select(null); setEvidence(null); onChanged(); query.reload();
   }); };
   return <>{query.data && (!query.data.sessions.length || hasModernSessions) && <section className="staff-panel staff-map-panel" aria-label="Sơ đồ 2D bãi đỗ">
@@ -166,9 +163,8 @@ export function TicketVerification({ lot, revision, onChanged, onBusyChange, ini
           <p>Vé {session.ticketCode} · Lượt #{session.id} · Khu #{session.zoneId}</p>
           {session.imageId ? <><button className="staff-button" type="button" onClick={() => action.run(async () => setEvidence(await operationsApi(lot.lotId, `sessions/${session.id}/evidence`)))}>Xem ảnh lúc vào</button>
             {evidence && <SafePhoto url={evidence.url} alt="Xe lúc vào bãi" />}</> : <Notice kind="warning">Lượt này chưa có ảnh. Đối chiếu trực tiếp xe và vé trước khi xác nhận.</Notice>}
-          {!move && <><Field label="Biển số đã đối chiếu"><input required maxLength={12} placeholder="Ví dụ: 51F-123.45" pattern="[0-9]{2}[A-Za-z][ -]?[0-9]{3}[.]?[0-9]{2}" title="Nhập theo dạng biển số ô tô Việt Nam, ví dụ 51F-123.45" value={plate} onChange={e => setPlate(formatVietnameseCarPlateInput(e.target.value))} /></Field>
-            <Field label="Nhiên liệu đã xác nhận"><select required value={fuel} onChange={e => setFuel(e.target.value)}><option value="">Chọn nhiên liệu</option><option value="PETROL">Xăng/dầu</option><option value="ELECTRIC">Điện</option><option value="HYBRID">Hybrid</option></select></Field></>}
-          <Field label="Ô thực tế"><select required value={slotId} onChange={e => setSlot(e.target.value)}><option value="">Chọn ô đã đối chiếu</option>{query.data?.layout.slots.filter(s => s.physicalStatus === "EMPTY" && s.isActive && s.floorActive && s.zoneId === session.zoneId && (s.allowedFuelType === "ANY" || s.allowedFuelType === (move ? session.fuelType : fuel))).map(s => <option key={s.id} value={s.id}>{s.floorName} · {s.slotCode}</option>)}</select></Field>
+          {!move && <><Field label="Biển số đã đối chiếu"><input required maxLength={12} placeholder="Ví dụ: 51F-123.45" pattern="[0-9]{2}[A-Za-z][ -]?[0-9]{3}[.]?[0-9]{2}" title="Nhập theo dạng biển số ô tô Việt Nam, ví dụ 51F-123.45" value={plate} onChange={e => setPlate(formatVietnameseCarPlateInput(e.target.value))} /></Field></>}
+          <Field label="Ô thực tế"><select required value={slotId} onChange={e => setSlot(e.target.value)}><option value="">Chọn ô đã đối chiếu</option>{query.data?.layout.slots.filter(s => s.physicalStatus === "EMPTY" && s.isActive && s.floorActive && s.zoneId === session.zoneId).map(s => <option key={s.id} value={s.id}>{s.floorName} · {s.slotCode}</option>)}</select></Field>
           <Field label="Lý do nhập tay, sửa biển số hoặc chuyển ô"><textarea required={move || !session.temporaryPlateNumber} value={reason} maxLength={500} onChange={e => setReason(e.target.value)} /></Field>
           <label className="staff-check"><input type="checkbox" required checked={observed} onChange={e => setObserved(e.target.checked)} />Đã đối chiếu xe thực tế, vé và ô được chọn.</label>
           {move && <label className="staff-check"><input type="checkbox" required checked={oldEmpty} onChange={e => setOldEmpty(e.target.checked)} />Đã kiểm tra xe rời ô cũ, ô cũ trống.</label>}
