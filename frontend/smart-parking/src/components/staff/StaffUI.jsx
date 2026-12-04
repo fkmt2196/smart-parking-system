@@ -252,6 +252,10 @@ export function SessionInfo({ session, image = true }) {
           <dd>{session.slotCode || "Chưa ghép ô"}</dd>
         </div>
         <div>
+          <dt>Mã vé</dt>
+          <dd>{session.ticketCode || (session.verificationStatus === "MONTHLY_PASS" ? "Không áp dụng (vé tháng)" : "Chưa có mã vé")}</dd>
+        </div>
+        <div>
           <dt>Giờ vào</dt>
           <dd>{formatTime(session.checkInTime)}</dd>
         </div>

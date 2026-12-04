@@ -15,6 +15,7 @@ public class ParkingSessionDto
     public long? VehicleId { get; set; }
     public long? BookingId { get; set; }
     public string? BookingStatus { get; set; }
+    public string? TicketCode { get; set; }
     public string? CustomerName { get; set; }
     public string? CustomerPhoneNumber { get; set; }
     public string? CustomerEmail { get; set; }
