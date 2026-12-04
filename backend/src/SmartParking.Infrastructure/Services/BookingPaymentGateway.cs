@@ -77,6 +77,39 @@ public sealed class BookingPaymentGateway : IBookingPaymentGateway
         return new CounterPaymentReceipt(result.InvoiceId, result.TransactionRef, result.TotalFee, result.AmountPaid);
     }
 
+    public Task<CounterQrPayment> CreateCounterQrAsync(
+        long sessionId, long? bookingId, string plateNumber, DateTime checkInTime,
+        decimal prepaidAmount, CancellationToken ct = default) =>
+        SendCounterQrAsync("counter-qr", new { sessionId, bookingId, plateNumber, checkInTime, prepaidAmount }, ct);
+
+    public Task<CounterQrPayment> GetCounterQrAsync(long sessionId, CancellationToken ct = default) =>
+        SendCounterQrAsync("counter-qr/status", new { sessionId }, ct);
+
+    private async Task<CounterQrPayment> SendCounterQrAsync(string path, object body, CancellationToken ct)
+    {
+        var secret = _configuration[$"{PaymentServiceSignature.SectionName}:SharedSecret"];
+        if (!PaymentServiceSignature.IsSecretUsable(secret))
+            throw new PaymentGatewayException("Chưa cấu hình khóa tích hợp Payment Service trên Core.");
+        var baseUrl = PaymentServiceEndpoint.Resolve(_configuration) ?? LocalPaymentServiceUrl;
+        var payload = JsonSerializer.Serialize(body);
+        var timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"{baseUrl}/api/billing/internal/{path}")
+        {
+            Content = new StringContent(payload, System.Text.Encoding.UTF8, "application/json")
+        };
+        request.Headers.Add(PaymentServiceSignature.TimestampHeader, timestamp.ToString());
+        request.Headers.Add(PaymentServiceSignature.SignatureHeader,
+            PaymentServiceSignature.Compute(secret!, timestamp, payload));
+        using var response = await _httpClientFactory.CreateClient(nameof(BookingPaymentGateway)).SendAsync(request, ct);
+        if (!response.IsSuccessStatusCode)
+            throw new PaymentGatewayException(
+                $"Payment Service từ chối (HTTP {(int)response.StatusCode}). {await ReadErrorMessageAsync(response, ct)}".TrimEnd());
+        var result = await response.Content.ReadFromJsonAsync<CounterQrPayment>(cancellationToken: ct);
+        if (result == null || string.IsNullOrWhiteSpace(result.Status))
+            throw new PaymentGatewayException("Payment Service trả về kết quả QR không hợp lệ.");
+        return result;
+    }
+
     /// <summary>Chỉ lấy trường message do Payment Service chủ động trả; không đưa body lỗi thô ra giao diện.</summary>
     private static async Task<string> ReadErrorMessageAsync(HttpResponseMessage response, CancellationToken ct)
     {

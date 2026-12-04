@@ -115,7 +115,24 @@ function ResultContent() {
   );
 }
 
+// Trang PayOS chuyển về sau khi thu phí tại cổng: người xem có thể là khách không đăng nhập hoặc nhân viên.
+function CounterReturn() {
+  return (
+    <section className="workspace container mp-page">
+      <section className="workspace-panel mp-result">
+        <h1>Đã rời trang thanh toán</h1>
+        <p role="status">
+          Nhân viên cổng ra kiểm tra trạng thái trên màn hình trực. Xe chỉ được ra khi hệ thống báo đã nhận tiền.
+        </p>
+        <p>Bạn có thể đóng trang này.</p>
+      </section>
+    </section>
+  );
+}
+
 export default function PaymentResult() {
+  const [params] = useSearchParams();
+  if (params.get("counter") === "1") return <CounterReturn />;
   return (
     <RequireCustomer>
       <ResultContent />
