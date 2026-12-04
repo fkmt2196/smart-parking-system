@@ -47,6 +47,9 @@ export function StaffExit({
     lookupId.current = initialSessionId || null;
   }, [initialSessionId]);
   useEffect(() => {
+    if (session?.ticketCode) setExitTicketCode(session.ticketCode);
+  }, [session?.ticketCode]);
+  useEffect(() => {
     if (!lookupId.current) return;
     const controller = new AbortController();
     setLooking(true);

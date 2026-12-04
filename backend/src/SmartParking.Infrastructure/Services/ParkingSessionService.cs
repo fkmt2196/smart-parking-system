@@ -986,7 +986,9 @@ public class ParkingSessionService : IParkingSessionService
             }
         }
 
-        return MapToDto(session, session.Lot?.Name ?? string.Empty, session.CurrentSlot?.SlotCode, session.CurrentSlot?.Floor?.FloorNumber);
+        var dto = MapToDto(session, session.Lot?.Name ?? string.Empty, session.CurrentSlot?.SlotCode, session.CurrentSlot?.Floor?.FloorNumber);
+        dto.TicketCode = await GetIssuedTicketCodeAsync(session.Id, ct);
+        return dto;
     }
 
     public async Task<ParkingSessionDto?> GetActiveSessionByPlateAsync(string plateNumber, long? currentUserId, string currentUserRole, CancellationToken ct = default)
@@ -1040,8 +1042,18 @@ public class ParkingSessionService : IParkingSessionService
             }
         }
 
-        return MapToDto(session, session.Lot?.Name ?? string.Empty, session.CurrentSlot?.SlotCode, session.CurrentSlot?.Floor?.FloorNumber);
+        var dto = MapToDto(session, session.Lot?.Name ?? string.Empty, session.CurrentSlot?.SlotCode, session.CurrentSlot?.Floor?.FloorNumber);
+        dto.TicketCode = await GetIssuedTicketCodeAsync(session.Id, ct);
+        return dto;
     }
+
+    private Task<string?> GetIssuedTicketCodeAsync(long sessionId, CancellationToken ct) =>
+        _context.ParkingTickets
+            .AsNoTracking()
+            .Where(ticket => ticket.SessionId == sessionId && ticket.Status == "ISSUED")
+            .OrderByDescending(ticket => ticket.IssuedAt)
+            .Select(ticket => ticket.Code)
+            .FirstOrDefaultAsync(ct);
 
     public async Task<IReadOnlyList<UnmatchedSessionDto>> GetUnmatchedSessionsAsync(
         int lotId,
