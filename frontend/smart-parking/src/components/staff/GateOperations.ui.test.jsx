@@ -331,7 +331,7 @@ describe("Exit branch opened from a session link", () => {
     expect(screen.getByText("Không thu phí (vé tháng)")).toBeTruthy();
     expect(await screen.findByAltText("Ảnh vào của xe 51F-123.45")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Thu tiền tại quầy/ })).toBeNull();
-    expect(screen.queryByText(/Chưa xác nhận thanh toán/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Kiểm tra lại trạng thái" })).toBeNull();
     expect(screen.queryByLabelText("Mã vé đã đối chiếu")).toBeNull();
 
     const input = await screen.findByLabelText("Biển số thực tế tại cổng ra");
@@ -395,7 +395,7 @@ describe("Exit branch opened from a session link", () => {
   it("still blocks a regular unpaid session and never offers the pass shortcut", async () => {
     model.session = { ...passSession, verificationStatus: "VERIFIED" };
     mountExit();
-    expect(await screen.findByText(/Chưa xác nhận thanh toán/)).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Kiểm tra lại trạng thái" })).toBeTruthy();
     expect(screen.queryByText(/không thu phí\./)).toBeNull();
     expect(screen.getByRole("button", { name: "Xác nhận xe đã ra bãi" }).disabled).toBe(true);
     expect(screen.getByRole("checkbox", { name: /Đã đối chiếu/ }).disabled).toBe(true);
