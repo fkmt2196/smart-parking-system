@@ -17,7 +17,6 @@ public class AuthFlowApiTests
         using var baseFactory = new CustomWebApplicationFactory();
         using var factory = baseFactory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
         {
-            services.PostConfigure<SmartParking.Application.Common.Options.RecaptchaOptions>(opt => opt.Enabled = false);
             services.PostConfigure<SmartParking.Application.Common.Options.EmailOptions>(opt => opt.Provider = "Mock");
             services.Remove(services.Single(d => d.ServiceType == typeof(IOtpService)));
             services.AddScoped<IOtpService, TestFixedOtpService>();
@@ -85,7 +84,6 @@ public class AuthFlowApiTests
         {
             builder.ConfigureServices(services =>
             {
-                services.PostConfigure<SmartParking.Application.Common.Options.RecaptchaOptions>(opt => opt.Enabled = false);
                 services.PostConfigure<SmartParking.Application.Common.Options.EmailOptions>(opt => opt.Provider = "Mock");
 
                 var descriptor = services.Single(d => d.ServiceType == typeof(IOtpService));

@@ -158,11 +158,6 @@ public class AuthServiceTests
             decimal amount, string transactionRef, DateTime paidAtUtc, CancellationToken cancellationToken = default) => Task.FromResult(true);
     }
 
-    private class DummyRecaptchaService : IRecaptchaService
-    {
-        public Task<bool> VerifyAsync(string? token, string? remoteIp = null, CancellationToken cancellationToken = default) => Task.FromResult(true);
-    }
-
     [Fact]
     public async Task CustomerRegistrationAndOtpVerification_Flow_Succeeds()
     {
@@ -175,7 +170,6 @@ public class AuthServiceTests
         });
         var testEmail = new TestEmailService();
         var otpService = new OtpService(secOptions);
-        var testRecaptcha = new DummyRecaptchaService();
 
         var service = new AuthService(
             context,
@@ -183,10 +177,8 @@ public class AuthServiceTests
             new TokenService(Options.Create(_jwtOptions)),
             otpService,
             testEmail,
-            testRecaptcha,
             Options.Create(_jwtOptions),
             secOptions,
-            Options.Create(new RecaptchaOptions { Enabled = false }),
             NullLogger<AuthService>.Instance);
 
         // 1. Customer registers
@@ -258,13 +250,11 @@ public class AuthServiceTests
         });
         var testEmail = new TestEmailService();
         var otpService = new OtpService(secOptions);
-        var testRecaptcha = new DummyRecaptchaService();
 
         var service = new AuthService(
             context, _hasher, new TokenService(Options.Create(_jwtOptions)),
-            otpService, testEmail, testRecaptcha,
+            otpService, testEmail,
             Options.Create(_jwtOptions), secOptions,
-            Options.Create(new RecaptchaOptions { Enabled = false }),
             NullLogger<AuthService>.Instance);
 
         // 1. Register customer

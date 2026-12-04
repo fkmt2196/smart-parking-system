@@ -24,8 +24,6 @@ public class RegisterRequestDto
     [MaxLength(20)]
     [Phone(ErrorMessage = "Số điện thoại không đúng định dạng")]
     public string? PhoneNumber { get; set; }
-
-    public string? RecaptchaToken { get; set; }
 }
 
 public class VerifyEmailRequestDto
