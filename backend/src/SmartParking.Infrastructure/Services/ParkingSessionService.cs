@@ -74,10 +74,17 @@ public class ParkingSessionService : IParkingSessionService
                 session.Id, session.BookingId, session.PlateNumber, session.CheckInTime, prepaidAmount, ct);
             return (true, "Đã ghi nhận thanh toán tại quầy qua Billing Service.", receipt);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (!ct.IsCancellationRequested)
         {
             _logger.LogError(ex, "Unable to record counter payment for session {SessionId}", session.Id);
-            return (false, "Không ghi nhận được thanh toán tại quầy. Hãy kiểm tra Billing Service rồi thử lại.", null);
+            var reason = ex switch
+            {
+                PaymentGatewayException => ex.Message,
+                HttpRequestException => "Core không kết nối được tới Payment Service.",
+                OperationCanceledException => "Payment Service phản hồi quá lâu.",
+                _ => "Hãy kiểm tra Billing Service rồi thử lại."
+            };
+            return (false, $"Không ghi nhận được thanh toán tại quầy. {reason}", null);
         }
     }
 

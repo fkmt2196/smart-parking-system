@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using SmartParking.Infrastructure.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Net.Http.Json;
@@ -45,8 +46,7 @@ public sealed class PayOSProxyController(
         string? idempotencyKey,
         CancellationToken cancellationToken)
     {
-        var paymentServiceUrl = configuration["PAYMENT_SERVICE_URL"]
-            ?? configuration["PaymentService:BaseUrl"];
+        var paymentServiceUrl = PaymentServiceEndpoint.Resolve(configuration);
         if (!Uri.TryCreate(paymentServiceUrl, UriKind.Absolute, out var paymentServiceUri) ||
             (paymentServiceUri.Scheme != Uri.UriSchemeHttp && paymentServiceUri.Scheme != Uri.UriSchemeHttps))
         {

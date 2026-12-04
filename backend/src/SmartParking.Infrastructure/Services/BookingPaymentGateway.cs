@@ -8,6 +8,8 @@ namespace SmartParking.Infrastructure.Services;
 
 public sealed class BookingPaymentGateway : IBookingPaymentGateway
 {
+    private const string LocalPaymentServiceUrl = "http://localhost:5183";
+
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly IConfiguration _configuration;
 
@@ -24,11 +26,11 @@ public sealed class BookingPaymentGateway : IBookingPaymentGateway
         if (!PaymentServiceSignature.IsSecretUsable(secret))
             throw new InvalidOperationException("Chưa cấu hình khóa tích hợp Payment Service trên Core.");
 
-        var baseUrl = _configuration[$"{PaymentServiceSignature.SectionName}:BaseUrl"] ?? "http://localhost:5183";
+        var baseUrl = PaymentServiceEndpoint.Resolve(_configuration) ?? LocalPaymentServiceUrl;
         var payload = JsonSerializer.Serialize(new { bookingId, amount, plateNumber, startTime });
         var timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         using var request = new HttpRequestMessage(HttpMethod.Post,
-            $"{baseUrl.TrimEnd('/')}/api/billing/internal/booking-payment-url")
+            $"{baseUrl}/api/billing/internal/booking-payment-url")
         {
             Content = new StringContent(payload, System.Text.Encoding.UTF8, "application/json")
         };
@@ -52,12 +54,12 @@ public sealed class BookingPaymentGateway : IBookingPaymentGateway
     {
         var secret = _configuration[$"{PaymentServiceSignature.SectionName}:SharedSecret"];
         if (!PaymentServiceSignature.IsSecretUsable(secret))
-            throw new InvalidOperationException("Chưa cấu hình khóa tích hợp Payment Service trên Core.");
-        var baseUrl = _configuration[$"{PaymentServiceSignature.SectionName}:BaseUrl"] ?? "http://localhost:5183";
+            throw new PaymentGatewayException("Chưa cấu hình khóa tích hợp Payment Service trên Core.");
+        var baseUrl = PaymentServiceEndpoint.Resolve(_configuration) ?? LocalPaymentServiceUrl;
         var payload = JsonSerializer.Serialize(new { sessionId, bookingId, plateNumber, checkInTime, prepaidAmount });
         var timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         using var request = new HttpRequestMessage(HttpMethod.Post,
-            $"{baseUrl.TrimEnd('/')}/api/billing/internal/counter-payment")
+            $"{baseUrl}/api/billing/internal/counter-payment")
         {
             Content = new StringContent(payload, System.Text.Encoding.UTF8, "application/json")
         };
@@ -66,12 +68,31 @@ public sealed class BookingPaymentGateway : IBookingPaymentGateway
             PaymentServiceSignature.Compute(secret!, timestamp, payload));
         using var response = await _httpClientFactory.CreateClient(nameof(BookingPaymentGateway)).SendAsync(request, ct);
         if (!response.IsSuccessStatusCode)
-            throw new InvalidOperationException($"Payment Service từ chối ghi nhận thanh toán tại quầy (HTTP {(int)response.StatusCode}).");
+            throw new PaymentGatewayException(
+                $"Payment Service từ chối (HTTP {(int)response.StatusCode}). {await ReadErrorMessageAsync(response, ct)}".TrimEnd());
         var result = await response.Content.ReadFromJsonAsync<CounterPaymentResponse>(cancellationToken: ct);
         if (result == null || string.IsNullOrWhiteSpace(result.InvoiceId) ||
             string.IsNullOrWhiteSpace(result.TransactionRef) || result.AmountPaid < 0 || result.TotalFee < 0)
-            throw new InvalidOperationException("Payment Service trả về biên nhận quầy không hợp lệ.");
+            throw new PaymentGatewayException("Payment Service trả về biên nhận quầy không hợp lệ.");
         return new CounterPaymentReceipt(result.InvoiceId, result.TransactionRef, result.TotalFee, result.AmountPaid);
+    }
+
+    /// <summary>Chỉ lấy trường message do Payment Service chủ động trả; không đưa body lỗi thô ra giao diện.</summary>
+    private static async Task<string> ReadErrorMessageAsync(HttpResponseMessage response, CancellationToken ct)
+    {
+        try
+        {
+            using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
+            return body.RootElement.ValueKind == JsonValueKind.Object &&
+                   body.RootElement.TryGetProperty("message", out var message) &&
+                   message.ValueKind == JsonValueKind.String
+                ? message.GetString() ?? string.Empty
+                : string.Empty;
+        }
+        catch (JsonException)
+        {
+            return string.Empty;
+        }
     }
 
     private sealed record PaymentLinkResponse(string PaymentUrl, string InvoiceId);
