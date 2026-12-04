@@ -31,8 +31,6 @@ public class ParkingOperationsController(ParkingOperationsService service) : Con
     public Task<IActionResult> UpdateZone(int lotId, int id, ZoneRequest r, CancellationToken ct) => Run(() => service.SaveZone(lotId, id, r, Actor, Role, ct));
     [HttpPut("floors/{id:int}/zone")]
     public Task<IActionResult> FloorZone(int lotId, int id, FloorZoneRequest r, CancellationToken ct) => Run(() => service.AssignFloor(lotId, id, r.ZoneId, Actor, Role, ct));
-    [HttpPut("slots/{id:long}/fuel")]
-    public Task<IActionResult> SlotFuel(int lotId, long id, SlotFuelRequest r, CancellationToken ct) => Run(() => service.ConfigureFuel(lotId, id, r, Actor, Role, ct));
     [HttpGet("policies")]
     public Task<IActionResult> Policies(int lotId, CancellationToken ct) => Run(() => service.Policies(lotId, Actor, Role, ct));
     [HttpGet("policies/effective")]
