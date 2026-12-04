@@ -3,7 +3,7 @@ import { operationsApi } from "./operationsApi.js";
 import { validateVietnameseCarPlate } from "./plateNumber.js";
 
 export const normalizePlate = (value = "") =>
-  value.trim().toUpperCase().replace(/\s+/g, " ");
+  String(value ?? "").trim().toUpperCase().replace(/\s+/g, " ");
 export const plateKey = (value = "") =>
   normalizePlate(value).replace(/[^A-Z0-9]/g, "");
 export const platesMatch = (a, b) =>
