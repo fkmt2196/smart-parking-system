@@ -85,7 +85,26 @@ public sealed class BookingPaymentGateway : IBookingPaymentGateway
     public Task<CounterQrPayment> GetCounterQrAsync(long sessionId, CancellationToken ct = default) =>
         SendCounterQrAsync("counter-qr/status", new { sessionId }, ct);
 
+    public async Task<CounterFeeQuote> GetCounterQuoteAsync(
+        long sessionId, long? bookingId, string plateNumber, DateTime checkInTime,
+        decimal prepaidAmount, CancellationToken ct = default)
+    {
+        var quote = await SendCounterAsync<CounterFeeQuote>(
+            "counter-quote", new { sessionId, bookingId, plateNumber, checkInTime, prepaidAmount }, ct);
+        return quote is { TotalFee: >= 0, AmountDue: >= 0 }
+            ? quote
+            : throw new PaymentGatewayException("Payment Service trả về phí tạm tính không hợp lệ.");
+    }
+
     private async Task<CounterQrPayment> SendCounterQrAsync(string path, object body, CancellationToken ct)
+    {
+        var result = await SendCounterAsync<CounterQrPayment>(path, body, ct);
+        return string.IsNullOrWhiteSpace(result?.Status)
+            ? throw new PaymentGatewayException("Payment Service trả về kết quả QR không hợp lệ.")
+            : result;
+    }
+
+    private async Task<T?> SendCounterAsync<T>(string path, object body, CancellationToken ct)
     {
         var secret = _configuration[$"{PaymentServiceSignature.SectionName}:SharedSecret"];
         if (!PaymentServiceSignature.IsSecretUsable(secret))
@@ -104,10 +123,7 @@ public sealed class BookingPaymentGateway : IBookingPaymentGateway
         if (!response.IsSuccessStatusCode)
             throw new PaymentGatewayException(
                 $"Payment Service từ chối (HTTP {(int)response.StatusCode}). {await ReadErrorMessageAsync(response, ct)}".TrimEnd());
-        var result = await response.Content.ReadFromJsonAsync<CounterQrPayment>(cancellationToken: ct);
-        if (result == null || string.IsNullOrWhiteSpace(result.Status))
-            throw new PaymentGatewayException("Payment Service trả về kết quả QR không hợp lệ.");
-        return result;
+        return await response.Content.ReadFromJsonAsync<T>(cancellationToken: ct);
     }
 
     /// <summary>Chỉ lấy trường message do Payment Service chủ động trả; không đưa body lỗi thô ra giao diện.</summary>

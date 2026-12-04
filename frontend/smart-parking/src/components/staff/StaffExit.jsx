@@ -5,7 +5,7 @@ import {
   validatePlate,
 } from "../../services/staffApi.js";
 import PlateCapture, { emptyCapture, prepareCapture } from "./PlateCapture.jsx";
-import { CounterQrPanel } from "./CounterQrPanel.jsx";
+import { CounterPayment } from "./CounterPayment.jsx";
 import {
   Notice,
   SessionInfo,
@@ -147,10 +147,8 @@ export function StaffExit({
                   </>
                 ) : (
                   <>
-                    <strong>Chưa xác nhận thanh toán.</strong> Phiên vẫn ở
-                    trạng thái ACTIVE: Payment Service chưa gửi xác nhận thanh
-                    toán cho Core. Màn hình này không thu phí hoặc tự đặt
-                    PAID; xe chỉ được ra sau khi phiên chuyển sang PAID.
+                    <strong>Chưa xác nhận thanh toán.</strong> Thu phí ở phần
+                    bên dưới; xe chỉ được ra sau khi phiên đã thanh toán.
                   </>
                 )}{" "}
                 <button
@@ -177,32 +175,16 @@ export function StaffExit({
             )}
             {!isPass && session.status === "ACTIVE" &&
               (!isTicketed || session.verificationStatus === "VERIFIED") && (
-                <div style={{ marginTop: 12 }}>
-                  <p>Khách trả tiền mặt tại quầy hoặc chuyển khoản bằng mã QR trước khi checkout.</p>
-                  <button
-                    type="button"
-                    className="staff-button staff-button--primary"
-                    disabled={busy}
-                    onClick={() => action.run(async () => {
-                      await staffApi.recordCounterPayment(session.id);
-                      await recheck();
-                      onChanged();
-                    })}
-                  >
-                    {action.busy ? "Đang ghi nhận thanh toán…" : "Thu tiền tại quầy & xác nhận"}
-                  </button>
-                  <StaffError error={action.error} />
-                  <CounterQrPanel
-                    key={session.id}
-                    sessionId={session.id}
-                    disabled={busy}
-                    onBusyChange={onBusyChange}
-                    onPaid={async () => {
-                      await recheck();
-                      onChanged();
-                    }}
-                  />
-                </div>
+                <CounterPayment
+                  key={session.id}
+                  sessionId={session.id}
+                  disabled={busy}
+                  onBusyChange={onBusyChange}
+                  onPaid={async () => {
+                    await recheck();
+                    onChanged();
+                  }}
+                />
               )}
             {session.status === "COMPLETED" && (
               <Notice kind="success">

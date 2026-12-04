@@ -32,6 +32,24 @@ public class CounterQrPaymentServiceTests
     }
 
     [Fact]
+    public async Task Quote_ShowsAmountDue_WithoutWriting()
+    {
+        var quote = await Service().QuoteAsync(Request(1010, prepaid: 50000), default);
+
+        Assert.Equal((35000m, 0m, 50000m), (quote.TotalFee, quote.AmountDue, quote.PrepaidAmount));
+        Assert.Empty(store.Invoices);
+    }
+
+    [Fact]
+    public async Task Quote_AfterCashReceipt_KeepsTheRecordedFee()
+    {
+        store.Add(new Invoice { Id = Guid.NewGuid(), CoreSessionId = 1011, Purpose = "COUNTER_CHECKOUT", Status = "Paid",
+            TotalAmount = 15000, GrossAmount = 15000, Transactions = [] });
+
+        Assert.Equal(15000m, (await Service().QuoteAsync(Request(1011), default)).AmountDue);
+    }
+
+    [Fact]
     public async Task Check_PaidInFull_ClearsCoreOnce()
     {
         await Service().CreateAsync(Request(1002), default);

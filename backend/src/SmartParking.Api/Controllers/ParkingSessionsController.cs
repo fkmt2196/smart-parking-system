@@ -663,6 +663,18 @@ public class ParkingSessionsController : ControllerBase
         return Ok(new { message, data = receipt });
     }
 
+    [HttpGet("{id:long}/counter-quote")]
+    [Authorize(Roles = $"{Roles.Manager},{Roles.Staff}")]
+    public async Task<IActionResult> GetCounterQuote(long id, CancellationToken ct)
+    {
+        var actorId = GetCurrentUserId();
+        if (actorId == null) return Unauthorized(new { message = "Không xác định được người dùng." });
+        var (success, message, quote) = await _sessionService.QuoteCounterFeeAsync(
+            id, actorId, User.FindFirst(ClaimTypes.Role)?.Value ?? Roles.Staff, ct);
+        if (!success) return BadRequest(new { message });
+        return Ok(new { message, data = quote });
+    }
+
     [HttpPost("{id:long}/counter-qr")]
     [Authorize(Roles = $"{Roles.Manager},{Roles.Staff}")]
     public Task<IActionResult> CreateCounterQr(long id, CancellationToken ct) =>

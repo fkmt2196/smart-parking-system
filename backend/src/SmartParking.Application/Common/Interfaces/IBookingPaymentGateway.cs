@@ -8,8 +8,15 @@ public sealed record CounterQrPayment(string Status, decimal TotalFee = 0, decim
     string? QrCode = null, string? AccountName = null, string? AccountNumber = null, string? Description = null,
     DateTime? ExpiresAtUtc = null);
 
+/// <summary>Phí tạm tính tại cổng ra do Payment Service tính.</summary>
+public sealed record CounterFeeQuote(decimal TotalFee, decimal AmountDue, decimal PrepaidAmount, int GraceMinutes);
+
 public interface IBookingPaymentGateway
 {
+    Task<CounterFeeQuote> GetCounterQuoteAsync(
+        long sessionId, long? bookingId, string plateNumber, DateTime checkInTime,
+        decimal prepaidAmount, CancellationToken ct = default);
+
     Task<CounterQrPayment> CreateCounterQrAsync(
         long sessionId, long? bookingId, string plateNumber, DateTime checkInTime,
         decimal prepaidAmount, CancellationToken ct = default);

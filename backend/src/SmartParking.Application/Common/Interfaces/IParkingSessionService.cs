@@ -5,6 +5,8 @@ namespace SmartParking.Application.Common.Interfaces;
 
 public interface IParkingSessionService
 {
+    Task<(bool Success, string Message, CounterFeeQuote? Data)> QuoteCounterFeeAsync(
+        long sessionId, long? actorId, string actorRole, CancellationToken ct = default);
     Task<(bool Success, string Message, CounterQrPayment? Data)> CreateCounterQrAsync(
         long sessionId, long? actorId, string actorRole, CancellationToken ct = default);
     Task<(bool Success, string Message, CounterQrPayment? Data)> CheckCounterQrAsync(

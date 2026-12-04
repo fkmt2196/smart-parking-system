@@ -287,6 +287,8 @@ export const staffApi = {
       plateNumber: validatePlate(plateNumber),
       checkInImageUrl: imageUrl,
     }),
+  counterQuote: (sessionId, signal) =>
+    data(`/v1/parking-sessions/${Number(sessionId)}/counter-quote`, { signal }),
   createCounterQr: async (sessionId) =>
     (await post(`/v1/parking-sessions/${Number(sessionId)}/counter-qr`, {}))?.data,
   counterQr: (sessionId, signal) =>
