@@ -166,7 +166,10 @@ function Purchase({ lots, plans, vehicles, passes }) {
             />
             <span className="mp-plan__name">{plan.name}</span>
             <span className="mp-plan__term">{termLabel(plan.termMonths)}</span>
-            <strong className="mp-plan__price">{formatMoney(plan.priceAmount, plan.currency)}</strong>
+            <strong className="mp-plan__price">
+              <small>Giá trọn gói</small>
+              {formatMoney(plan.priceAmount, plan.currency)}
+            </strong>
           </label>
         ))}
       </fieldset>
@@ -189,7 +192,8 @@ function Purchase({ lots, plans, vehicles, passes }) {
       )}
       {selectedPlan && selectedVehicle && (
         <p className="mp-summary">
-          {selectedVehicle.plateNumber} · {selectedPlan.name} · <strong>{formatMoney(selectedPlan.priceAmount, selectedPlan.currency)}</strong>
+          {selectedVehicle.plateNumber} · {selectedPlan.name} ·{" "}
+          <strong>Thanh toán trọn gói: {formatMoney(selectedPlan.priceAmount, selectedPlan.currency)}</strong>
         </p>
       )}
       {error && <p className="workspace-error" role="alert">{error}</p>}
@@ -197,7 +201,9 @@ function Purchase({ lots, plans, vehicles, passes }) {
         {busy ? "Đang chuyển tới cổng thanh toán…" : "Thanh toán bằng PayOS"}
       </button>
       <p className="mp-fine">
-        Vé chỉ có hiệu lực sau khi PayOS xác nhận thanh toán. Số tiền và thời hạn do hệ thống tính.
+        Bạn thanh toán đúng giá gói hiển thị một lần cho toàn bộ kỳ hạn. Vé chỉ có hiệu lực
+        sau khi PayOS xác nhận thanh toán. Nếu cùng xe và gói đang có đơn chờ thanh toán,
+        bấm lại sẽ mở link của đơn đó thay vì tạo giao dịch mới.
       </p>
     </form>
   );

@@ -5,6 +5,7 @@ import {
   validatePlate,
 } from "../../services/staffApi.js";
 import PlateCapture, { emptyCapture, prepareCapture } from "./PlateCapture.jsx";
+import { CounterPayment } from "./CounterPayment.jsx";
 import {
   Notice,
   SessionInfo,
@@ -46,6 +47,9 @@ export function StaffExit({
   useEffect(() => {
     lookupId.current = initialSessionId || null;
   }, [initialSessionId]);
+  useEffect(() => {
+    if (session?.ticketCode) setExitTicketCode(session.ticketCode);
+  }, [session?.ticketCode]);
   useEffect(() => {
     if (!lookupId.current) return;
     const controller = new AbortController();
@@ -136,22 +140,14 @@ export function StaffExit({
                 xe ra. Không cần thanh toán.
               </Notice>
             )}
-            {!isPass && session.status === "ACTIVE" && (
+            {!isPass && session.status === "ACTIVE" && isTicketed && session.verificationStatus !== "VERIFIED" && (
               <Notice kind="warning">
-                {isTicketed && session.verificationStatus !== "VERIFIED" ? (
-                  <>
-                    <strong>Chưa xác minh xe tại ô.</strong> Vé điện tử cần
-                    nhân viên trực khu vực xác minh xe đã đỗ trước khi thanh
-                    toán và ra bãi.
-                  </>
-                ) : (
-                  <>
-                    <strong>Chưa xác nhận thanh toán.</strong> Phiên vẫn ở
-                    trạng thái ACTIVE: Payment Service chưa gửi xác nhận thanh
-                    toán cho Core. Màn hình này không thu phí hoặc tự đặt
-                    PAID; xe chỉ được ra sau khi phiên chuyển sang PAID.
-                  </>
-                )}{" "}
+                <strong>Chưa xác minh xe tại ô.</strong> Vé điện tử cần nhân viên
+                trực khu vực xác minh xe đã đỗ trước khi thanh toán và ra bãi.
+              </Notice>
+            )}
+            {!isPass && session.status === "ACTIVE" && (
+              <p>
                 <button
                   type="button"
                   className="staff-text-button"
@@ -169,29 +165,23 @@ export function StaffExit({
                       minute: "2-digit",
                       second: "2-digit",
                     })}
-                    : trạng thái vẫn là ACTIVE.
+                    : chưa ghi nhận thanh toán.
                   </small>
                 )}
-              </Notice>
+              </p>
             )}
             {!isPass && session.status === "ACTIVE" &&
               (!isTicketed || session.verificationStatus === "VERIFIED") && (
-                <div style={{ marginTop: 12 }}>
-                  <p>Khách thanh toán tiền mặt tại quầy trước khi checkout.</p>
-                  <button
-                    type="button"
-                    className="staff-button staff-button--primary"
-                    disabled={busy}
-                    onClick={() => action.run(async () => {
-                      await staffApi.recordCounterPayment(session.id);
-                      await recheck();
-                      onChanged();
-                    })}
-                  >
-                    {action.busy ? "Đang ghi nhận thanh toán…" : "Thu tiền tại quầy & xác nhận"}
-                  </button>
-                  <StaffError error={action.error} />
-                </div>
+                <CounterPayment
+                  key={session.id}
+                  sessionId={session.id}
+                  disabled={busy}
+                  onBusyChange={onBusyChange}
+                  onPaid={async () => {
+                    await recheck();
+                    onChanged();
+                  }}
+                />
               )}
             {session.status === "COMPLETED" && (
               <Notice kind="success">

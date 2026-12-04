@@ -263,20 +263,35 @@ export default function ShiftManagement() {
     setError("");
     setNotice("");
 
+    let createdShiftId = null;
     try {
       let shiftId = activeModal.shift?.id;
 
-      // Nếu ca chưa có trong DB, tự động tạo ca trước
+      // Nếu ca chưa có trong state (hoặc vừa được tạo ở phiên khác), tạo ca; gặp 409 thì lấy lại ca đang có.
       if (!shiftId) {
-        const createRes = await operationsRequest("/shifts", {
-          method: "POST",
-          body: JSON.stringify({
-            lotId: Number(lotId),
-            businessDate: activeModal.dateStr,
-            shiftCode: activeModal.config.code,
-          }),
-        });
-        shiftId = createRes?.data?.id;
+        try {
+          const createRes = await operationsRequest("/shifts", {
+            method: "POST",
+            body: JSON.stringify({
+              lotId: Number(lotId),
+              businessDate: activeModal.dateStr,
+              shiftCode: activeModal.config.code,
+            }),
+          });
+          shiftId = createRes?.data?.id;
+          createdShiftId = shiftId;
+        } catch (createErr) {
+          if (createErr?.status !== 409) throw createErr;
+          const ws = await operationsRequest(
+            `/shifts/workspace?lotId=${lotId}&from=${activeModal.dateStr}&to=${activeModal.dateStr}`
+          );
+          const existing = itemsOf(ws?.data?.shifts).find(
+            (s) => s.businessDate === activeModal.dateStr && s.code === activeModal.config.code
+          );
+          shiftId = existing?.id;
+          if (!shiftId) throw createErr;
+          createdShiftId = shiftId;
+        }
       }
 
       if (!shiftId) throw new Error("Không thể khởi tạo ca trực.");
@@ -296,6 +311,7 @@ export default function ShiftManagement() {
       setAssignNote("");
       setRevision((n) => n + 1);
     } catch (err) {
+      if (createdShiftId) setRevision((n) => n + 1);
       setError(err.message || "Không thể phân công ca trực.");
     } finally {
       setBusy(false);

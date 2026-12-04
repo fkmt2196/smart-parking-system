@@ -3,7 +3,7 @@ import { operationsApi } from "./operationsApi.js";
 import { validateVietnameseCarPlate } from "./plateNumber.js";
 
 export const normalizePlate = (value = "") =>
-  value.trim().toUpperCase().replace(/\s+/g, " ");
+  String(value ?? "").trim().toUpperCase().replace(/\s+/g, " ");
 export const plateKey = (value = "") =>
   normalizePlate(value).replace(/[^A-Z0-9]/g, "");
 export const platesMatch = (a, b) =>
@@ -287,6 +287,12 @@ export const staffApi = {
       plateNumber: validatePlate(plateNumber),
       checkInImageUrl: imageUrl,
     }),
+  counterQuote: (sessionId, signal) =>
+    data(`/v1/parking-sessions/${Number(sessionId)}/counter-quote`, { signal }),
+  createCounterQr: async (sessionId) =>
+    (await post(`/v1/parking-sessions/${Number(sessionId)}/counter-qr`, {}))?.data,
+  counterQr: (sessionId, signal) =>
+    data(`/v1/parking-sessions/${Number(sessionId)}/counter-qr`, { signal }),
   recordCounterPayment: (sessionId) =>
     post(`/v1/parking-sessions/${Number(sessionId)}/counter-payment`, {}),
   assignBookingSlot: (sessionId, slotId, notes) =>

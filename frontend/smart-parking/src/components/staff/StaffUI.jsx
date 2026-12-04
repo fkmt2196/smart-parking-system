@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { apiRequest } from "../../services/api.js";
 import { staffError } from "../../services/staffApi.js";
 import { useImageUrl } from "../../services/useImageUrl.js";
 
@@ -183,6 +184,51 @@ export function SafePhoto({ url, alt, className = "" }) {
   );
 }
 
+export function SessionEntryPhoto({ session, alt }) {
+  const [url, setUrl] = useState(session.checkInImageUrl || null);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    setUrl(session.checkInImageUrl || null);
+    setError(null);
+    if (session.checkInImageUrl || !session.entryImageId) return undefined;
+
+    const controller = new AbortController();
+    apiRequest(
+      `/v1/parking-lots/${session.lotId}/operations/sessions/${session.id}/evidence`,
+      { signal: controller.signal },
+    ).then(
+      (response) => {
+        const image = response?.data;
+        if (!image?.url)
+          throw new Error("Không tìm thấy đường dẫn ảnh lúc xe vào.");
+        setUrl(image.url);
+      },
+      (requestError) => {
+        if (requestError.name !== "AbortError") setError(requestError);
+      },
+    ).catch((requestError) => setError(requestError));
+
+    return () => controller.abort();
+  }, [
+    session.checkInImageUrl,
+    session.entryImageId,
+    session.id,
+    session.lotId,
+  ]);
+
+  return (
+    <>
+      <SafePhoto url={url} alt={alt} />
+      {error && (
+        <p className="staff-hint" role="status">
+          Không tải được ảnh lúc vào: {staffError(error)}
+        </p>
+      )}
+    </>
+  );
+}
+
 export function SessionInfo({ session, image = true }) {
   return (
     <div className="staff-session-info">
@@ -204,6 +250,10 @@ export function SessionInfo({ session, image = true }) {
         <div>
           <dt>Vị trí</dt>
           <dd>{session.slotCode || "Chưa ghép ô"}</dd>
+        </div>
+        <div>
+          <dt>Mã vé</dt>
+          <dd>{session.ticketCode || (session.verificationStatus === "MONTHLY_PASS" ? "Không áp dụng (vé tháng)" : "Chưa có mã vé")}</dd>
         </div>
         <div>
           <dt>Giờ vào</dt>
@@ -231,8 +281,8 @@ export function SessionInfo({ session, image = true }) {
       {image && (
         <div className="staff-session-images">
           <figure>
-            <SafePhoto
-              url={session.checkInImageUrl}
+            <SessionEntryPhoto
+              session={session}
               alt={`Ảnh vào của xe ${session.plateNumber}`}
             />
             <figcaption>Ảnh lúc vào</figcaption>

@@ -15,6 +15,7 @@ public class ParkingSessionDto
     public long? VehicleId { get; set; }
     public long? BookingId { get; set; }
     public string? BookingStatus { get; set; }
+    public string? TicketCode { get; set; }
     public string? CustomerName { get; set; }
     public string? CustomerPhoneNumber { get; set; }
     public string? CustomerEmail { get; set; }
@@ -36,6 +37,7 @@ public class ParkingSessionDto
     public bool IsMonthlyPass { get; set; }
     public decimal TotalFee { get; set; }
     public DateTime? PaidAt { get; set; }
+    public long? EntryImageId { get; set; }
     public string? CheckInImageUrl { get; set; }
     public string? CheckOutImageUrl { get; set; }
     public double? DurationMinutes { get; set; }

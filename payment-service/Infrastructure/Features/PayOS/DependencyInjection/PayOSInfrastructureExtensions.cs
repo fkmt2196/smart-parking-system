@@ -1,6 +1,7 @@
 using Application.Interfaces.PayOS;
 using Infrastructure.Features.PayOS.Clients;
 using Infrastructure.Features.PayOS.Configurations;
+using Infrastructure.Features.PayOS.Counter;
 using Infrastructure.Features.PayOS.Payments;
 using Infrastructure.Features.PayOS.Persistence;
 using Infrastructure.Features.PayOS.Persistence.Repositories;
@@ -22,6 +23,9 @@ public static class PayOSInfrastructureExtensions
         services.AddScoped<IPayOSPaymentAttemptRepository, PayOSPaymentAttemptRepository>();
         services.AddScoped<IPayOSCheckoutProvider, PayOSCheckoutProvider>();
         services.AddHttpClient<ICoreSubscriptionClient, CoreSubscriptionClient>();
+        services.AddScoped<ICounterQrProvider, PayOSCheckoutProvider>();
+        services.AddScoped<ICounterInvoiceStore, CounterInvoiceStore>();
+        services.AddHttpClient<ICoreClearanceClient, CoreClearanceClient>();
         return services;
     }
 }

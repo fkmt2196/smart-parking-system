@@ -379,34 +379,84 @@ public class VehicleService : IVehicleService
             return (false, "Bạn không có quyền xóa phương tiện của người khác.");
         }
 
-        var now = DateTime.UtcNow;
-        var block = await _context.VehicleRegistrationBlocks
-            .FirstOrDefaultAsync(item => item.PlateNumber == vehicle.PlateNumber, ct);
-        if (block == null)
+        var hasParkingHistory = await _context.ParkingSessions
+            .AnyAsync(session => session.VehicleId == vehicle.Id || session.PlateNumber == vehicle.PlateNumber, ct);
+        if (hasParkingHistory)
         {
-            block = new VehicleRegistrationBlock { PlateNumber = vehicle.PlateNumber };
-            _context.VehicleRegistrationBlocks.Add(block);
+            return (false, "Không thể xóa xe vì xe đã có lịch sử gửi xe trong hệ thống.");
         }
-        block.BlockedUntilUtc = now.AddDays(7);
-        block.CreatedAtUtc = now;
 
-        var oldValues = new { vehicle.PlateNumber, vehicle.UserId, vehicle.IsActive };
-        vehicle.UserId = null;
-        vehicle.IsActive = false;
-        vehicle.UpdatedAt = now;
+        await using var transaction = await _context.BeginTransactionAsync(ct);
+        try
+        {
+            var now = DateTime.UtcNow;
+            var block = await _context.VehicleRegistrationBlocks
+                .FirstOrDefaultAsync(item => item.PlateNumber == vehicle.PlateNumber, ct);
+            if (block == null)
+            {
+                block = new VehicleRegistrationBlock { PlateNumber = vehicle.PlateNumber };
+                _context.VehicleRegistrationBlocks.Add(block);
+            }
+            block.BlockedUntilUtc = now.AddDays(7);
+            block.CreatedAtUtc = now;
 
-        await LogAuditAsync(
-            action: "DELETE_VEHICLE",
-            targetEntity: "vehicles",
-            targetId: id.ToString(),
-            oldValues,
-            newValues: new { vehicle.PlateNumber, vehicle.UserId, vehicle.IsActive, RegistrationBlockedUntilUtc = block.BlockedUntilUtc },
-            actorId: currentUserId,
-            ct: ct
-        );
+            var passes = await _context.ParkingPasses
+                .Where(pass => pass.VehicleId == vehicle.Id)
+                .ToListAsync(ct);
+            var cancelledPassIds = new List<long>();
+            foreach (var pass in passes)
+            {
+                if (pass.Status != "CANCELLED")
+                {
+                    pass.Status = "CANCELLED";
+                    pass.UpdatedAtUtc = now;
+                    pass.Revision++;
+                    cancelledPassIds.Add(pass.Id);
+                }
+            }
 
-        await _context.SaveChangesAsync(ct);
-        return (true, "Đã gỡ xe khỏi tài khoản. Biển số này không thể đăng ký trên bất kỳ tài khoản nào trong 7 ngày.");
+            var pendingIntents = await _context.SubscriptionPaymentIntents
+                .Where(intent => intent.VehicleId == vehicle.Id && intent.Status == "PENDING_PAYMENT")
+                .ToListAsync(ct);
+            var cancelledIntentIds = new List<long>();
+            foreach (var intent in pendingIntents)
+            {
+                intent.Status = "CANCELLED";
+                cancelledIntentIds.Add(intent.Id);
+            }
+
+            var oldValues = new { vehicle.PlateNumber, vehicle.UserId, vehicle.IsActive };
+            vehicle.UserId = null;
+            vehicle.IsActive = false;
+            vehicle.UpdatedAt = now;
+
+            await LogAuditAsync(
+                action: "DELETE_VEHICLE",
+                targetEntity: "vehicles",
+                targetId: id.ToString(),
+                oldValues,
+                newValues: new
+                {
+                    vehicle.PlateNumber,
+                    vehicle.UserId,
+                    vehicle.IsActive,
+                    RegistrationBlockedUntilUtc = block.BlockedUntilUtc,
+                    CancelledSubscriptionIds = cancelledPassIds,
+                    CancelledPaymentIntentIds = cancelledIntentIds
+                },
+                actorId: currentUserId,
+                ct: ct
+            );
+
+            await _context.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+            return (true, "Đã gỡ xe khỏi tài khoản. Biển số này không thể đăng ký trên bất kỳ tài khoản nào trong 7 ngày.");
+        }
+        catch
+        {
+            await transaction.RollbackAsync(ct);
+            throw;
+        }
     }
 
     private static VehicleDto MapToDto(Vehicle vehicle)

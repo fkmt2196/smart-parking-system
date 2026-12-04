@@ -51,7 +51,7 @@ public sealed class ParkingOperationsService(IApplicationDbContext db,
                 .Select(f => new { f.Id, f.LotId, f.Name, f.FloorNumber, f.IsActive }).ToListAsync(ct),
             Slots = await db.ParkingSlots.AsNoTracking().Where(s => s.Floor.LotId == lotId).OrderBy(s => s.Id)
                 .Select(s => new { s.Id, s.FloorId, s.ZoneId, ZoneName = s.Zone.Name, ZoneType = s.Zone.Type, FloorName = s.Floor.Name, FloorActive = s.Floor.IsActive,
-                    ZoneActive = s.Zone.IsActive, s.SlotCode, s.PhysicalStatus, s.AllowedFuelType,
+                    ZoneActive = s.Zone.IsActive, s.SlotCode, s.PhysicalStatus,
                     s.IsActive, s.PositionX, s.PositionY, s.PositionZ, s.UpdatedAt }).ToListAsync(ct)
         };
     }
@@ -112,21 +112,6 @@ public sealed class ParkingOperationsService(IApplicationDbContext db,
             var old = zone.FloorId; zone.FloorId = floorId; zone.UpdatedAt = DateTime.UtcNow;
             Audit("ASSIGN_ZONE_FLOOR", "parking_zones", zoneId, actor, new { FloorId = old }, new { FloorId = floorId });
             return new { zone.Id, zone.LotId, zone.FloorId };
-        }, ct);
-    }
-    public async Task<object> ConfigureFuel(int lotId, long slotId, SlotFuelRequest r, long actor, string role, CancellationToken ct)
-    {
-        await Access(lotId, actor, role, "ADMIN", ct);
-        Require(r.AllowedFuelType is "ANY" or "PETROL" or "ELECTRIC" or "HYBRID", "Loại nhiên liệu không hợp lệ.", status: 400);
-        return await writer.ExecuteAsync<object>(lotId, async () => {
-            var slot = await db.ParkingSlots.FirstOrDefaultAsync(s => s.Id == slotId && s.Floor.LotId == lotId, ct)
-                ?? throw Error(404, "NOT_FOUND", "Không tìm thấy ô tại bãi.");
-            Require(!await db.ParkingSessions.AnyAsync(s => s.CurrentSlotId == slotId &&
-                (s.Status == "ACTIVE" || s.Status == "PAID") && r.AllowedFuelType != "ANY" && s.FuelType != r.AllowedFuelType, ct),
-                "Không đổi tương thích khi còn xe không phù hợp ở ô.");
-            var old = slot.AllowedFuelType; slot.AllowedFuelType = r.AllowedFuelType; slot.UpdatedAt = DateTime.UtcNow;
-            Audit("CONFIGURE_SLOT_FUEL", "parking_slots", slotId, actor, new { AllowedFuelType = old }, new { slot.AllowedFuelType });
-            return new { slot.Id, slot.AllowedFuelType };
         }, ct);
     }
 
@@ -289,7 +274,7 @@ public sealed class ParkingOperationsService(IApplicationDbContext db,
             .OrderBy(s => s.CheckInTime).ThenBy(s => s.Id)
             .Select(s => new OperationSessionDto(s.Id, s.LotId, s.ZoneId, s.PolicyId, s.EntryEventId,
                 s.PlateNumber, s.TemporaryPlateNumber, s.EntryImageId, s.VerificationStatus,
-                s.Status, s.FuelType, s.CurrentSlotId, s.CurrentSlot == null ? null : s.CurrentSlot.SlotCode,
+                s.Status, s.CurrentSlotId, s.CurrentSlot == null ? null : s.CurrentSlot.SlotCode,
                 s.Revision, s.CheckInTime, s.VerifiedAt,
                 db.ParkingTickets.Where(t => t.SessionId == s.Id).OrderByDescending(t => t.Id).Select(t => t.Code).FirstOrDefault(),
                 db.ParkingTickets.Where(t => t.SessionId == s.Id).OrderByDescending(t => t.Id).Select(t => t.Status).FirstOrDefault()))
@@ -348,8 +333,8 @@ public sealed class ParkingOperationsService(IApplicationDbContext db,
     {
         await Access(lotId, actor, role, "VERIFY", ct);
         var plate = PlateNumberHelper.NormalizeForComparison(r.PlateNumber);
-        Require(PlateNumberHelper.IsValidPlateFormat(r.PlateNumber) && r.FuelType is "PETROL" or "ELECTRIC" or "HYBRID" && r.VehicleObserved,
-            "Cần biển số ô tô đúng định dạng (ví dụ 51F-123.45), nhiên liệu và xác nhận đã đối chiếu xe thực tế tại ô.", status: 400);
+        Require(PlateNumberHelper.IsValidPlateFormat(r.PlateNumber) && r.VehicleObserved,
+            "Cần biển số ô tô hợp lệ và xác nhận đã đối chiếu xe thực tế tại ô.", status: 400);
         Require(r.Reason is null || r.Reason.Length <= 500, "Lý do tối đa 500 ký tự.", status: 400);
         return await writer.ExecuteAsync(lotId, async () => {
             var s = await LoadSession(lotId, id, r.ExpectedRevision, ct);
@@ -360,15 +345,15 @@ public sealed class ParkingOperationsService(IApplicationDbContext db,
             var otherPlates = await db.ParkingSessions.Where(x => x.Id != id && x.VerificationStatus != "WAITING_VERIFICATION" &&
                 (x.Status == "ACTIVE" || x.Status == "PAID")).Select(x => x.PlateNumber).ToListAsync(ct);
             Require(!otherPlates.Any(p => PlateNumberHelper.IsMatch(p, plate)), "Biển số chính thức đang có lượt gửi mở.", "PLATE_CONFLICT");
-            var slot = await EligibleSlot(lotId, s, r.ActualSlotId, r.FuelType, ct);
+            var slot = await EligibleSlot(lotId, s, r.ActualSlotId, ct);
             Require(await auth.CanOperateAreaAsync(actor, role, lotId, "SLOT_VERIFIER", slot.FloorId, s.ZoneId, ct), "Ô nằm ngoài tầng hoặc khu vực được phân công.", "FORBIDDEN", 403);
-            s.PlateNumber = plate; s.FuelType = r.FuelType; s.VerifiedAt = DateTime.UtcNow;
+            s.PlateNumber = plate; s.VerifiedAt = DateTime.UtcNow;
             s.VerifiedBy = actor; s.VerificationStatus = "VERIFIED"; s.CurrentSlotId = slot.Id;
             s.Revision++; s.UpdatedAt = DateTime.UtcNow;
             slot.PhysicalStatus = "OCCUPIED"; slot.UpdatedAt = DateTime.UtcNow;
             await CompleteDispatch(s, slot, actor, r.Reason, ct);
             Audit("VERIFY_VEHICLE_AT_SLOT", "parking_sessions", id, actor, new { s.TemporaryPlateNumber },
-                new { s.PlateNumber, s.FuelType, s.CurrentSlotId, s.Revision, s.EntryImageId, r.Reason });
+                new { s.PlateNumber, s.CurrentSlotId, s.Revision, s.EntryImageId, r.Reason });
             await db.SaveChangesAsync(ct);
             return await View(s, ct);
         }, ct);
@@ -384,7 +369,7 @@ public sealed class ParkingOperationsService(IApplicationDbContext db,
             Require(s.CurrentSlotId != r.ActualSlotId, "Ô mới phải khác ô cũ.", status: 400);
             var old = await db.ParkingSlots.FirstAsync(x => x.Id == s.CurrentSlotId, ct);
             Require(old.PhysicalStatus == "OCCUPIED", "Trạng thái ô cũ không khớp. Cần đối soát trước.");
-            var next = await EligibleSlot(lotId, s, r.ActualSlotId, s.FuelType!, ct);
+            var next = await EligibleSlot(lotId, s, r.ActualSlotId, ct);
             Require(await auth.CanOperateAreaAsync(actor, role, lotId, "SLOT_VERIFIER", old.FloorId, s.ZoneId, ct) &&
                 await auth.CanOperateAreaAsync(actor, role, lotId, "SLOT_VERIFIER", next.FloorId, s.ZoneId, ct),
                 "Chỉ chuyển ô trong tầng và khu vực được phân công.", "FORBIDDEN", 403);
@@ -404,13 +389,12 @@ public sealed class ParkingOperationsService(IApplicationDbContext db,
         Require(s.Revision == revision, "Lượt gửi đã thay đổi. Tải lại dữ liệu.", "STALE_DATA");
         return s;
     }
-    private async Task<ParkingSlot> EligibleSlot(int lotId, ParkingSession session, long id, string fuel, CancellationToken ct)
+    private async Task<ParkingSlot> EligibleSlot(int lotId, ParkingSession session, long id, CancellationToken ct)
     {
         var slot = await db.ParkingSlots.Include(s => s.Floor).Include(s => s.Zone).FirstOrDefaultAsync(s => s.Id == id, ct)
             ?? throw Error(404, "NOT_FOUND", "Không tìm thấy ô.");
         Require(slot.Floor.LotId == lotId && slot.ZoneId == session.ZoneId && slot.Zone is { Type: "TRANSIENT" }, "Ô phải ở cùng khu vãng lai. Khu đóng vẫn xử lý xe đã tiếp nhận.");
         Require(slot.IsActive && slot.Floor.IsActive && slot.PhysicalStatus == "EMPTY", "Ô/tầng ngừng dùng, bảo trì hoặc đã có xe.", "SLOT_UNAVAILABLE");
-        Require(slot.AllowedFuelType == "ANY" || slot.AllowedFuelType == fuel, "Nhiên liệu không tương thích với ô.", "INCOMPATIBLE_FUEL");
         Require(!await db.ParkingSessions.AnyAsync(s => s.Id != session.Id && s.CurrentSlotId == id && (s.Status == "ACTIVE" || s.Status == "PAID"), ct) &&
             !await db.ParkingDispatches.AnyAsync(d => d.SessionId != session.Id && d.AssignedSlotId == id && d.Status == "ASSIGNED", ct), "Ô đang được xe khác sử dụng hoặc được phân.", "SLOT_CONFLICT");
         return slot;
@@ -428,7 +412,7 @@ public sealed class ParkingOperationsService(IApplicationDbContext db,
         ticket ??= await db.ParkingTickets.AsNoTracking().Where(t => t.SessionId == s.Id).OrderByDescending(t => t.Id).FirstOrDefaultAsync(ct);
         var slotCode = s.CurrentSlotId == null ? null : await db.ParkingSlots.Where(x => x.Id == s.CurrentSlotId).Select(x => x.SlotCode).FirstOrDefaultAsync(ct);
         return new(s.Id, s.LotId, s.ZoneId, s.PolicyId, s.EntryEventId, s.PlateNumber, s.TemporaryPlateNumber,
-            s.EntryImageId, s.VerificationStatus, s.Status, s.FuelType, s.CurrentSlotId,
+            s.EntryImageId, s.VerificationStatus, s.Status, s.CurrentSlotId,
             slotCode, s.Revision, s.CheckInTime, s.VerifiedAt, ticket?.Code, ticket?.Status);
     }
 }

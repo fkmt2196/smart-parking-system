@@ -14,6 +14,19 @@ internal static class TestFakes
             long bookingId, decimal amount, string plateNumber, DateTime startTime, CancellationToken ct = default) =>
             Task.FromResult(new BookingPaymentLink($"https://pay.test/booking/{bookingId}", $"INV-{bookingId}"));
 
+        public Task<CounterFeeQuote> GetCounterQuoteAsync(
+            long sessionId, long? bookingId, string plateNumber, DateTime checkInTime,
+            decimal prepaidAmount, CancellationToken ct = default) =>
+            Task.FromResult(new CounterFeeQuote(35000m, 35000m, prepaidAmount, 15));
+
+        public Task<CounterQrPayment> CreateCounterQrAsync(
+            long sessionId, long? bookingId, string plateNumber, DateTime checkInTime,
+            decimal prepaidAmount, CancellationToken ct = default) =>
+            Task.FromResult(new CounterQrPayment("PENDING", 35000m, 35000m, $"https://pay.test/qr/{sessionId}"));
+
+        public Task<CounterQrPayment> GetCounterQrAsync(long sessionId, CancellationToken ct = default) =>
+            Task.FromResult(new CounterQrPayment("PENDING", 35000m, 35000m));
+
         public Task<CounterPaymentReceipt> RecordCounterPaymentAsync(
             long sessionId, long? bookingId, string plateNumber, DateTime checkInTime,
             decimal prepaidAmount, CancellationToken ct = default) =>

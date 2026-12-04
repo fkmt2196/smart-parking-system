@@ -91,6 +91,17 @@ namespace API.Controllers
                 request.PrepaidAmount < 0 || request.PrepaidAmount > 100_000_000 || request.CheckInTime >= DateTime.UtcNow)
                 return BadRequest(new { message = "Thông tin thanh toán tại quầy không hợp lệ." });
 
+            using var sessionLock = await Application.Services.PayOS.CounterSessionLock.AcquireAsync(request.SessionId, ct);
+            try
+            {
+                await HttpContext.RequestServices.GetRequiredService<Application.Services.PayOS.CounterQrPaymentService>()
+                    .ReleaseForCashAsync(request.SessionId, ct);
+            }
+            catch (Application.Services.PayOS.CounterQrException ex)
+            {
+                return StatusCode(ex.StatusCode, new { message = ex.Message });
+            }
+
             var invoice = await _context.Invoices.Include(i => i.Transactions)
                 .FirstOrDefaultAsync(i => i.CoreSessionId == request.SessionId && i.Purpose == "COUNTER_CHECKOUT");
             var now = DateTime.UtcNow;
@@ -133,7 +144,7 @@ namespace API.Controllers
                 sessionId = request.SessionId, amount = amountDue, totalFee,
                 transactionRef = refCode, paymentMethod = "CASH", paidAt
             });
-            var coreBaseUrl = config["Services:Core:BaseUrl"] ?? "http://localhost:5295/";
+            var coreBaseUrl = config["Services:Core:BaseUrl"] ?? "http://localhost:5296/";
             if (string.IsNullOrWhiteSpace(secret) || System.Text.Encoding.UTF8.GetByteCount(secret) < 32)
                 return StatusCode(503, new { message = "Chưa cấu hình khóa Payment Service–Core." });
             var timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
@@ -261,7 +272,7 @@ namespace API.Controllers
                         paymentMethod = "VNPAY",
                         paidAt
                     });
-                    var coreBaseUrl = config["Services:Core:BaseUrl"] ?? "http://localhost:5295/";
+                    var coreBaseUrl = config["Services:Core:BaseUrl"] ?? "http://localhost:5296/";
                     var timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
                     using var clearance = new HttpRequestMessage(HttpMethod.Post,
                         $"{coreBaseUrl.TrimEnd('/')}/api/internal/payment-clearances/booking")
@@ -384,7 +395,7 @@ namespace API.Controllers
                             else
                             {
                                 var timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-                                var coreBaseUrl = config["Services:Core:BaseUrl"] ?? "http://localhost:5295/";
+                                var coreBaseUrl = config["Services:Core:BaseUrl"] ?? "http://localhost:5296/";
                                 using var clearance = new HttpRequestMessage(HttpMethod.Post,
                                     $"{coreBaseUrl.TrimEnd('/')}/api/internal/payment-clearances/booking")
                                 {

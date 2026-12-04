@@ -19,10 +19,8 @@ public class AuthService : IAuthService
     private readonly ITokenService _tokenService;
     private readonly IOtpService _otpService;
     private readonly IEmailService _emailService;
-    private readonly IRecaptchaService _recaptchaService;
     private readonly JwtOptions _jwtOptions;
     private readonly SecurityOptions _securityOptions;
-    private readonly RecaptchaOptions _recaptchaOptions;
     private readonly ILogger<AuthService> _logger;
 
     public AuthService(
@@ -52,8 +50,6 @@ public class AuthService : IAuthService
             : securityOptions;
         _otpService = new OtpService(sec);
         _emailService = new EmailService(Options.Create(new EmailOptions { Provider = "Mock" }), Microsoft.Extensions.Logging.Abstractions.NullLogger<EmailService>.Instance);
-        _recaptchaOptions = new RecaptchaOptions { Enabled = false };
-        _recaptchaService = null!;
     }
 
     [ActivatorUtilitiesConstructor]
@@ -63,10 +59,8 @@ public class AuthService : IAuthService
         ITokenService tokenService,
         IOtpService otpService,
         IEmailService emailService,
-        IRecaptchaService recaptchaService,
         IOptions<JwtOptions> jwtOptions,
         IOptions<SecurityOptions> securityOptions,
-        IOptions<RecaptchaOptions> recaptchaOptions,
         ILogger<AuthService> logger)
     {
         _dbContext = dbContext;
@@ -74,10 +68,8 @@ public class AuthService : IAuthService
         _tokenService = tokenService;
         _otpService = otpService;
         _emailService = emailService;
-        _recaptchaService = recaptchaService;
         _jwtOptions = jwtOptions.Value;
         _securityOptions = securityOptions.Value;
-        _recaptchaOptions = recaptchaOptions.Value;
         _logger = logger;
     }
 
@@ -92,24 +84,7 @@ public class AuthService : IAuthService
             ? emailLocalPart
             : request.FullName.Trim();
 
-        // 1. Enforce server-side reCAPTCHA verification
-        if (_recaptchaOptions.Enabled)
-        {
-            if (string.IsNullOrWhiteSpace(request.RecaptchaToken))
-            {
-                _logger.LogWarning("Registration failed: reCAPTCHA token missing when reCAPTCHA is enabled.");
-                return AuthResult<UserProfileDto>.Failure("Mã xác thực reCAPTCHA là bắt buộc.", 400);
-            }
-
-            var isRecaptchaValid = await _recaptchaService.VerifyAsync(request.RecaptchaToken, clientIp, cancellationToken);
-            if (!isRecaptchaValid)
-            {
-                _logger.LogWarning("Registration failed: reCAPTCHA token verification rejected for IP {ClientIp}.", clientIp);
-                return AuthResult<UserProfileDto>.Failure("Xác thực reCAPTCHA không thành công. Vui lòng thử lại.", 400);
-            }
-        }
-
-        // 2. Uniqueness check for username or email (uniform error message against enumeration)
+        // 1. Uniqueness check for username or email (uniform error message against enumeration)
         var existingUser = await _dbContext.Users.AsNoTracking()
             .FirstOrDefaultAsync(u => u.Username == normalizedUsername || u.Email == normalizedEmail, cancellationToken);
 
@@ -119,7 +94,7 @@ public class AuthService : IAuthService
             return AuthResult<UserProfileDto>.Failure("Tên đăng nhập hoặc Email đã tồn tại trong hệ thống.", 409);
         }
 
-        // 3. Retrieve default USER role
+        // 2. Retrieve default USER role
         var userRole = await _dbContext.Roles.FirstOrDefaultAsync(r => r.Code == Roles.User, cancellationToken);
         if (userRole == null)
         {
@@ -127,7 +102,7 @@ public class AuthService : IAuthService
             return AuthResult<UserProfileDto>.Failure("Hệ thống chưa được thiết lập vai trò người dùng mặc định.", 500);
         }
 
-        // 4. Create new user entity with USER role
+        // 3. Create new user entity with USER role
         var newUser = new User
         {
             Username = normalizedUsername,
@@ -145,10 +120,10 @@ public class AuthService : IAuthService
 
         newUser.PasswordHash = _passwordHasher.HashPassword(newUser, request.Password);
 
-        // 5. Generate secure 6-digit OTP and HMAC
+        // 4. Generate secure 6-digit OTP and HMAC
         var otpCode = _otpService.GenerateOtpCode();
 
-        // 6. Save User and UserToken in a single transaction
+        // 5. Save User and UserToken in a single transaction
         await using var transaction = await _dbContext.BeginTransactionAsync(cancellationToken);
         try
         {
@@ -185,7 +160,7 @@ public class AuthService : IAuthService
             return AuthResult<UserProfileDto>.Failure("Đăng ký tài khoản thất bại do lỗi hệ thống.", 500);
         }
 
-        // 7. Send real OTP email outside DB transaction
+        // 6. Send real OTP email outside DB transaction
         var emailSent = await _emailService.SendVerificationOtpAsync(newUser.Email, otpCode, cancellationToken);
         var message = emailSent
             ? "Đăng ký thành công. Vui lòng kiểm tra email để nhận mã xác minh OTP."

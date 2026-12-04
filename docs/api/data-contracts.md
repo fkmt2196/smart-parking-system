@@ -426,46 +426,50 @@ Danh mục lấy từ type thực tế của tham số controller, gồm body v�
 
 `GET /api/v1/admin/subscription-plans` yêu cầu role `ADMIN` và trả tất cả plan, không lọc theo hiệu lực nếu không truyền query. Có thể lọc bằng `status` (`DRAFT`, `APPROVED`, `RETIRED`) và `lotId`. Plan áp dụng toàn bãi; response không có `zoneId` hoặc `slotId`. Response trả `count` và `data`; mỗi phần tử là projection scalar gồm ID/code/version, trạng thái, bãi (kèm tên), giá, kỳ, ngày hiệu lực và actor/thời điểm tạo/duyệt. Không trả navigation graph EF.
 
+### RetireSubscriptionPlan
+
+Admin-only `POST /api/v1/subscription-plans/{id}/retire`. Chỉ plan `APPROVED` mới có thể ngừng bán; plan chuyển sang `RETIRED`, được ghi audit log và không còn xuất hiện trong catalog hoặc cho giao dịch mới. Giao dịch đang chờ thanh toán và thẻ đã phát hành không bị ảnh hưởng. Plan `DRAFT` hoặc `RETIRED` trả `409 PLAN_NOT_APPROVED`; nếu cần bán lại, tạo version mới.
+
 ### UpdateSubscriptionPlanRequest
 
-Admin-only `PUT /api/v1/subscription-plans/{id}`. Chỉ sửa plan `DRAFT`; `code` và `version` không đổi. Payload dùng `name`, `lotId`, `termMonths`, `priceAmount`, `currency`, `effectiveFromUtc`, `effectiveToUtc` theo cùng quy tắc lúc tạo. Mỗi lần sửa ghi audit log. Plan `APPROVED`/`RETIRED` trả `409 PLAN_IMMUTABLE`; muốn đổi plan đã duyệt thì tạo version mới.
+Admin-only `PUT /api/v1/subscription-plans/{id}`. Chỉ sửa plan `DRAFT`; `code` và `version` không đổi. Payload dùng `name`, `lotId`, `termMonths`, `priceAmount`, `currency`, `effectiveFromUtc`, `effectiveToUtc`; riêng PUT vẫn cho phép Admin cập nhật currency và ngày hiệu lực. `termMonths` từ 1 đến 12; `priceAmount` là tổng giá của toàn bộ gói, không nhân theo số tháng, và phải tuân theo giới hạn tương thích PayOS như khi tạo. Mỗi lần sửa ghi audit log. Plan `APPROVED`/`RETIRED` trả `409 PLAN_IMMUTABLE`; muốn đổi plan đã duyệt thì tạo version mới.
 
 
 ### CreateSubscriptionPlanRequest
 
-Admin-only `POST /api/v1/subscription-plans`. Giá và ngày hiệu lực do Admin có quyền cấu hình; tạo plan sẽ để trạng thái `DRAFT`. Duyệt là thao tác riêng; không seed plan hoặc giá mặc định.
+Admin-only `POST /api/v1/subscription-plans`. Request không nhận currency hoặc ngày hiệu lực: currency mặc định là `VND`, `effectiveFromUtc` do server đặt tại thời điểm tạo, và `effectiveToUtc` mặc định `null` (không hết hạn). `termMonths` chọn từ 1 đến 12. `priceAmount` là tổng giá trọn gói cho toàn bộ kỳ hạn; khách thanh toán đúng số tiền này một lần, không nhân thêm theo số tháng. Giá phải là số VND nguyên, lớn hơn 0 và không vượt quá 100.000.000 để PayOS có thể thanh toán. Tạo plan sẽ để trạng thái `DRAFT`; duyệt là thao tác riêng.
 
 | JSON field | Type | Nullable | Rules |
 |---|---|---|---|
 | `code` | String | No | Required; normalized uppercase; max 50 in storage |
 | `name` | String | No | Required; max 120 in storage |
 | `lotId` | Int32 | No | Active parking lot; plan covers all zones and slots in this lot |
-| `termMonths` | Int32 | No | Must equal 1 in the initial API |
-| `priceAmount` | Decimal | No | Must be greater than zero |
-| `currency` | String | No | Three-character currency; defaults to VND if empty |
-| `effectiveFromUtc` | DateTimeOffset | No | Explicit offset required by the request type |
-| `effectiveToUtc` | DateTimeOffset | Yes | Must be later than start |
+| `termMonths` | Int32 | No | Number of months; 1..12 |
+| `priceAmount` | Decimal | No | Total package price for all selected months; whole VND in range 1..100,000,000 |
 
 Example request body:
 
 ```json
 {
   "code": "LOT-MONTHLY",
-  "name": "Monthly access — whole lot",
+  "name": "Monthly access — whole lot, 3 months",
   "lotId": 12,
-  "termMonths": 1,
-  "priceAmount": 1000000,
-  "currency": "VND",
-  "effectiveFromUtc": "2026-12-01T00:00:00Z",
-  "effectiveToUtc": null
+  "termMonths": 3,
+  "priceAmount": 2200000
 }
 ```
 
-The created plan has no zone or slot restriction. A vehicle with a pending, scheduled, or active pass cannot request another pass for the same lot.
+The created plan has no zone or slot restriction. At checkout the customer pays exactly `priceAmount` once; `termMonths` sets the pass duration and does not multiply the price. A vehicle with a pending, scheduled, or active pass cannot request another pass for the same lot.
 
 ### Parking pass purchase
 
 Core does not expose `POST /api/v1/parking-passes` or `DELETE /api/v1/subscription-plans/{id}`. Customers create checkout through Payment Service `POST /api/payments/payos/subscriptions`; Core creates or renews a pass only after the verified PayOS webhook and signed internal confirmation. Passes are read through `GET /api/v1/parking-passes/my` or `GET /api/v1/parking-passes/{id}`.
+
+### Admin parking pass management
+
+`GET /api/v1/admin/parking-passes` requires role `ADMIN`. Optional filters are `status` (`PENDING`, `SCHEDULED`, `ACTIVE`, `EXPIRED`, `SUSPENDED`, `CANCELLED`) and `lotId`; pagination uses `page` (default 1) and `pageSize` (default 20, maximum 100). The response contains `data.items`, `totalCount`, `page`, `pageSize`, and `totalPages`, with owner, vehicle plate, plan, lot, billing period, amount and status for each pass.
+
+`POST /api/v1/parking-passes/{id}/suspend` requires role `ADMIN` and body `{ "reason": "..." }`. Only an `ACTIVE` pass can be suspended; the reason is required and limited to 500 characters. A pass is issued only after successful payment confirmation; admins create/approve plans and can suspend issued passes, but cannot create paid passes directly.
 
 ### IngestEventRequest
 

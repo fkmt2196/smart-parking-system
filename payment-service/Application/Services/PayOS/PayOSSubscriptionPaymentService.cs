@@ -12,6 +12,8 @@ public sealed class PayOSSubscriptionPaymentService(
     IPayOSCheckoutProvider payOS,
     ILogger<PayOSSubscriptionPaymentService> logger) : IPayOSSubscriptionPaymentService
 {
+    private static readonly TimeSpan ReusablePaymentLinkLifetime = TimeSpan.FromHours(24) - TimeSpan.FromMinutes(5);
+
     public async Task<PayOSSubscriptionPaymentResponse> CreateAsync(long userId, long planId, long vehicleId,
         string? idempotencyKey, CancellationToken ct)
     {
@@ -24,6 +26,10 @@ public sealed class PayOSSubscriptionPaymentService(
         var existing = await attempts.FindByUserAndIdempotencyKeyAsync(userId, key, ct);
         if (existing is not null) return ToResponse(existing, replay: true);
         EnsurePayOSConfigured();
+
+        var reusable = await attempts.FindReusablePendingAsync(
+            userId, planId, vehicleId, DateTime.UtcNow - ReusablePaymentLinkLifetime, ct);
+        if (reusable is not null) return ToResponse(reusable, replay: true);
 
         var orderCode = GenerateOrderCode();
         CorePrepareResponse prepared;

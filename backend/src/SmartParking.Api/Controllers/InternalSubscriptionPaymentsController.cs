@@ -54,6 +54,8 @@ public sealed class InternalSubscriptionPaymentsController(
             .FirstOrDefaultAsync(x => x.Id == request.PlanId && x.Status == "APPROVED", ct);
         if (plan is null || plan.EffectiveFromUtc > now || (plan.EffectiveToUtc.HasValue && plan.EffectiveToUtc <= now))
             return BadRequest(new { code = "PLAN_UNAVAILABLE" });
+        if (plan.TermMonths is < 1 or > 12)
+            return BadRequest(new { code = "PLAN_TERM_NOT_SUPPORTED" });
         if (plan.Currency != "VND" || plan.PriceAmount <= 0 || plan.PriceAmount > 100_000_000m || decimal.Truncate(plan.PriceAmount) != plan.PriceAmount)
             return BadRequest(new { code = "PLAN_NOT_PAYOS_COMPATIBLE", message = "PayOS subscriptions require a whole VND amount up to 100,000,000." });
 
@@ -94,6 +96,7 @@ public sealed class InternalSubscriptionPaymentsController(
             VehicleId = request.VehicleId,
             PlanId = plan.Id,
             LotId = plan.LotId,
+            // PriceAmount is the total package price; term only controls the access period.
             Amount = plan.PriceAmount,
             Currency = plan.Currency,
             TermMonths = plan.TermMonths,

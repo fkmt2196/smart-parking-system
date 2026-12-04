@@ -105,8 +105,8 @@ Add configuration through environment variables / deployment secrets. Do not com
     "ClientId": "",
     "ApiKey": "",
     "ChecksumKey": "",
-    "ReturnUrl": "https://your-frontend-domain/payment/result",
-    "CancelUrl": "https://your-frontend-domain/payment/cancel"
+    "ReturnUrl": "https://your-frontend-domain/app/payment/result",
+    "CancelUrl": "https://your-frontend-domain/app/payment/result"
   },
   "Services": {
     "Core": {

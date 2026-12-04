@@ -13,7 +13,7 @@ const Field = ({ label, children }) => <label className="staff-field">{label}{ch
 const views = [
   { id: "floors", name: "Tầng", icon: "floors", description: "Quản lý tầng trong bãi. Tầng G mặc định dành cho xe vé tháng." },
   { id: "zones", name: "Khu vực", icon: "pin", description: "Quản lý khu vực thuộc từng tầng: khu thường hoặc khu vé tháng." },
-  { id: "slots", name: "Ô đỗ", icon: "slots", description: "Thêm, sửa, xóa ô đỗ (slot), đổi trạng thái và cấu hình loại nhiên liệu." },
+  { id: "slots", name: "Ô đỗ", icon: "slots", description: "Quản lý tầng, khu vực và ô đỗ trong bãi." },
 ];
 const zoneTypes = { TRANSIENT: "Bình thường", FIXED: "Vé tháng" };
 const slotStatuses = { EMPTY: "Trống", OCCUPIED: "Có xe", RESERVED: "Đang giữ chỗ", MAINTENANCE: "Bảo trì" };
@@ -145,7 +145,7 @@ function LotSettings({ lot, view: selectedView, onBusyChange }) {
     <StaffError error={query.error || action.error} />
     {message && <Notice kind="success">{message}</Notice>}
     <div className="operations-settings-panels">
-      {view.id === "zones" && <section className="staff-panel"><div><h2>Khu bãi</h2><p className="operations-settings-hint">Đóng khu để ngừng nhận xe mới. Các lượt xe đang gửi vẫn được giữ nguyên.</p></div>
+      {view.id === "slots" && <section className="staff-panel"><div><h2>Quản lý ô đỗ</h2><p className="operations-settings-hint">Thêm, sửa, xóa ô đỗ và cập nhật trạng thái vật lý.</p></div>
         <div className="operations-settings-columns">
         <div><h3>Danh sách khu</h3>
           <Field label="Tầng"><select value={zoneFloorFilter} onChange={e => {
@@ -411,7 +411,7 @@ function LotSettings({ lot, view: selectedView, onBusyChange }) {
         </div>
       </section>}
 
-      {view.id === "slots" && <section className="staff-panel"><div><h2>Quản lý ô đỗ</h2><p className="operations-settings-hint">Thêm, sửa, xóa ô đỗ (slot), cập nhật trạng thái vật lý và cấu hình loại nhiên liệu phù hợp.</p></div>
+      {view.id === "slots" && <section className="staff-panel"><div><h2>Quản lý ô đỗ</h2><p className="operations-settings-hint">Thêm, sửa, xóa ô đỗ (slot) và cập nhật trạng thái vật lý.</p></div>
         <div className="operations-settings-columns">
         <form onSubmit={e => { e.preventDefault(); perform(async () => {
           if (editingSlot) {
@@ -530,14 +530,6 @@ function LotSettings({ lot, view: selectedView, onBusyChange }) {
                       }))}
                     >
                       {Object.entries(slotStatuses).map(([val, label]) => <option key={val} value={val}>{label}</option>)}
-                    </select>
-                  </Field>
-                  <Field label={`${s.floorName} · ${s.zoneName || "Khu vực"} · ${s.slotCode}`}>
-                    <select disabled={busy} value={s.allowedFuelType || "ANY"} onChange={e => perform(() => operationsApi(lot.id, `slots/${s.id}/fuel`, { allowedFuelType: e.target.value }, "PUT"))}>
-                      <option value="ANY">Mọi loại</option>
-                      <option value="PETROL">Xăng/dầu</option>
-                      <option value="ELECTRIC">Điện</option>
-                      <option value="HYBRID">Hybrid</option>
                     </select>
                   </Field>
                 </div>

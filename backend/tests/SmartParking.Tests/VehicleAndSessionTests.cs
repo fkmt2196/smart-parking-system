@@ -236,6 +236,57 @@ public class VehicleAndSessionTests
         Assert.Contains("đã có lịch sử gửi xe", message);
     }
 
+    [Fact]
+    public async Task DeleteVehicle_CancelsSubscriptionsAndPaymentIntents()
+    {
+        var (vehicleService, _, context) = await CreateServicesAsync();
+        var vehicle = new Vehicle { PlateNumber = "51A-CANCEL-SUB", UserId = 10, IsActive = true };
+        context.Vehicles.Add(vehicle);
+        await context.SaveChangesAsync();
+
+        var pass = new ParkingPass
+        {
+            OwnerUserId = 10,
+            VehicleId = vehicle.Id,
+            PlanId = 1,
+            LotId = 1,
+            PlanVersion = 1,
+            StartsAtUtc = DateTime.UtcNow.AddDays(-1),
+            EndsAtUtc = DateTime.UtcNow.AddMonths(1),
+            Status = "ACTIVE",
+            PriceAmount = 500000,
+            Currency = "VND",
+            IdempotencyKey = "test-delete-vehicle-pass"
+        };
+        context.ParkingPasses.Add(pass);
+        context.SubscriptionPaymentIntents.Add(new SubscriptionPaymentIntent
+        {
+            OrderCode = 123456789,
+            OwnerUserId = 10,
+            VehicleId = vehicle.Id,
+            PlanId = 1,
+            LotId = 1,
+            Amount = 500000,
+            Currency = "VND",
+            TermMonths = 1,
+            BillingPeriodStartUtc = DateTime.UtcNow,
+            BillingPeriodEndUtc = DateTime.UtcNow.AddMonths(1),
+            Status = "PENDING_PAYMENT",
+            ExpiresAtUtc = DateTime.UtcNow.AddMinutes(15)
+        });
+        await context.SaveChangesAsync();
+
+        var (success, message) = await vehicleService.DeleteVehicleAsync(vehicle.Id, currentUserId: 10, isAdmin: false);
+
+        Assert.True(success, message);
+        Assert.Null(context.Vehicles.First(x => x.Id == vehicle.Id).UserId);
+        Assert.Equal("CANCELLED", context.ParkingPasses.Find(pass.Id)!.Status);
+        Assert.Equal("CANCELLED", context.SubscriptionPaymentIntents
+            .Where(x => x.VehicleId == vehicle.Id)
+            .Select(x => x.Status)
+            .Single());
+    }
+
     #endregion
 
     #region ParkingSessionService Tests

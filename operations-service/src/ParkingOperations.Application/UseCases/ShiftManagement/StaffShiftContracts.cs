@@ -12,12 +12,12 @@ public sealed class ClockOutRequest
 public sealed record StaffShiftDto(
     Guid ShiftId, Guid AssignmentId, int LotId, DateOnly BusinessDate, string ShiftCode,
     DateTime StartsAtUtc, DateTime EndsAtUtc, string ShiftStatus, string DutyCode, string Status,
-    DateTime? ClockInAtUtc, DateTime? ClockOutAtUtc, decimal? HandoverCashAmount)
+    DateTime? ClockInAtUtc, DateTime? ClockOutAtUtc, decimal? HandoverCashAmount, string? Note = null)
 {
     public static StaffShiftDto From(ParkingShift shift, ShiftAssignment assignment) => new(
         shift.Id, assignment.Id, shift.LotId, shift.BusinessDate, shift.Code, shift.StartsAtUtc, shift.EndsAtUtc,
         shift.Status, assignment.DutyCode, assignment.Status, assignment.ClockInAtUtc, assignment.ClockOutAtUtc,
-        assignment.HandoverCashAmount);
+        assignment.HandoverCashAmount, assignment.AssignmentNote);
 }
 
 public sealed record StaffShiftResult(bool Success, int StatusCode, string Message, StaffShiftDto? Data = null);

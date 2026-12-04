@@ -35,6 +35,7 @@ const errorMessages = {
   PAYOS_NOT_CONFIGURED: "Thanh toán vé tháng chưa được cấu hình. Vui lòng liên hệ quản trị.",
   ACTIVE_PASS_CONFLICT: "Xe này đã có vé tháng còn hiệu lực hoặc đang chờ thanh toán tại bãi này.",
   PLAN_UNAVAILABLE: "Gói này hiện không còn được bán.",
+  PLAN_TERM_NOT_SUPPORTED: "Thời hạn của gói này không được hỗ trợ.",
   PLAN_NOT_PAYOS_COMPATIBLE: "Gói này chưa hỗ trợ thanh toán trực tuyến.",
   PLAN_CHANGE_NOT_SUPPORTED: "Chưa hỗ trợ đổi sang gói khác khi vé đang còn hiệu lực.",
   VEHICLE_NOT_OWNED_OR_INACTIVE: "Xe được chọn không thuộc tài khoản của bạn hoặc đã ngừng sử dụng.",

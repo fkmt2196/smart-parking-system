@@ -241,6 +241,7 @@ function AdminDashboardContent() {
 
         <section className="admin-dashboard__panel admin-shortcuts"><h2>Công việc thường dùng</h2><p>Đi thẳng tới tác vụ cần xử lý.</p>
           <a href="/app/parking"><strong>Không gian bãi đỗ 3D →</strong><span>Quan sát từng tầng và trạng thái ô đỗ</span></a>
+          <a href="/app/admin/monthly-passes"><strong>Quản lý vé tháng →</strong><span>Tạo, duyệt gói và tạm khóa thẻ đã phát hành</span></a>
           <a href="/app/admin/people?view=assignments"><strong>Phân công nhân viên →</strong><span>Điều phối cổng vào, cổng ra và khu vực</span></a>
           <a href="/app/admin/parking-settings"><strong>Quản lý bãi xe →</strong><span>Thiết lập bãi, tầng, khu vực và ô đỗ</span></a>
         </section>
