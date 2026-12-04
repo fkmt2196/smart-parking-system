@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import GateOperations from "./GateOperations.jsx";
 import { StaffExit } from "./StaffExit.jsx";
+import { emptyCapture } from "./PlateCapture.jsx";
 import { TicketVerification } from "./TicketOperations.jsx";
 import { clearAuthSession, setAuthSession } from "../../services/authSession.js";
 import { staffNavigationFor } from "../../services/staffDuty.js";
@@ -53,6 +54,8 @@ beforeEach(() => {
     if (path.endsWith("/operations/tickets/VE-0042")) return ok({ id: 10, ticketCode: "VE-0042", ticketStatus: "ISSUED" });
     if (path === "/api/v1/images") return ok({ id: 88, url: "https://images.example.invalid/gate.jpg" });
     if (path.endsWith("/recognition/detect")) return Response.json(model.detect);
+    if (path.endsWith("/operations/sessions/10/evidence"))
+      return ok({ url: "https://images.example.invalid/entry.jpg" });
     if (path.endsWith("/detections/501/confirm-exit"))
       return ok({ ...model.detect, confirmedAt: "2026-11-27T05:00:00Z", confirmedPlateNumber: "51F-123.45", matchedParkingSessionId: 10 });
     if (path === "/api/v1/parking-sessions/10" && method === "GET") return ok(model.session);
@@ -310,7 +313,7 @@ describe("Gate screen: choosing the branch", () => {
 
 const passSession = {
   id: 10, lotId: 1, lotName: "Bãi Trung Tâm", plateNumber: "51F-123.45", status: "ACTIVE",
-  verificationStatus: "MONTHLY_PASS", checkInTime: "2026-11-27T01:00:00Z", totalFee: 0,
+  verificationStatus: "MONTHLY_PASS", checkInTime: "2026-11-27T01:00:00Z", totalFee: 0, entryImageId: 88,
 };
 
 describe("Exit branch opened from a session link", () => {
@@ -326,6 +329,7 @@ describe("Exit branch opened from a session link", () => {
     expect(await screen.findByText(/Xe vào bằng vé tháng — không thu phí/)).toBeTruthy();
     expect(screen.getByText("Vé tháng")).toBeTruthy();
     expect(screen.getByText("Không thu phí (vé tháng)")).toBeTruthy();
+    expect(await screen.findByAltText("Ảnh vào của xe 51F-123.45")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Thu tiền tại quầy/ })).toBeNull();
     expect(screen.queryByText(/Chưa xác nhận thanh toán/)).toBeNull();
     expect(screen.queryByLabelText("Mã vé đã đối chiếu")).toBeNull();
@@ -342,6 +346,50 @@ describe("Exit branch opened from a session link", () => {
     await user.click(screen.getByRole("button", { name: "Xác nhận xe đã ra bãi" }));
     await screen.findByText(/Phiên đã kết thúc/);
     expect(JSON.parse(calls("POST", "/check-out")[0][1].body)).toEqual({ confirmedPlateNumber: "51F-123.45" });
+  });
+
+  it("confirms an unconfirmed exit recognition when its nullable confirmed plate is null", async () => {
+    model.session = passSession;
+    model.detect = {
+      id: 501,
+      plateNumber: "51F-123.45",
+      confirmedPlateNumber: null,
+      confidence: 0.96,
+    };
+    model.checkOut = () => ok({
+      ...passSession,
+      status: "COMPLETED",
+      checkOutTime: "2026-11-27T05:00:00Z",
+    });
+    const capture = {
+      ...emptyCapture(),
+      file: photo(),
+      plate: "51F-123.45",
+      recognition: model.detect,
+    };
+    router(
+      <StaffExit
+        lot={lot}
+        revision={0}
+        initialSessionId="10"
+        gateCapture={capture}
+        onGateCapture={() => {}}
+        onChanged={() => {}}
+        onBusyChange={() => {}}
+      />,
+    );
+
+    await screen.findByText(/Xe vào bằng vé tháng — không thu phí/);
+    await userEvent.click(screen.getByRole("checkbox", { name: /Đã đối chiếu/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Xác nhận xe đã ra bãi" }));
+
+    await screen.findByText(/Phiên đã kết thúc/);
+    expect(calls("POST", "/detections/501/confirm-exit")).toHaveLength(1);
+    expect(JSON.parse(calls("POST", "/check-out")[0][1].body)).toMatchObject({
+      confirmedPlateNumber: "51F-123.45",
+      exitRecognitionId: 501,
+      checkOutImageUrl: "https://images.example.invalid/gate.jpg",
+    });
   });
 
   it("still blocks a regular unpaid session and never offers the pass shortcut", async () => {

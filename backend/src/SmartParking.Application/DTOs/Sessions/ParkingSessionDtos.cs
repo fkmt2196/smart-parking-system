@@ -36,6 +36,7 @@ public class ParkingSessionDto
     public bool IsMonthlyPass { get; set; }
     public decimal TotalFee { get; set; }
     public DateTime? PaidAt { get; set; }
+    public long? EntryImageId { get; set; }
     public string? CheckInImageUrl { get; set; }
     public string? CheckOutImageUrl { get; set; }
     public double? DurationMinutes { get; set; }

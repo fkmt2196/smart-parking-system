@@ -1813,6 +1813,7 @@ public class ParkingSessionService : IParkingSessionService
             IsMonthlyPass = session.IsMonthlyPass,
             TotalFee = session.TotalFee,
             PaidAt = session.PaidAt,
+            EntryImageId = session.EntryImageId,
             CheckInImageUrl = session.CheckInImageUrl,
             CheckOutImageUrl = session.CheckOutImageUrl,
             DurationMinutes = Math.Round(duration, 2),
