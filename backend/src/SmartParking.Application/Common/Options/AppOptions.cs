@@ -55,17 +55,6 @@ public class SecurityOptions
     }
 }
 
-public class RecaptchaOptions
-{
-    public const string SectionName = "Recaptcha";
-
-    public bool Enabled { get; set; } = true;
-    public string SecretKey { get; set; } = string.Empty;
-    public string SiteKey { get; set; } = string.Empty;
-    public string VerifyUrl { get; set; } = "https://www.google.com/recaptcha/api/siteverify";
-    public double MinScore { get; set; } = 0.5;
-}
-
 public class EmailOptions
 {
     public const string SectionName = "Email";

@@ -36,11 +36,6 @@ public interface IOtpService
     bool VerifyOtpHash(long userId, string tokenType, string otpCode, string storedHash);
 }
 
-public interface IRecaptchaService
-{
-    Task<bool> VerifyAsync(string? token, string? remoteIp = null, CancellationToken cancellationToken = default);
-}
-
 public interface IEmailService
 {
     Task<bool> SendVerificationOtpAsync(string toEmail, string otpCode, CancellationToken cancellationToken = default);
