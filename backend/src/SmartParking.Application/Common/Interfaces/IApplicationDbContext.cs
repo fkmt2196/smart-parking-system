@@ -28,6 +28,7 @@ public interface IApplicationDbContext
     DbSet<ParkingTicket> ParkingTickets { get; }
     DbSet<SubscriptionPlan> SubscriptionPlans { get; }
     DbSet<ParkingPass> ParkingPasses { get; }
+    DbSet<SubscriptionPaymentIntent> SubscriptionPaymentIntents { get; }
 
     DatabaseFacade Database { get; }
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
