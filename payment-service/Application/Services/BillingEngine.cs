@@ -97,7 +97,7 @@ namespace Application.Services
                 }
             }
 
-            // Miễn phí nếu xe đỗ dưới mức ân hạn (vd: 15 phút) VÀ chưa từng chạm vào khung giờ đêm
+            // Miễn phí nếu xe đỗ dưới mức ân hạn (PricingRules.GracePeriodMinutes) VÀ chưa từng chạm vào khung giờ đêm
             if (overnightTouches == 0 && totalDuration.TotalMinutes <= PricingRules.GracePeriodMinutes)
             {
                 return 0m;

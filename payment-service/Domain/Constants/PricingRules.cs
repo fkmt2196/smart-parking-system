@@ -15,7 +15,7 @@ namespace Domain.Constants
         public const decimal Turn_Overnight = 100000m; // 00:00 - 05:59 (Chọn mức 100k làm chuẩn)
         
         // Cấu hình thời gian
-        public const int GracePeriodMinutes = 15;
+        public const int GracePeriodMinutes = 5;
         public const int FirstBlockHours = 2; // Tính phí theo lượt cho 2 giờ đầu
     }
 }
