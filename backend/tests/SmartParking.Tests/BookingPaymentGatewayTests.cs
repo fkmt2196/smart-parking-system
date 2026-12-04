@@ -63,6 +63,19 @@ public class BookingPaymentGatewayTests
         Assert.Equal("https://payment.test/api/billing/internal/counter-qr/status", handler.RequestUri!.ToString());
     }
 
+    [Fact]
+    public async Task CounterQuote_ReadsTheFeeFromPayment()
+    {
+        var handler = new StubHandler(HttpStatusCode.OK,
+            """{"totalFee":15000,"amountDue":0,"prepaidAmount":50000,"graceMinutes":15}""");
+
+        var quote = await Gateway(handler, "https://payment.test", null)
+            .GetCounterQuoteAsync(1, 2, "37C37544", DateTime.UtcNow.AddHours(-1), 50000m);
+
+        Assert.Equal("https://payment.test/api/billing/internal/counter-quote", handler.RequestUri!.ToString());
+        Assert.Equal((15000m, 0m), (quote.TotalFee, quote.AmountDue));
+    }
+
     private static BookingPaymentGateway Gateway(StubHandler handler, string? serviceUrl, string? baseUrl) =>
         new(new StubFactory(handler), new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {

@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Application.Interfaces;
 using Application.Interfaces.PayOS;
+using Domain.Constants;
 using Domain.Entities;
 using Microsoft.Extensions.Logging;
 
@@ -12,6 +13,9 @@ public sealed record CounterQrRequest(long SessionId, long? BookingId, string Pl
 public sealed record CounterQrResult(string Status, decimal TotalFee = 0, decimal AmountDue = 0, string? CheckoutUrl = null,
     string? QrCode = null, string? AccountName = null, string? AccountNumber = null, string? Description = null,
     DateTime? ExpiresAtUtc = null);
+
+/// <summary>Phí tạm tính để nhân viên xem trước khi thu; không ghi gì vào database.</summary>
+public sealed record CounterFeeQuote(decimal TotalFee, decimal AmountDue, decimal PrepaidAmount, int GraceMinutes);
 
 public sealed class CounterQrException(int statusCode, string message) : Exception(message)
 {
@@ -61,7 +65,7 @@ public sealed class CounterQrPaymentService(
         if (settled is not null) return settled;
 
         var now = DateTime.UtcNow;
-        var totalFee = CounterFeeCalculator.Calculate(billing, request.PlateNumber.Trim().ToUpperInvariant(), request.CheckInTime, now);
+        var totalFee = CurrentFee(request, now);
         var amountDue = Math.Max(0m, totalFee - request.PrepaidAmount);
         if (amountDue <= 0 || amountDue != decimal.Truncate(amountDue) || amountDue > int.MaxValue)
             throw new CounterQrException(400, "Không có số tiền phù hợp để tạo QR. Bấm Thu tiền tại quầy để xác nhận.");
@@ -98,6 +102,20 @@ public sealed class CounterQrPaymentService(
             throw new CounterQrException(502, "PayOS không tạo được mã QR. Thử lại hoặc thu tiền mặt.");
         }
     }
+
+    public async Task<CounterFeeQuote> QuoteAsync(CounterQrRequest request, CancellationToken ct)
+    {
+        // Đã có biên nhận tiền mặt thì phí đã chốt; thu lại phải đúng số đó.
+        var receipt = (await invoices.FindBySessionAsync(request.SessionId, ct)).FirstOrDefault(i => i.Purpose == CashPurpose);
+        var totalFee = receipt is null
+            ? CurrentFee(request, DateTime.UtcNow)
+            : receipt.GrossAmount ?? receipt.TotalAmount + request.PrepaidAmount;
+        var amountDue = receipt?.TotalAmount ?? Math.Max(0m, totalFee - request.PrepaidAmount);
+        return new CounterFeeQuote(totalFee, amountDue, request.PrepaidAmount, PricingRules.GracePeriodMinutes);
+    }
+
+    private decimal CurrentFee(CounterQrRequest request, DateTime now) =>
+        CounterFeeCalculator.Calculate(billing, request.PlateNumber.Trim().ToUpperInvariant(), request.CheckInTime, now);
 
     public async Task<CounterQrResult> CheckAsync(long sessionId, CancellationToken ct)
     {

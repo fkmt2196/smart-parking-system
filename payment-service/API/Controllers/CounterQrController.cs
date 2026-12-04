@@ -13,18 +13,23 @@ public sealed class CounterQrController(CounterQrPaymentService payments, IConfi
     private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
 
     [HttpPost]
-    public Task<IActionResult> Create(CancellationToken ct) => RunAsync(request =>
-    {
-        if (string.IsNullOrWhiteSpace(request.PlateNumber) || request.PrepaidAmount < 0 ||
-            request.PrepaidAmount > 100_000_000 || request.CheckInTime >= DateTime.UtcNow)
-            throw new CounterQrException(400, "Thông tin thanh toán tại quầy không hợp lệ.");
-        return payments.CreateAsync(request, ct);
-    }, ct);
+    public Task<IActionResult> Create(CancellationToken ct) =>
+        RunAsync(request => payments.CreateAsync(Validated(request), ct), ct);
+
+    [HttpPost("/api/billing/internal/counter-quote")]
+    public Task<IActionResult> Quote(CancellationToken ct) =>
+        RunAsync(request => payments.QuoteAsync(Validated(request), ct), ct);
 
     [HttpPost("status")]
     public Task<IActionResult> Status(CancellationToken ct) => RunAsync(request => payments.CheckAsync(request.SessionId, ct), ct);
 
-    private async Task<IActionResult> RunAsync(Func<CounterQrRequest, Task<CounterQrResult>> action, CancellationToken ct)
+    private static CounterQrRequest Validated(CounterQrRequest request) =>
+        string.IsNullOrWhiteSpace(request.PlateNumber) || request.PrepaidAmount < 0 ||
+        request.PrepaidAmount > 100_000_000 || request.CheckInTime >= DateTime.UtcNow
+            ? throw new CounterQrException(400, "Thông tin thanh toán tại quầy không hợp lệ.")
+            : request;
+
+    private async Task<IActionResult> RunAsync<T>(Func<CounterQrRequest, Task<T>> action, CancellationToken ct)
     {
         using var reader = new StreamReader(Request.Body);
         var raw = await reader.ReadToEndAsync(ct);

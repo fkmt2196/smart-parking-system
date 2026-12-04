@@ -63,6 +63,27 @@ public class ParkingSessionService : IParkingSessionService
         }
     }
 
+    public async Task<(bool Success, string Message, CounterFeeQuote? Data)> QuoteCounterFeeAsync(
+        long sessionId, long? actorId, string actorRole, CancellationToken ct = default)
+    {
+        var (session, error) = await LoadCounterSessionAsync(sessionId, actorId, actorRole, ct);
+        if (session == null) return (false, error, null);
+        var blocked = CounterCollectionBlock(session);
+        if (blocked != null) return (false, blocked, null);
+
+        try
+        {
+            var quote = await _bookingPaymentGateway!.GetCounterQuoteAsync(
+                session.Id, session.BookingId, session.PlateNumber, session.CheckInTime, PrepaidDeposit(session), ct);
+            return (true, "Phí tạm tính tại thời điểm hiện tại.", quote);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            _logger.LogError(ex, "Unable to quote counter fee for session {SessionId}", session.Id);
+            return (false, $"Không xem được phí tạm tính. {CounterFailureReason(ex)}", null);
+        }
+    }
+
     public async Task<(bool Success, string Message, CounterQrPayment? Data)> CreateCounterQrAsync(
         long sessionId, long? actorId, string actorRole, CancellationToken ct = default)
     {
