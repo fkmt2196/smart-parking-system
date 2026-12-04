@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using System.Text.RegularExpressions;
 using SmartParking.Persistence.Entities;
 
 namespace SmartParking.Persistence.Data;
@@ -29,8 +30,8 @@ public sealed class AiRecognitionDbContext : DbContext
             entity.Property(x => x.ConfirmationIdempotencyKey).HasMaxLength(128);
             entity.Property(x => x.CorrelationId).HasMaxLength(128);
             entity.Property(x => x.ModelVersion).HasMaxLength(128);
-            entity.HasIndex(x => x.CaptureId).IsUnique().HasFilter("\"CaptureId\" IS NOT NULL");
-            entity.HasIndex(x => x.IdempotencyKey).IsUnique().HasFilter("\"IdempotencyKey\" IS NOT NULL");
+            entity.HasIndex(x => x.CaptureId).IsUnique().HasFilter("capture_id IS NOT NULL");
+            entity.HasIndex(x => x.IdempotencyKey).IsUnique().HasFilter("idempotency_key IS NOT NULL");
             entity.Property(x => x.ParkingLotId);
             entity.Property(x => x.MatchedParkingSessionId);
             entity.HasIndex(x => new { x.ParkingLotId, x.Purpose, x.CreatedAt });
@@ -38,6 +39,14 @@ public sealed class AiRecognitionDbContext : DbContext
             entity.Property(x => x.PlateBboxJson).HasMaxLength(128);
             entity.HasIndex(x => x.StaffUserId);
             entity.HasIndex(x => x.CreatedAt);
+
+            // The shared recognition database uses snake_case columns (the
+            // recognition service's schema migration normalizes them this way).
+            foreach (var property in entity.Metadata.GetProperties())
+                property.SetColumnName(ToSnakeCase(property.Name));
         });
     }
+
+    private static string ToSnakeCase(string name) =>
+        Regex.Replace(name, "([a-z0-9])([A-Z])", "$1_$2").ToLowerInvariant();
 }
